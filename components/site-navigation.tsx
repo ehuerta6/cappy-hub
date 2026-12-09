@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { Route } from "next";
@@ -16,9 +17,10 @@ import {
   Calendar,
   CalendarDays,
   CheckSquare,
+  Ellipsis,
   LayoutDashboard,
-  Menu,
   Shield,
+  Smartphone,
   Users,
   X,
 } from "lucide-react";
@@ -53,6 +55,34 @@ const adminLinks = [
   { href: "/admin" as Route, label: "Admin", icon: Shield },
 ] as const;
 
+const mobileMoreRoutes = new Set([
+  "/events",
+  "/tasks",
+  "/officers",
+  "/points",
+  "/admin",
+]);
+
+function isIosSafariNotStandalone(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return false;
+  }
+  const ua = navigator.userAgent;
+  const isIos =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isSafari =
+    /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+  if (!isIos || !isSafari) return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  const standalone =
+    nav.standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)").matches === true;
+  return !standalone;
+}
+
+const emptySubscribe = () => () => {};
+
 export default function SiteNavigation({
   isAdmin,
   account,
@@ -82,8 +112,21 @@ export default function SiteNavigation({
   const periodQuery = searchParams.get("period");
   const withPeriod = (href: Route): Route => withPeriodParam(href, periodQuery);
   const visibleLinks = isAdmin ? adminLinks : links;
+  const mobileMoreLinks = visibleLinks.filter((item) =>
+    mobileMoreRoutes.has(item.href),
+  );
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    if (moreOpen) setMoreOpen(false);
+  }
+  const showIosInstallHint = useSyncExternalStore(
+    emptySubscribe,
+    isIosSafariNotStandalone,
+    () => false,
+  );
   const [bulkReadRevision, setBulkReadRevision] = useState<string | null>(null);
   const [markingAllRead, setMarkingAllRead] = useState(false);
   const [bulkReadError, setBulkReadError] = useState("");
@@ -92,7 +135,9 @@ export default function SiteNavigation({
   const displayUnreadCount = locallyReadAll ? 0 : unreadNotificationCount;
   const notificationMenuRef = useRef<HTMLDivElement>(null);
   const notificationBellRef = useRef<HTMLButtonElement>(null);
-  const mobileToggleRef = useRef<HTMLButtonElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const moreCloseButtonRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!notificationsOpen) return;
     const closeOutside = (event: PointerEvent) => {
@@ -111,16 +156,31 @@ export default function SiteNavigation({
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [notificationsOpen]);
+
   useEffect(() => {
-    if (!mobileControlsOpen) return;
+    if (!moreOpen) return;
+    moreCloseButtonRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setMobileControlsOpen(false);
-      mobileToggleRef.current?.focus();
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setMoreOpen(false);
+      moreButtonRef.current?.focus();
     };
+    const desktopQuery = window.matchMedia?.("(min-width: 1024px)");
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setMoreOpen(false);
+    };
+    desktopQuery?.addEventListener?.("change", closeOnDesktop);
     document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [mobileControlsOpen]);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      desktopQuery?.removeEventListener?.("change", closeOnDesktop);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [moreOpen]);
+
   async function markAllRead() {
     const previousRevision = bulkReadRevision;
     setBulkReadError("");
@@ -142,6 +202,7 @@ export default function SiteNavigation({
       setMarkingAllRead(false);
     }
   }
+
   const active = (href: string) => {
     if (
       pathname === "/officers/catalogs" ||
@@ -154,191 +215,323 @@ export default function SiteNavigation({
       : pathname === href || pathname.startsWith(href + "/");
   };
 
+  const inboxActive = active("/notifications");
+  const moreSectionActive = mobileMoreLinks.some((item) => active(item.href));
+
   return (
-    <header className={styles.shell}>
-      <div className={styles.inner}>
-        <div className={styles.brandRow}>
-          <Link href={withPeriod("/")} className={styles.brand}>
-            <Image
-              src="/favicon.ico"
-              alt=""
-              aria-hidden="true"
-              width={26}
-              height={26}
-              className="size-[26px] shrink-0"
-            />
-            <span className={styles.brandName}>Cappy Hub</span>
-          </Link>
-          <button
-            ref={mobileToggleRef}
-            type="button"
-            className={styles.mobileControlsToggle}
-            aria-expanded={mobileControlsOpen}
-            aria-controls="shell-controls"
-            aria-label={
-              mobileControlsOpen
-                ? "Hide account and period controls"
-                : "Show account and period controls"
-            }
-            onClick={() => setMobileControlsOpen((open) => !open)}
-          >
-            {mobileControlsOpen ? (
-              <X aria-hidden="true" size={16} />
-            ) : (
-              <Menu aria-hidden="true" size={16} />
-            )}
-            <span>Menu</span>
-          </button>
-        </div>
-        <nav aria-label="Main navigation" className={styles.nav}>
-          {visibleLinks.map(({ href, label, icon: Icon }) => {
-            const isActive = active(href);
-            return (
-              <Link
-                key={href}
-                href={withPeriod(href)}
-                aria-current={isActive ? "page" : undefined}
-                className={isActive ? styles.navActive : styles.navLink}
-              >
-                <Icon aria-hidden="true" size={16} className={styles.navIcon} />
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div
-          id="shell-controls"
-          className={`${styles.controls} ${mobileControlsOpen ? styles.controlsExpanded : styles.controlsCollapsed}`}
-        >
-          <div className={styles.utilityRow}>
-            <div className={styles.notificationMenu} ref={notificationMenuRef}>
-              <button
-                ref={notificationBellRef}
-                className={styles.notificationBell}
-                type="button"
-                aria-expanded={notificationsOpen}
-                aria-controls="notification-preview"
-                aria-label={`Notifications${displayUnreadCount ? `, ${displayUnreadCount} unread` : ""}`}
-                onClick={() => setNotificationsOpen((open) => !open)}
-              >
-                <Bell aria-hidden="true" size={17} />
-                {displayUnreadCount > 0 && (
-                  <span className={styles.notificationCount}>
-                    {displayUnreadCount > 99 ? "99+" : displayUnreadCount}
-                  </span>
-                )}
-              </button>
-              {notificationsOpen && (
-                <div
-                  id="notification-preview"
-                  className={styles.notificationPopover}
+    <>
+      <header className={styles.shell}>
+        <div className={styles.inner}>
+          <div className={styles.brandRow}>
+            <Link href={withPeriod("/")} className={styles.brand}>
+              <Image
+                src="/favicon.ico"
+                alt=""
+                aria-hidden="true"
+                width={26}
+                height={26}
+                className="size-[26px] shrink-0"
+              />
+              <span className={styles.brandName}>Cappy Hub</span>
+            </Link>
+          </div>
+          <nav aria-label="Main navigation" className={styles.nav}>
+            {visibleLinks.map(({ href, label, icon: Icon }) => {
+              const isActive = active(href);
+              return (
+                <Link
+                  key={href}
+                  href={withPeriod(href)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={isActive ? styles.navActive : styles.navLink}
                 >
-                  <div className={styles.notificationPopoverTitle}>
-                    <span className={styles.notificationPopoverHeading}>
-                      <strong>Notifications</strong>
-                      <span>
-                        {displayUnreadCount === 0
-                          ? "All caught up"
-                          : `${displayUnreadCount} unread`}
-                      </span>
-                    </span>
-                    <div className="flex items-center gap-3">
-                      {displayUnreadCount > 0 && (
-                        <button
-                          type="button"
-                          className={styles.markAllNotificationsRead}
-                          disabled={markingAllRead}
-                          onClick={() => void markAllRead()}
-                        >
-                          {markingAllRead ? "Updating…" : "Mark all as read"}
-                        </button>
-                      )}
-                      <Link
-                        href="/notifications"
-                        onClick={() => setNotificationsOpen(false)}
-                      >
-                        Inbox
-                      </Link>
-                    </div>
-                  </div>
-                  {bulkReadError && (
-                    <p className={styles.notificationError} role="alert">
-                      {bulkReadError}
-                    </p>
-                  )}
-                  {recentNotifications.length === 0 ? (
-                    <p className={styles.notificationEmpty}>
-                      You’re all caught up.
-                    </p>
-                  ) : (
-                    <ul className={styles.notificationPreviewList}>
-                      {recentNotifications.map((notification) => (
-                        <li key={notification.id}>
-                          <form action={openNotification}>
-                            <input
-                              type="hidden"
-                              name="notification_id"
-                              value={notification.id}
-                            />
-                            <button
-                              className={`${styles.notificationPreviewButton} ${notification.read_at || locallyReadAll ? "" : styles.notificationPreviewUnread}`}
-                              type="submit"
-                              onClick={() => setNotificationsOpen(false)}
-                            >
-                              <span className={styles.notificationPreviewTitle}>
-                                {notification.title}
-                              </span>
-                              {!notification.read_at && !locallyReadAll && (
-                                <span
-                                  className={styles.notificationUnreadLabel}
-                                >
-                                  Unread
-                                </span>
-                              )}
-                              {notification.message && (
-                                <span
-                                  className={styles.notificationPreviewMessage}
-                                >
-                                  {formatNotificationMessage(
-                                    notification.kind,
-                                    notification.message,
-                                  )}
-                                </span>
-                              )}
-                              <span className={styles.notificationPreviewMeta}>
-                                <span>
-                                  {formatNotificationDestination(
-                                    notification.entity_type,
-                                  )}
-                                </span>
-                                <time dateTime={notification.created_at}>
-                                  {formatDateTime(notification.created_at)}
-                                </time>
-                              </span>
-                            </button>
-                          </form>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Link
-                    className={styles.allNotifications}
-                    href="/notifications"
-                    onClick={() => setNotificationsOpen(false)}
-                  >
-                    View all notifications
-                  </Link>
-                </div>
-              )}
+                  <Icon
+                    aria-hidden="true"
+                    size={16}
+                    className={styles.navIcon}
+                  />
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {moreOpen && (
+            <div
+              className={styles.mobileSheetBackdrop}
+              aria-hidden="true"
+              onClick={() => {
+                setMoreOpen(false);
+                moreButtonRef.current?.focus();
+              }}
+            />
+          )}
+
+          <div
+            id="shell-controls"
+            role={moreOpen ? "dialog" : undefined}
+            aria-label={moreOpen ? "More destinations and account" : undefined}
+            className={`${styles.controls} ${moreOpen ? styles.controlsExpanded : styles.controlsCollapsed}`}
+          >
+            <div className={styles.mobileSheetHeader}>
+              <span className={styles.mobileSheetTitle}>More</span>
+              <button
+                ref={moreCloseButtonRef}
+                type="button"
+                className={styles.mobileSheetClose}
+                aria-label="Close More menu"
+                onClick={() => {
+                  setMoreOpen(false);
+                  moreButtonRef.current?.focus();
+                }}
+              >
+                <X aria-hidden="true" size={16} />
+              </button>
             </div>
-            <ThemeToggle />
+
+            <nav
+              aria-label="More destinations"
+              className={styles.mobileMoreGrid}
+            >
+              {mobileMoreLinks.map(({ href, label, icon: Icon }) => {
+                const isActive = active(href);
+                return (
+                  <Link
+                    key={href}
+                    href={withPeriod(href)}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => setMoreOpen(false)}
+                    className={
+                      isActive
+                        ? styles.mobileMoreLinkActive
+                        : styles.mobileMoreLink
+                    }
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      size={18}
+                      className={styles.navIcon}
+                    />
+                    <span>{label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className={styles.utilityRow}>
+              <div
+                className={styles.notificationMenu}
+                ref={notificationMenuRef}
+              >
+                <button
+                  ref={notificationBellRef}
+                  className={styles.notificationBell}
+                  type="button"
+                  aria-expanded={notificationsOpen}
+                  aria-controls="notification-preview"
+                  aria-label={`Notifications${displayUnreadCount ? `, ${displayUnreadCount} unread` : ""}`}
+                  onClick={() => setNotificationsOpen((open) => !open)}
+                >
+                  <Bell aria-hidden="true" size={17} />
+                  {displayUnreadCount > 0 && (
+                    <span className={styles.notificationCount}>
+                      {displayUnreadCount > 99 ? "99+" : displayUnreadCount}
+                    </span>
+                  )}
+                </button>
+                {notificationsOpen && (
+                  <div
+                    id="notification-preview"
+                    className={styles.notificationPopover}
+                  >
+                    <div className={styles.notificationPopoverTitle}>
+                      <span className={styles.notificationPopoverHeading}>
+                        <strong>Notifications</strong>
+                        <span>
+                          {displayUnreadCount === 0
+                            ? "All caught up"
+                            : `${displayUnreadCount} unread`}
+                        </span>
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {displayUnreadCount > 0 && (
+                          <button
+                            type="button"
+                            className={styles.markAllNotificationsRead}
+                            disabled={markingAllRead}
+                            onClick={() => void markAllRead()}
+                          >
+                            {markingAllRead ? "Updating…" : "Mark all as read"}
+                          </button>
+                        )}
+                        <Link
+                          href="/notifications"
+                          onClick={() => setNotificationsOpen(false)}
+                        >
+                          Inbox
+                        </Link>
+                      </div>
+                    </div>
+                    {bulkReadError && (
+                      <p className={styles.notificationError} role="alert">
+                        {bulkReadError}
+                      </p>
+                    )}
+                    {recentNotifications.length === 0 ? (
+                      <p className={styles.notificationEmpty}>
+                        You’re all caught up.
+                      </p>
+                    ) : (
+                      <ul className={styles.notificationPreviewList}>
+                        {recentNotifications.map((notification) => (
+                          <li key={notification.id}>
+                            <form action={openNotification}>
+                              <input
+                                type="hidden"
+                                name="notification_id"
+                                value={notification.id}
+                              />
+                              <button
+                                className={`${styles.notificationPreviewButton} ${notification.read_at || locallyReadAll ? "" : styles.notificationPreviewUnread}`}
+                                type="submit"
+                                onClick={() => setNotificationsOpen(false)}
+                              >
+                                <span
+                                  className={styles.notificationPreviewTitle}
+                                >
+                                  {notification.title}
+                                </span>
+                                {!notification.read_at && !locallyReadAll && (
+                                  <span
+                                    className={styles.notificationUnreadLabel}
+                                  >
+                                    Unread
+                                  </span>
+                                )}
+                                {notification.message && (
+                                  <span
+                                    className={
+                                      styles.notificationPreviewMessage
+                                    }
+                                  >
+                                    {formatNotificationMessage(
+                                      notification.kind,
+                                      notification.message,
+                                    )}
+                                  </span>
+                                )}
+                                <span
+                                  className={styles.notificationPreviewMeta}
+                                >
+                                  <span>
+                                    {formatNotificationDestination(
+                                      notification.entity_type,
+                                    )}
+                                  </span>
+                                  <time dateTime={notification.created_at}>
+                                    {formatDateTime(notification.created_at)}
+                                  </time>
+                                </span>
+                              </button>
+                            </form>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <Link
+                      className={styles.allNotifications}
+                      href="/notifications"
+                      onClick={() => setNotificationsOpen(false)}
+                    >
+                      View all notifications
+                    </Link>
+                  </div>
+                )}
+              </div>
+              <ThemeToggle />
+            </div>
+            <div className={styles.periodWrap}>
+              <AcademicPeriodSelector {...academicPeriods} />
+            </div>
+            <div className={styles.account}>{account}</div>
+            {showIosInstallHint && (
+              <p className={styles.mobileInstallHint}>
+                <Smartphone
+                  aria-hidden="true"
+                  size={15}
+                  className="mt-0.5 shrink-0"
+                />
+                <span>
+                  Install Cappy Hub on iPhone or iPad: tap{" "}
+                  <strong>Share</strong>, then{" "}
+                  <strong>Add to Home Screen</strong>.
+                </span>
+              </p>
+            )}
           </div>
-          <div className={styles.periodWrap}>
-            <AcademicPeriodSelector {...academicPeriods} />
-          </div>
-          <div className={styles.account}>{account}</div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      <nav aria-label="Mobile navigation" className={styles.mobileBottomNav}>
+        <Link
+          href={withPeriod("/")}
+          aria-current={active("/") ? "page" : undefined}
+          className={
+            active("/") ? styles.mobileNavItemActive : styles.mobileNavItem
+          }
+          onClick={() => setMoreOpen(false)}
+        >
+          <LayoutDashboard aria-hidden="true" size={20} />
+          <span>Home</span>
+        </Link>
+        <Link
+          href={withPeriod("/calendar")}
+          aria-current={active("/calendar") ? "page" : undefined}
+          className={
+            active("/calendar")
+              ? styles.mobileNavItemActive
+              : styles.mobileNavItem
+          }
+          onClick={() => setMoreOpen(false)}
+        >
+          <Calendar aria-hidden="true" size={20} />
+          <span>Calendar</span>
+        </Link>
+        <Link
+          href="/notifications"
+          aria-current={inboxActive ? "page" : undefined}
+          aria-label={`Inbox${displayUnreadCount > 0 ? `, ${displayUnreadCount} unread` : ""}`}
+          className={
+            inboxActive ? styles.mobileNavItemActive : styles.mobileNavItem
+          }
+          onClick={() => setMoreOpen(false)}
+        >
+          <span className={styles.mobileNavIconWrap}>
+            <Bell aria-hidden="true" size={20} />
+            {displayUnreadCount > 0 && (
+              <span className={styles.mobileNavBadge} aria-hidden="true">
+                {displayUnreadCount > 99 ? "99+" : displayUnreadCount}
+              </span>
+            )}
+          </span>
+          <span>Inbox</span>
+        </Link>
+        <button
+          ref={moreButtonRef}
+          type="button"
+          aria-expanded={moreOpen}
+          aria-controls="shell-controls"
+          className={
+            moreOpen || moreSectionActive
+              ? styles.mobileNavItemActive
+              : styles.mobileNavItem
+          }
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          <Ellipsis aria-hidden="true" size={20} />
+          <span>More</span>
+        </button>
+      </nav>
+    </>
   );
 }

@@ -95,7 +95,7 @@ export default function ToastRegion() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2"
+      className="pointer-events-none fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-50 flex flex-col items-end gap-2 lg:bottom-5 lg:right-5"
     >
       {toasts.map((toast) => (
         <div

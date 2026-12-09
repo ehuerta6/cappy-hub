@@ -36,16 +36,21 @@ export default function CalendarView({
   initialDate,
   initialEntries,
   scope,
+  initialKind = "all",
 }: {
   periodId?: number | null;
   periodQuery?: string;
   initialDate?: string;
   initialEntries?: CalendarEntry[];
   scope?: "all" | "mine" | "branch";
+  initialKind?: "all" | "event" | "task";
 } = {}) {
   const router = useRouter();
   const { theme } = useTheme();
-  const [visible, setVisible] = useState({ event: true, task: true });
+  const [visible, setVisible] = useState({
+    event: initialKind !== "task",
+    task: initialKind !== "event",
+  });
   const [entries, setEntries] = useState<CalendarEntry[]>(initialEntries ?? []);
   const [loading, setLoading] = useState(initialEntries === undefined);
   const [loadError, setLoadError] = useState(false);
@@ -110,12 +115,25 @@ export default function CalendarView({
               <input
                 type="checkbox"
                 checked={visible[kind]}
-                onChange={(event) =>
-                  setVisible((current) => ({
-                    ...current,
-                    [kind]: event.target.checked,
-                  }))
-                }
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  const next = { ...visible, [kind]: checked };
+                  setVisible((current) => ({ ...current, [kind]: checked }));
+                  if (typeof window !== "undefined" && window.location?.href) {
+                    const url = new URL(window.location.href);
+                    if (next.event && !next.task) {
+                      url.searchParams.set("kind", "event");
+                    } else if (!next.event && next.task) {
+                      url.searchParams.set("kind", "task");
+                    } else {
+                      url.searchParams.delete("kind");
+                    }
+                    const nextHref = `${url.pathname}${url.search}${url.hash}`;
+                    if (typeof router.replace === "function") {
+                      router.replace(nextHref as Route, { scroll: false });
+                    }
+                  }
+                }}
               />
               {kind === "event" ? "Events" : "Tasks"}
             </label>

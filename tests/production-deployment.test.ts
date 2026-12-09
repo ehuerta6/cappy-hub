@@ -126,8 +126,23 @@ describe("deployment configuration", () => {
   });
 
   it("exposes only valid public build revision metadata on /login", async () => {
+    const swHeaderRule = {
+      source: "/sw.js",
+      headers: [
+        {
+          key: "Content-Type",
+          value: "application/javascript; charset=utf-8",
+        },
+        {
+          key: "Cache-Control",
+          value: "no-cache, no-store, must-revalidate",
+        },
+      ],
+    };
+
     vi.stubEnv("VERCEL_GIT_COMMIT_SHA", revision);
     expect(await nextConfig.headers!()).toEqual([
+      swHeaderRule,
       {
         source: "/login",
         headers: [{ key: "x-cappy-hub-revision", value: revision }],
@@ -135,7 +150,7 @@ describe("deployment configuration", () => {
     ]);
     for (const value of ["", "invalid", "secret\r\nInjected: value"]) {
       vi.stubEnv("VERCEL_GIT_COMMIT_SHA", value);
-      expect(await nextConfig.headers!()).toEqual([]);
+      expect(await nextConfig.headers!()).toEqual([swHeaderRule]);
     }
   });
 
