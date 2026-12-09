@@ -3,7 +3,13 @@
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
 import classicThemePlugin from "@fullcalendar/react/themes/classic";
-import { useCallback, useRef, useState } from "react";
+import {
+  startTransition,
+  useOptimistic,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useTheme } from "@/components/theme";
@@ -36,16 +42,21 @@ export default function CalendarView({
   initialDate,
   initialEntries,
   scope,
+  initialKind = "all",
 }: {
   periodId?: number | null;
   periodQuery?: string;
   initialDate?: string;
   initialEntries?: CalendarEntry[];
   scope?: "all" | "mine" | "branch";
+  initialKind?: "all" | "event" | "task" | "none";
 } = {}) {
   const router = useRouter();
   const { theme } = useTheme();
-  const [visible, setVisible] = useState({ event: true, task: true });
+  const [visible, setVisible] = useOptimistic({
+    event: initialKind === "event" || initialKind === "all",
+    task: initialKind === "task" || initialKind === "all",
+  });
   const [entries, setEntries] = useState<CalendarEntry[]>(initialEntries ?? []);
   const [loading, setLoading] = useState(initialEntries === undefined);
   const [loadError, setLoadError] = useState(false);
@@ -110,12 +121,24 @@ export default function CalendarView({
               <input
                 type="checkbox"
                 checked={visible[kind]}
-                onChange={(event) =>
-                  setVisible((current) => ({
-                    ...current,
-                    [kind]: event.target.checked,
-                  }))
-                }
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  const next = { ...visible, [kind]: checked };
+                  const url = new URL(window.location.href);
+                  if (next.event && next.task) url.searchParams.delete("kind");
+                  else
+                    url.searchParams.set(
+                      "kind",
+                      next.event ? "event" : next.task ? "task" : "none",
+                    );
+                  startTransition(() => {
+                    setVisible(next);
+                    router.replace(
+                      (url.pathname + url.search + url.hash) as Route,
+                      { scroll: false },
+                    );
+                  });
+                }}
               />
               {kind === "event" ? "Events" : "Tasks"}
             </label>

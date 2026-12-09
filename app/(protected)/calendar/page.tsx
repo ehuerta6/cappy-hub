@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ActionLink, Badge, PageHeader } from "@/components/ui";
 import { ViewTabs } from "@/components/view-tabs";
+import CalendarMobileDefault from "./calendar-mobile-default";
 import CalendarView from "./calendar-view";
 import {
   getAcademicPeriodData,
@@ -75,10 +76,13 @@ export default async function CalendarPage({
   const rawAnchor = Array.isArray(params.anchor)
     ? params.anchor[0]
     : params.anchor;
+  const hasExplicitLayout = rawLayout === "month" || rawLayout === "agenda";
   const layout: "month" | "agenda" =
     rawLayout === "agenda" ? "agenda" : "month";
-  const agendaKind: "all" | "event" | "task" =
-    rawKind === "event" || rawKind === "task" ? rawKind : "all";
+  const selectedKind: "all" | "event" | "task" | "none" =
+    rawKind === "event" || rawKind === "task" || rawKind === "none"
+      ? rawKind
+      : "all";
   const agendaAnchor =
     rawAnchor && /^\d{4}-\d{2}-\d{2}$/.test(rawAnchor)
       ? rawAnchor
@@ -146,20 +150,26 @@ export default async function CalendarPage({
   const calendarHref = (
     nextScope: "all" | "mine" | "branch",
     nextLayout: "month" | "agenda",
-    opts?: { kind?: "all" | "event" | "task"; anchor?: string | null },
+    opts?: {
+      kind?: "all" | "event" | "task" | "none";
+      anchor?: string | null;
+      explicitLayout?: boolean;
+    },
   ): Route => {
     const query = new URLSearchParams();
     if (periodQuery) query.set("period", periodQuery);
     if (nextScope !== "all") query.set("scope", nextScope);
+    const nextKind = opts?.kind ?? selectedKind;
+    if (nextKind !== "all") query.set("kind", nextKind);
     if (nextLayout === "agenda") {
       query.set("layout", "agenda");
-      const nextKind = opts?.kind ?? agendaKind;
-      if (nextKind !== "all") query.set("kind", nextKind);
       const nextAnchor =
         opts && "anchor" in opts ? opts.anchor : (rawAnchor ?? null);
       if (nextAnchor && nextAnchor !== initialDate) {
         query.set("anchor", nextAnchor);
       }
+    } else if (opts?.explicitLayout || hasExplicitLayout) {
+      query.set("layout", "month");
     }
     const serialized = query.toString();
     return (serialized ? `/calendar?${serialized}` : "/calendar") as Route;
@@ -168,7 +178,9 @@ export default async function CalendarPage({
   const filteredAgendaEntries =
     layout === "agenda"
       ? (initialEntries ?? []).filter((entry) =>
-          agendaKind === "all" ? true : entry.extendedProps.kind === agendaKind,
+          selectedKind === "all"
+            ? true
+            : entry.extendedProps.kind === selectedKind,
         )
       : [];
 
@@ -199,6 +211,10 @@ export default async function CalendarPage({
   const renderKey = `${periodSelection.period?.id ?? "none"}-${scope}-${initialDate ?? ""}`;
   return (
     <div data-page-width="wide" data-nav-page="calendar" className="space-y-5">
+      <CalendarMobileDefault
+        hasExplicitLayout={hasExplicitLayout}
+        agendaHref={calendarHref(scope, "agenda")}
+      />
       <PageHeader
         title="Calendar"
         description={
@@ -274,7 +290,7 @@ export default async function CalendarPage({
           ).map((item) => (
             <Link
               key={item.value}
-              href={calendarHref(scope, item.value)}
+              href={calendarHref(scope, item.value, { explicitLayout: true })}
               aria-current={layout === item.value ? "page" : undefined}
               className={`rounded px-2.5 py-1 transition-colors ${
                 layout === item.value
@@ -301,14 +317,17 @@ export default async function CalendarPage({
                   { value: "all", label: "All" },
                   { value: "event", label: "Events" },
                   { value: "task", label: "Tasks" },
+                  { value: "none", label: "None" },
                 ] as const
               ).map((item) => (
                 <Link
                   key={item.value}
                   href={calendarHref(scope, "agenda", { kind: item.value })}
-                  aria-current={agendaKind === item.value ? "page" : undefined}
+                  aria-current={
+                    selectedKind === item.value ? "page" : undefined
+                  }
                   className={`rounded-md border px-2.5 py-1 transition-colors ${
-                    agendaKind === item.value
+                    selectedKind === item.value
                       ? "border-brand-border bg-brand-bg text-brand"
                       : "border-transparent text-secondary hover:bg-hover hover:text-foreground"
                   }`}
@@ -373,7 +392,9 @@ export default async function CalendarPage({
           ) : agendaGroups.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
               <p className="text-sm text-muted">
-                No Events or Task due dates in this schedule view.
+                {selectedKind === "none"
+                  ? "Choose Events or Tasks to show entries."
+                  : "No Events or Task due dates in this schedule view."}
               </p>
             </div>
           ) : (
@@ -444,6 +465,7 @@ export default async function CalendarPage({
           initialDate={initialDate}
           initialEntries={initialEntries}
           scope={scope}
+          initialKind={selectedKind}
         />
       )}
     </div>

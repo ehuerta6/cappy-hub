@@ -6,11 +6,15 @@
   background: var(--surface);
 }
 
+.shell:has(.controlsExpanded) {
+  z-index: 40;
+}
+
 .inner {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
 }
 
 .brandRow {
@@ -20,27 +24,6 @@
   gap: 0.5rem;
 }
 
-.mobileControlsToggle {
-  display: inline-flex;
-  min-height: 2.15rem;
-  align-items: center;
-  gap: 0.35rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.375rem;
-  background: var(--surface-muted);
-  padding: 0.3rem 0.6rem;
-  color: var(--secondary);
-  font-size: 0.78rem;
-  font-weight: 550;
-  cursor: pointer;
-}
-
-.mobileControlsToggle:hover {
-  border-color: var(--brand-border);
-  background: var(--brand-bg);
-  color: var(--foreground);
-}
-
 .brand {
   display: inline-flex;
   min-width: 0;
@@ -48,7 +31,7 @@
   flex: 0 0 auto;
   gap: 0.65rem;
   border-radius: 0.5rem;
-  padding: 0.25rem;
+  padding: 0.2rem;
   color: var(--foreground);
   text-decoration: none;
   transition: opacity 120ms ease;
@@ -66,17 +49,12 @@
   line-height: 1.2;
 }
 
+/* Hidden on mobile; primary mobile nav lives in .mobileBottomNav + More sheet */
 .nav {
-  display: flex;
+  display: none;
   min-width: 0;
   align-items: center;
   gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.nav::-webkit-scrollbar {
-  display: none;
 }
 
 .navLink,
@@ -123,12 +101,21 @@
   outline-offset: 2px;
 }
 
+/* Mobile More bottom sheet */
+.mobileSheetBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgb(5 5 8 / 0.52);
+  backdrop-filter: blur(2px);
+}
+
 .controls {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
 }
 
 .controlsCollapsed {
@@ -136,9 +123,118 @@
 }
 
 .controlsExpanded {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  z-index: 40;
   display: flex;
-  border-top: 1px solid var(--border);
-  padding-top: 0.65rem;
+  max-height: min(
+    76dvh,
+    calc(
+      100dvh - 4.75rem - env(safe-area-inset-bottom) - env(safe-area-inset-top)
+    )
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--border-strong);
+  border-radius: 0.85rem 0.85rem 0 0;
+  background: var(--surface);
+  padding: 0.9rem 1rem 1.1rem;
+  box-shadow: 0 -12px 32px rgb(0 0 0 / 0.28);
+}
+
+.mobileSheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.55rem;
+}
+
+.mobileSheetTitle {
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.mobileSheetClose {
+  display: inline-grid;
+  width: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  background: var(--surface-muted);
+  padding: 0;
+  color: var(--secondary);
+}
+
+.mobileSheetClose:hover {
+  border-color: var(--brand-border);
+  background: var(--brand-bg);
+  color: var(--foreground);
+}
+
+.mobileMoreGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.mobileMoreLink,
+.mobileMoreLinkActive {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  padding: 0.55rem 0.75rem;
+  color: var(--secondary);
+  font-size: 0.85rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.mobileMoreLink:hover {
+  border-color: var(--border-strong);
+  background: var(--hover);
+  color: var(--foreground);
+}
+
+.mobileMoreLinkActive {
+  border-color: var(--brand-border);
+  background: var(--brand-bg);
+  color: var(--brand);
+  font-weight: 650;
+}
+
+.mobileInstallHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  padding: 0.6rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.mobileInstallHint strong {
+  color: var(--foreground);
+  font-weight: 600;
 }
 
 .utilityRow {
@@ -147,11 +243,18 @@
   gap: 0.45rem;
 }
 
-.periodWrap {
-  min-width: 0;
+.utilityRow :global(.theme-toggle) {
+  flex: 1 1 auto;
 }
 
+.periodWrap {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Bell popover is desktop-only; mobile uses the Inbox tab in .mobileBottomNav */
 .notificationMenu {
+  display: none;
   position: relative;
   flex: 0 0 auto;
 }
@@ -406,17 +509,22 @@
 .account {
   display: flex;
   min-width: 0;
+  width: 100%;
   align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  padding: 0.65rem 0.75rem;
 }
 
 .controls
   :global(button):not(.notificationBell):not(.markAllNotificationsRead):not(
     .notificationPreviewButton
-  ),
+  ):not(.mobileSheetClose),
 .controls :global(select) {
-  min-height: 2.2rem;
+  min-height: 2.35rem;
   padding-block: 0.35rem;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .controls :global(.academic-period-control) {
@@ -429,7 +537,7 @@
   width: 100%;
   max-width: none;
   min-width: 9.5rem;
-  min-height: 2.2rem;
+  min-height: 2.35rem;
   padding-block: 0.3rem;
 }
 
@@ -446,6 +554,89 @@
 
 .account :global(button) {
   white-space: nowrap;
+}
+
+/* Mobile fixed bottom bar (Home, Calendar, Inbox, More) */
+.mobileBottomNav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 95%, transparent);
+  backdrop-filter: blur(12px);
+  padding: 0.25rem 0.35rem calc(0.25rem + env(safe-area-inset-bottom));
+}
+
+.mobileNavItem,
+.mobileNavItemActive {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  padding: 0.3rem 0.25rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 550;
+  line-height: 1.1;
+  text-decoration: none;
+  box-shadow: none;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.mobileNavItem:hover {
+  border-color: transparent;
+  background: var(--hover);
+  color: var(--foreground);
+}
+
+.mobileNavItemActive {
+  background: color-mix(in srgb, var(--brand-bg) 65%, transparent);
+  color: var(--brand);
+  font-weight: 650;
+}
+
+.mobileNavItemActive:hover {
+  border-color: transparent;
+  background: var(--brand-bg);
+  color: var(--brand);
+}
+
+.mobileNavIconWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobileNavBadge {
+  position: absolute;
+  top: -0.32rem;
+  right: -0.5rem;
+  display: inline-grid;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--accent);
+  padding-inline: 0.18rem;
+  color: var(--accent-foreground);
+  font-size: 0.58rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* Desktop left sidebar shell */
@@ -468,6 +659,7 @@
   }
 
   .nav {
+    display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     align-items: stretch;
@@ -483,39 +675,41 @@
     padding: 0.5rem 0.75rem;
   }
 
-  .mobileControlsToggle {
+  .mobileBottomNav,
+  .mobileSheetBackdrop,
+  .mobileSheetHeader,
+  .mobileMoreGrid,
+  .mobileInstallHint {
     display: none;
   }
 
   .controls,
   .controlsCollapsed,
   .controlsExpanded {
+    position: static;
+    max-height: none;
+    overflow: visible;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
     border-top: 1px solid var(--border);
-    padding-top: 0.9rem;
+    border-radius: 0;
+    background: transparent;
+    padding: 0.9rem 0 0;
+    box-shadow: none;
+  }
+
+  .notificationMenu {
+    display: block;
   }
 
   .utilityRow {
     justify-content: space-between;
   }
 
-  .utilityRow :global(.theme-toggle) {
-    flex: 1 1 auto;
-  }
-
   .periodWrap {
     width: 100%;
-  }
-
-  .account {
-    width: 100%;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    background: var(--surface-muted);
-    padding: 0.65rem 0.75rem;
   }
 
   .account > div {
