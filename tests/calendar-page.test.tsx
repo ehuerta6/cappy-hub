@@ -52,25 +52,59 @@ it("renders the Calendar shell without loading records outside the visible range
   });
 });
 
-it("preserves kind and explicit layout across Month and Agenda links", async () => {
-  harness.renders = 0;
-  harness.lastInitialKind = undefined;
-  harness.mobileDefaultProps = undefined;
-  renderToStaticMarkup(
-    await CalendarPage({
-      searchParams: Promise.resolve({ layout: "month", kind: "task" }),
-    }),
-  );
+it.each(["task", "none"])(
+  "preserves %s across Month and Agenda links",
+  async (kind) => {
+    harness.renders = 0;
+    harness.lastInitialKind = undefined;
+    harness.mobileDefaultProps = undefined;
+    renderToStaticMarkup(
+      await CalendarPage({
+        searchParams: Promise.resolve({ layout: "month", kind }),
+      }),
+    );
 
-  expect(harness.lastInitialKind).toBe("task");
-  expect(harness.mobileDefaultProps).toBeDefined();
-  const mobileDefaultProps = harness.mobileDefaultProps!;
-  expect(mobileDefaultProps.hasExplicitLayout).toBe(true);
-  const agendaUrl = new URL(
-    mobileDefaultProps.agendaHref,
-    "https://cappyhub.local",
-  );
-  expect(agendaUrl.pathname).toBe("/calendar");
-  expect(agendaUrl.searchParams.get("kind")).toBe("task");
-  expect(agendaUrl.searchParams.get("layout")).toBe("agenda");
+    expect(harness.lastInitialKind).toBe(kind);
+    expect(harness.mobileDefaultProps).toBeDefined();
+    const mobileDefaultProps = harness.mobileDefaultProps!;
+    expect(mobileDefaultProps.hasExplicitLayout).toBe(true);
+    const agendaUrl = new URL(
+      mobileDefaultProps.agendaHref,
+      "https://cappyhub.local",
+    );
+    expect(agendaUrl.pathname).toBe("/calendar");
+    expect(agendaUrl.searchParams.get("kind")).toBe(kind);
+    expect(agendaUrl.searchParams.get("layout")).toBe("agenda");
+  },
+);
+
+it("keeps CalendarView mounted with the same key when kind filter changes", async () => {
+  const allTree = await CalendarPage({
+    searchParams: Promise.resolve({ layout: "month" }),
+  });
+  const taskTree = await CalendarPage({
+    searchParams: Promise.resolve({ layout: "month", kind: "task" }),
+  });
+
+  const findCalendarKey = (node: unknown): string | null => {
+    if (!node || typeof node !== "object") return null;
+    if (Array.isArray(node)) {
+      for (const child of node) {
+        const found = findCalendarKey(child);
+        if (found) return found;
+      }
+      return null;
+    }
+    const element = node as {
+      key?: string | null;
+      props?: { initialKind?: string; children?: unknown };
+    };
+    if (element.props && "initialKind" in element.props) {
+      return element.key ?? null;
+    }
+    return findCalendarKey(element.props?.children);
+  };
+
+  expect(findCalendarKey(allTree)).toBeTruthy();
+  expect(findCalendarKey(allTree)).toBe(findCalendarKey(taskTree));
 });

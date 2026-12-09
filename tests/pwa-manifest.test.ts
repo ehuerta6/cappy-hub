@@ -63,4 +63,54 @@ describe("PWA manifest, static assets, and proxy matcher", () => {
     expect(regex.test("/offline.html/extra")).toBe(true);
     expect(regex.test("/manifest.webmanifest/foo")).toBe(true);
   });
+
+  it("limits Service Worker cache cleanup to previous cappy-hub-offline-* caches", async () => {
+    const swSource = fs.readFileSync(
+      path.join(process.cwd(), "public/sw.js"),
+      "utf8",
+    );
+    const listeners = new Map<string, (event: unknown) => void>();
+    const deleted: string[] = [];
+    const mockCaches = {
+      keys: async () => [
+        "cappy-hub-offline-v1",
+        "cappy-hub-offline-v2",
+        "independent-origin-cache",
+      ],
+      delete: async (key: string) => {
+        deleted.push(key);
+        return true;
+      },
+      open: async () => ({ add: async () => {}, match: async () => null }),
+    };
+    const mockSelf = {
+      addEventListener: (type: string, fn: (event: unknown) => void) => {
+        listeners.set(type, fn);
+      },
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} },
+    };
+
+    const runSw = new Function("self", "caches", swSource);
+    runSw(mockSelf, mockCaches);
+
+    let pending: Promise<unknown> | undefined;
+    listeners.get("activate")?.({
+      waitUntil: (promise: Promise<unknown>) => {
+        pending = promise;
+      },
+    });
+    await pending;
+
+    expect(deleted).toEqual(["cappy-hub-offline-v1"]);
+  });
+
+  it("preserves the original URL query string on offline retry", () => {
+    const offlineHtml = fs.readFileSync(
+      path.join(process.cwd(), "public/offline.html"),
+      "utf8",
+    );
+    expect(offlineHtml).not.toMatch(/<form\s+method=["']get["']/i);
+    expect(offlineHtml).toContain("window.location.reload()");
+  });
 });

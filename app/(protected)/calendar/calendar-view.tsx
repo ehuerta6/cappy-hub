@@ -3,7 +3,13 @@
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
 import classicThemePlugin from "@fullcalendar/react/themes/classic";
-import { useCallback, useRef, useState } from "react";
+import {
+  startTransition,
+  useOptimistic,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useTheme } from "@/components/theme";
@@ -43,13 +49,13 @@ export default function CalendarView({
   initialDate?: string;
   initialEntries?: CalendarEntry[];
   scope?: "all" | "mine" | "branch";
-  initialKind?: "all" | "event" | "task";
+  initialKind?: "all" | "event" | "task" | "none";
 } = {}) {
   const router = useRouter();
   const { theme } = useTheme();
-  const [visible, setVisible] = useState({
-    event: initialKind !== "task",
-    task: initialKind !== "event",
+  const [visible, setVisible] = useOptimistic({
+    event: initialKind === "event" || initialKind === "all",
+    task: initialKind === "task" || initialKind === "all",
   });
   const [entries, setEntries] = useState<CalendarEntry[]>(initialEntries ?? []);
   const [loading, setLoading] = useState(initialEntries === undefined);
@@ -118,21 +124,20 @@ export default function CalendarView({
                 onChange={(event) => {
                   const checked = event.target.checked;
                   const next = { ...visible, [kind]: checked };
-                  setVisible((current) => ({ ...current, [kind]: checked }));
-                  if (typeof window !== "undefined" && window.location?.href) {
-                    const url = new URL(window.location.href);
-                    if (next.event && !next.task) {
-                      url.searchParams.set("kind", "event");
-                    } else if (!next.event && next.task) {
-                      url.searchParams.set("kind", "task");
-                    } else {
-                      url.searchParams.delete("kind");
-                    }
-                    const nextHref = `${url.pathname}${url.search}${url.hash}`;
-                    if (typeof router.replace === "function") {
-                      router.replace(nextHref as Route, { scroll: false });
-                    }
-                  }
+                  const url = new URL(window.location.href);
+                  if (next.event && next.task) url.searchParams.delete("kind");
+                  else
+                    url.searchParams.set(
+                      "kind",
+                      next.event ? "event" : next.task ? "task" : "none",
+                    );
+                  startTransition(() => {
+                    setVisible(next);
+                    router.replace(
+                      (url.pathname + url.search + url.hash) as Route,
+                      { scroll: false },
+                    );
+                  });
                 }}
               />
               {kind === "event" ? "Events" : "Tasks"}

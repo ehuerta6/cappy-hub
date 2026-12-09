@@ -79,8 +79,10 @@ export default async function CalendarPage({
   const hasExplicitLayout = rawLayout === "month" || rawLayout === "agenda";
   const layout: "month" | "agenda" =
     rawLayout === "agenda" ? "agenda" : "month";
-  const selectedKind: "all" | "event" | "task" =
-    rawKind === "event" || rawKind === "task" ? rawKind : "all";
+  const selectedKind: "all" | "event" | "task" | "none" =
+    rawKind === "event" || rawKind === "task" || rawKind === "none"
+      ? rawKind
+      : "all";
   const agendaAnchor =
     rawAnchor && /^\d{4}-\d{2}-\d{2}$/.test(rawAnchor)
       ? rawAnchor
@@ -149,7 +151,7 @@ export default async function CalendarPage({
     nextScope: "all" | "mine" | "branch",
     nextLayout: "month" | "agenda",
     opts?: {
-      kind?: "all" | "event" | "task";
+      kind?: "all" | "event" | "task" | "none";
       anchor?: string | null;
       explicitLayout?: boolean;
     },
@@ -206,7 +208,7 @@ export default async function CalendarPage({
         })()
       : [];
 
-  const renderKey = `${periodSelection.period?.id ?? "none"}-${scope}-${selectedKind}-${initialDate ?? ""}`;
+  const renderKey = `${periodSelection.period?.id ?? "none"}-${scope}-${initialDate ?? ""}`;
   return (
     <div data-page-width="wide" data-nav-page="calendar" className="space-y-5">
       <CalendarMobileDefault
@@ -315,6 +317,7 @@ export default async function CalendarPage({
                   { value: "all", label: "All" },
                   { value: "event", label: "Events" },
                   { value: "task", label: "Tasks" },
+                  { value: "none", label: "None" },
                 ] as const
               ).map((item) => (
                 <Link
@@ -389,7 +392,9 @@ export default async function CalendarPage({
           ) : agendaGroups.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
               <p className="text-sm text-muted">
-                No Events or Task due dates in this schedule view.
+                {selectedKind === "none"
+                  ? "Choose Events or Tasks to show entries."
+                  : "No Events or Task due dates in this schedule view."}
               </p>
             </div>
           ) : (

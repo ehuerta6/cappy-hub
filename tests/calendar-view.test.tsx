@@ -22,21 +22,18 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
+  useOptimistic: () => [
+    harness.visible,
+    (next: typeof harness.visible) => {
+      harness.visible = next;
+    },
+  ],
   useState: (initial: unknown) =>
-    typeof initial === "object" && initial !== null && "event" in initial
-      ? [
-          harness.visible,
-          (
-            update: (current: typeof harness.visible) => typeof harness.visible,
-          ) => {
-            harness.visible = update(harness.visible);
-          },
-        ]
-      : Array.isArray(initial)
-        ? [harness.entries, (next: unknown[]) => (harness.entries = next)]
-        : initial === true
-          ? [harness.loading, (next: boolean) => (harness.loading = next)]
-          : [harness.loadError, (next: boolean) => (harness.loadError = next)],
+    Array.isArray(initial)
+      ? [harness.entries, (next: unknown[]) => (harness.entries = next)]
+      : initial === true
+        ? [harness.loading, (next: boolean) => (harness.loading = next)]
+        : [harness.loadError, (next: boolean) => (harness.loadError = next)],
   useRef: (initial: unknown) =>
     initial === 0 ? harness.latestRequest : harness.latestRange,
   useCallback: (callback: unknown) => {
@@ -45,7 +42,7 @@ vi.mock("react", async (importOriginal) => ({
   },
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: harness.push }),
+  useRouter: () => ({ push: harness.push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light" }) }));
@@ -91,6 +88,7 @@ beforeEach(() => {
   harness.fetchRange.mockResolvedValue(entries);
   vi.unstubAllGlobals();
   vi.stubGlobal("window", {
+    location: { href: "https://cappyhub.local/calendar" },
     setTimeout: globalThis.setTimeout.bind(globalThis),
   });
 });

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
@@ -237,7 +237,12 @@ const periods = [
 const periodData = { periods, currentPeriodId: 1, currentDate: "2026-11-27" };
 const load = () => loadDashboardActionItems(client(), actor, periodData);
 const render = async () => renderToStaticMarkup(await DashboardPage({}));
+afterEach(() => {
+  vi.useRealTimers();
+});
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-27T18:00:00Z"));
   actor = { ...officer, branchIds: [...officer.branchIds] };
   tasks = [];
   warnings = [];

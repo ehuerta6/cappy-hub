@@ -5,7 +5,8 @@
 // fail gracefully when offline.
 // #404 extends this same Service Worker with `push` and `notificationclick`.
 
-const OFFLINE_CACHE = "cappy-hub-offline-v2";
+const OFFLINE_CACHE_PREFIX = "cappy-hub-offline-";
+const OFFLINE_CACHE = `${OFFLINE_CACHE_PREFIX}v2`;
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -28,7 +29,10 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== OFFLINE_CACHE)
+            .filter(
+              (key) =>
+                key.startsWith(OFFLINE_CACHE_PREFIX) && key !== OFFLINE_CACHE,
+            )
             .map((key) => caches.delete(key)),
         ),
       )

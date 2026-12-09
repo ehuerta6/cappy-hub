@@ -135,6 +135,7 @@ export default function SiteNavigation({
   const displayUnreadCount = locallyReadAll ? 0 : unreadNotificationCount;
   const notificationMenuRef = useRef<HTMLDivElement>(null);
   const notificationBellRef = useRef<HTMLButtonElement>(null);
+  const moreSheetRef = useRef<HTMLDivElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreCloseButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -162,22 +163,62 @@ export default function SiteNavigation({
     moreCloseButtonRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      setMoreOpen(false);
-      moreButtonRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        setMoreOpen(false);
+        moreButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab" || !moreSheetRef.current) return;
+      const focusables = Array.from(
+        moreSheetRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => {
+        const style = window.getComputedStyle(el);
+        return (
+          style.display !== "none" &&
+          style.visibility !== "hidden" &&
+          !el.closest("[hidden]")
+        );
+      });
+      if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (event.shiftKey) {
+        if (
+          !activeEl ||
+          activeEl === first ||
+          !moreSheetRef.current.contains(activeEl)
+        ) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (
+        !activeEl ||
+        activeEl === last ||
+        !moreSheetRef.current.contains(activeEl)
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     const desktopQuery = window.matchMedia?.("(min-width: 1024px)");
     const closeOnDesktop = (event: MediaQueryListEvent) => {
       if (event.matches) setMoreOpen(false);
     };
     desktopQuery?.addEventListener?.("change", closeOnDesktop);
-    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       desktopQuery?.removeEventListener?.("change", closeOnDesktop);
-      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [moreOpen]);
 
@@ -268,6 +309,7 @@ export default function SiteNavigation({
           )}
 
           <div
+            ref={moreSheetRef}
             id="shell-controls"
             role={moreOpen ? "dialog" : undefined}
             aria-label={moreOpen ? "More destinations and account" : undefined}

@@ -169,12 +169,18 @@
           Points, and notifications. Reconnect and try again.
         </p>
         <div class="actions">
-          <form method="get">
-            <button type="submit" class="primary">Try again</button>
-          </form>
+          <a href="" id="retry-link" class="primary">Try again</a>
           <a href="/" class="secondary">Go to Dashboard</a>
         </div>
       </section>
     </main>
+    <script>
+      document
+        .getElementById("retry-link")
+        ?.addEventListener("click", function (event) {
+          event.preventDefault();
+          window.location.reload();
+        });
+    </script>
   </body>
 </html>

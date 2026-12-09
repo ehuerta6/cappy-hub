@@ -170,6 +170,35 @@ describe("Mobile bottom navigation and More sheet", () => {
     expect(sheet.getAttribute("role")).toBe("dialog");
     expect(document.body.style.overflow).toBe("hidden");
 
+    const closeButton = sheet.querySelector(
+      'button[aria-label="Close More menu"]',
+    ) as HTMLButtonElement;
+    expect(document.activeElement).toBe(closeButton);
+
+    // Shift+Tab from Close wraps to the last focusable control inside the sheet
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Tab",
+          shiftKey: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(sheet.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(closeButton);
+
+    // Tab from the last focusable control wraps back to Close
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Tab",
+          cancelable: true,
+        }),
+      );
+    });
+    expect(document.activeElement).toBe(closeButton);
+
     await act(async () => {
       document.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", cancelable: true }),

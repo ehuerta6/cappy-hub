@@ -6,6 +6,10 @@
   background: var(--surface);
 }
 
+.shell:has(.controlsExpanded) {
+  z-index: 40;
+}
+
 .inner {
   display: flex;
   flex-direction: column;
