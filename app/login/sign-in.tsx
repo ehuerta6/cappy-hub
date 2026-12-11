@@ -9,14 +9,8 @@ const LOCAL_PASSWORD = "CappyLocal123!";
 const LOCAL_ACCOUNTS = [
   { label: "Admin", email: "admin@cappy.test" },
   { label: "President", email: "president@cappy.test" },
-  { label: "VP Operations", email: "vp-operations@cappy.test" },
-  { label: "VP Academics", email: "vp-academics@cappy.test" },
   { label: "Intro Lead", email: "intro-lead@cappy.test" },
-  { label: "ICPC Lead", email: "icpc-lead@cappy.test" },
-  { label: "Social Lead", email: "social-lead@cappy.test" },
-  { label: "Outreach Lead", email: "outreach-lead@cappy.test" },
   { label: "Multi Branch Lead", email: "multi-lead@cappy.test" },
-  { label: "Secretary", email: "secretary@cappy.test" },
   { label: "Officer", email: "officer@cappy.test" },
   { label: "Inactive Officer", email: "inactive@cappy.test" },
 ] as const;

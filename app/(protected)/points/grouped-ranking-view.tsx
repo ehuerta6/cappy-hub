@@ -9,6 +9,7 @@ import {
   NegativePointValue,
   PointValue,
 } from "@/components/ui";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import { TopRankPill } from "@/components/ranking-visuals";
 import { ExportCsvButton } from "@/components/export-csv-button";
 import { getTopRankTier, type RankingGroup } from "@/lib/points-ranking";
@@ -238,6 +239,11 @@ export default function GroupedPointsRankingClient({
                           </td>
                           <td>
                             <span className="inline-flex flex-wrap items-center gap-2">
+                              <OfficerAvatar
+                                officerId={officer.id}
+                                name={officer.name}
+                                size="xs"
+                              />
                               <Link
                                 className="points-officer-link"
                                 href={

@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUpRight, CheckCircle2, Clock, Info } from "lucide-react";
 import { Badge, BranchBadges, StatusBadge } from "@/components/ui";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import { CopyEmailsButton } from "@/components/copy-button";
 import {
   formatTaskCompletionLabel,
@@ -313,6 +314,11 @@ export default function OfficerActivityTable({
                     <td>
                       <div className="flex flex-col gap-1">
                         <div className="flex flex-wrap items-center gap-2">
+                          <OfficerAvatar
+                            officerId={row.id}
+                            name={row.name}
+                            size="xs"
+                          />
                           <Link
                             href={row.profileHref as Route}
                             className="font-semibold text-foreground hover:text-brand hover:underline underline-offset-3"

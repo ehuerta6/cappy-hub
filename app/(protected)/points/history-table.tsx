@@ -6,6 +6,7 @@ import {
   formatDate,
   formatLabel,
 } from "@/lib/presentation";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import { PointValue, StatusBadge } from "@/components/ui";
 import PointActions, {
   PrematureParticipationConfirmation,
@@ -21,9 +22,18 @@ function OfficerLink({
 }) {
   if (!transaction.officer_id) return transaction.officer_name;
   return (
-    <Link href={withReturnTo(`/officers/${transaction.officer_id}`, returnTo)}>
-      {transaction.officer_name}
-    </Link>
+    <span className="inline-flex items-center gap-2">
+      <OfficerAvatar
+        officerId={transaction.officer_id}
+        name={transaction.officer_name ?? "Officer"}
+        size="xs"
+      />
+      <Link
+        href={withReturnTo(`/officers/${transaction.officer_id}`, returnTo)}
+      >
+        {transaction.officer_name}
+      </Link>
+    </span>
   );
 }
 

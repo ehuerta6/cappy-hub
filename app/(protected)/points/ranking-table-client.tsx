@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { Badge, NegativePointValue, PointValue } from "@/components/ui";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import { TopRankPill } from "@/components/ranking-visuals";
 import { getTopRankTier } from "@/lib/points-ranking";
 
@@ -125,6 +126,11 @@ export default function PointsRankingTableClient({
                     </td>
                     <td>
                       <span className="inline-flex flex-wrap items-center gap-2">
+                        <OfficerAvatar
+                          officerId={officer.id}
+                          name={officer.name}
+                          size="xs"
+                        />
                         <Link
                           className="points-officer-link"
                           href={

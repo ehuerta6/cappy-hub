@@ -41,6 +41,7 @@ import {
   SignupForm,
 } from "./event-controls";
 import { eventSignupCountLabel, type EventListItem } from "@/lib/event-list";
+import { formatEventPointsSummary } from "@/lib/participation";
 
 type EventListSearchParams = Record<string, string | string[] | undefined>;
 
@@ -79,7 +80,7 @@ export default async function EventsPage({
   const deletedLead =
     status === "deleted" && isLead(actor) && !canSeeAllBranches(actor);
   const eventSelection =
-    "id,name,event_date,starts_at,ends_at,status,deleted_at,delete_points_suspended,max_volunteers,participation_points_per_hour_at_end,event_types(name,color),event_branches(branch_id,branches(name,color)),filter_branch:event_branches(branch_id),scope_branch:event_branches(branch_id),event_officers(officer_id,removed_at,participation_type),my_signup:event_officers(officer_id,removed_at,participation_type)" as const;
+    "id,name,event_date,starts_at,ends_at,status,deleted_at,delete_points_suspended,max_volunteers,participation_points_per_hour_at_end,participation_rate_version,event_time_slots(id),event_types(name,color),event_branches(branch_id,branches(name,color)),filter_branch:event_branches(branch_id),scope_branch:event_branches(branch_id),event_officers(officer_id,removed_at,participation_type),my_signup:event_officers(officer_id,removed_at,participation_type)" as const;
   const buildEventQuery = (includeFilters: boolean, countOnly = false) => {
     let query = supabase
       .from("events")
@@ -525,6 +526,7 @@ export default async function EventsPage({
                         <th scope="col">Schedule (El Paso)</th>
                         <th scope="col">Type</th>
                         <th scope="col">Branches</th>
+                        <th scope="col">Points</th>
                         <th scope="col">Officers</th>
                         <th scope="col">Status</th>
                         {signupActionsOpen && <th scope="col">Action</th>}
@@ -576,6 +578,26 @@ export default async function EventsPage({
                                 (eventBranch) => eventBranch.branches,
                               )}
                             />
+                          </td>
+                          <td className="whitespace-nowrap tabular-nums">
+                            {(() => {
+                              const pts = formatEventPointsSummary(
+                                event.starts_at,
+                                event.ends_at,
+                                event,
+                              );
+                              return pts ? (
+                                <span
+                                  title={pts.title}
+                                  aria-label={pts.ariaLabel}
+                                  className="font-medium text-success"
+                                >
+                                  {pts.label}
+                                </span>
+                              ) : (
+                                <span className="text-muted">—</span>
+                              );
+                            })()}
                           </td>
                           <td className="tabular-nums">
                             {eventSignupCountLabel(event)}

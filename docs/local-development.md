@@ -19,7 +19,7 @@ The local `CAPPYHUB TEST` Calendar publication test is optional and makes real G
 
 ## Local test accounts
 
-Use these emails on the local login page. Every account uses the same local-only password: `CappyLocal123!`.
+Use these emails on the local login page. The quick sign-in buttons cover the main permission tiers. All accounts below also support manual sign-in. Every account uses the same local-only password: `CappyLocal123!`.
 
 | Role              | Local email                |
 | ----------------- | -------------------------- |

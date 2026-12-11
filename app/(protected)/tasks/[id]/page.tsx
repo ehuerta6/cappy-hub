@@ -20,6 +20,7 @@ import {
 import { notFound } from "next/navigation";
 import ContextualBackLink from "@/components/contextual-back-link";
 import { CopyCanonicalLinkButton } from "@/components/copy-button";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import {
   ActionLink,
   BranchBadges,
@@ -37,6 +38,7 @@ import {
   formatLabel,
   formatTaskDeadline,
 } from "@/lib/presentation";
+import { formatEventPointsSummary } from "@/lib/participation";
 import { taskStatusFromCounts } from "@/lib/task-status";
 import Link from "next/link";
 import {
@@ -129,7 +131,9 @@ export default async function TaskDetailPage({
       .order("officer_id", { ascending: true }),
     supabase
       .from("task_events")
-      .select("event_id,events!inner(id,name,event_date,status,deleted_at)")
+      .select(
+        "event_id,events!inner(id,name,event_date,starts_at,ends_at,participation_points_per_hour_at_end,participation_rate_version,event_time_slots(id),status,deleted_at)",
+      )
       .eq("task_id", taskId)
       .order("events(event_date)", { ascending: true })
       .order("events(name)", { ascending: true })
@@ -395,14 +399,21 @@ export default async function TaskDetailPage({
                           }
                         >
                           <td>
-                            <Link
-                              href={withReturnTo(
-                                `/officers/${assignedOfficer.id}`,
-                                contextualReturnTo,
-                              )}
-                            >
-                              {assignedOfficer.name}
-                            </Link>
+                            <span className="inline-flex items-center gap-2">
+                              <OfficerAvatar
+                                officerId={assignedOfficer.id}
+                                name={assignedOfficer.name}
+                                size="xs"
+                              />
+                              <Link
+                                href={withReturnTo(
+                                  `/officers/${assignedOfficer.id}`,
+                                  contextualReturnTo,
+                                )}
+                              >
+                                {assignedOfficer.name}
+                              </Link>
+                            </span>
                           </td>
                           <td>
                             {!isHistorical &&
@@ -548,12 +559,31 @@ export default async function TaskDetailPage({
                       >
                         {linkedEvent.name}
                       </Link>
-                      <span className="text-xs text-muted">
-                        {linkedEvent.deleted_at
-                          ? "Archived"
-                          : linkedEvent.status === "cancelled"
-                            ? "Cancelled"
-                            : formatCalendarDate(linkedEvent.event_date)}
+                      <span className="flex items-center gap-2 text-xs tabular-nums">
+                        {!linkedEvent.deleted_at &&
+                          linkedEvent.status !== "cancelled" &&
+                          (() => {
+                            const pts = formatEventPointsSummary(
+                              linkedEvent.starts_at,
+                              linkedEvent.ends_at,
+                              linkedEvent,
+                            );
+                            return pts ? (
+                              <span
+                                title={pts.title}
+                                className="font-medium text-success"
+                              >
+                                {pts.label}
+                              </span>
+                            ) : null;
+                          })()}
+                        <span className="text-muted">
+                          {linkedEvent.deleted_at
+                            ? "Archived"
+                            : linkedEvent.status === "cancelled"
+                              ? "Cancelled"
+                              : formatCalendarDate(linkedEvent.event_date)}
+                        </span>
                       </span>
                     </li>
                   );

@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { ActionLink, Badge, PageHeader } from "@/components/ui";
 import { ViewTabs } from "@/components/view-tabs";
 import CalendarMobileDefault from "./calendar-mobile-default";
+import CalendarTimelineView from "./calendar-timeline-view";
 import CalendarView from "./calendar-view";
 import {
   getAcademicPeriodData,
@@ -18,15 +19,20 @@ import { createClient } from "@/lib/supabase/server";
 import { mapEventOccurrences, mapTaskOccurrences } from "./calendar-events";
 import {
   fetchCalendarRecordsForRange,
+  fetchTimelineRecords,
   type CalendarScopeFilter,
 } from "./calendar-query";
+import type {
+  TimelineEventRecord,
+  TimelineTaskRecord,
+} from "./calendar-timeline";
 import { parseCalendarRange } from "./calendar-range";
 import {
   formatCalendarDate,
   formatEventSchedule,
   formatRelativeDayCue,
 } from "@/lib/presentation";
-import { denverParts } from "@/lib/event-time";
+import { denverParts, denverTimestamp } from "@/lib/event-time";
 import { withPeriodParam } from "@/lib/period-url";
 
 export const dynamic = "force-dynamic";
@@ -76,17 +82,18 @@ export default async function CalendarPage({
   const rawAnchor = Array.isArray(params.anchor)
     ? params.anchor[0]
     : params.anchor;
-  const hasExplicitLayout = rawLayout === "month" || rawLayout === "agenda";
-  const layout: "month" | "agenda" =
-    rawLayout === "agenda" ? "agenda" : "month";
+  const rawFocus = Array.isArray(params.focus) ? params.focus[0] : params.focus;
+  const hasExplicitLayout =
+    rawLayout === "month" || rawLayout === "agenda" || rawLayout === "timeline";
+  const layout = hasExplicitLayout ? rawLayout : "month";
   const selectedKind: "all" | "event" | "task" | "none" =
     rawKind === "event" || rawKind === "task" || rawKind === "none"
       ? rawKind
       : "all";
+  const focusedItemId =
+    rawFocus && /^(?:event|task)--?\d+$/.test(rawFocus) ? rawFocus : undefined;
   const agendaAnchor =
-    rawAnchor && /^\d{4}-\d{2}-\d{2}$/.test(rawAnchor)
-      ? rawAnchor
-      : initialDate;
+    rawAnchor && denverTimestamp(rawAnchor, "12:00") ? rawAnchor : initialDate;
   const hasOwnBranches = Boolean(actor && actor.branchIds.length > 0);
   const scope: "all" | "mine" | "branch" =
     rawScope === "mine"
@@ -95,34 +102,50 @@ export default async function CalendarPage({
         ? "branch"
         : "all";
 
+  const period = periodSelection.period
+    ? {
+        from: periodSelection.period.starts_on,
+        through: periodSelection.period.ends_on,
+      }
+    : undefined;
+  const scopeFilter: CalendarScopeFilter | undefined =
+    scope === "mine" && actor
+      ? { officerId: actor.id }
+      : scope === "branch" && actor && actor.branchIds.length > 0
+        ? { branchIds: actor.branchIds }
+        : undefined;
+
   let initialEntries = undefined;
+  let timelineData: {
+    events: Omit<TimelineEventRecord, "linkedTasks">[];
+    tasks: TimelineTaskRecord[];
+  } = { events: [], tasks: [] };
   let loadFailed = false;
-  if (initialDate) {
+  if (layout === "timeline") {
+    try {
+      const supabase = await createClient();
+      timelineData = await fetchTimelineRecords(supabase, period, scopeFilter);
+    } catch {
+      loadFailed = true;
+    }
+  } else if (initialDate) {
     try {
       const supabase = await createClient();
       const range =
         layout === "agenda" && agendaAnchor
           ? (() => {
-              const startIso = addDaysIso(agendaAnchor, -7);
-              const endIso = addDaysIso(agendaAnchor, 52);
-              return parseCalendarRange(
-                `${startIso}T00:00:00.000Z`,
-                `${endIso}T23:59:59.999Z`,
+              const start = denverTimestamp(
+                addDaysIso(agendaAnchor, -7),
+                "00:00",
               );
+              const end = denverTimestamp(
+                addDaysIso(agendaAnchor, 53),
+                "00:00",
+              );
+              if (!start || !end) throw new Error("Invalid Calendar range");
+              return parseCalendarRange(start, end);
             })()
           : initialMonthRange(initialDate);
-      const period = periodSelection.period
-        ? {
-            from: periodSelection.period.starts_on,
-            through: periodSelection.period.ends_on,
-          }
-        : undefined;
-      const scopeFilter: CalendarScopeFilter | undefined =
-        scope === "mine" && actor
-          ? { officerId: actor.id }
-          : scope === "branch" && actor && actor.branchIds.length > 0
-            ? { branchIds: actor.branchIds }
-            : undefined;
       const [events, tasks] = await fetchCalendarRecordsForRange(
         supabase,
         range,
@@ -149,7 +172,7 @@ export default async function CalendarPage({
   );
   const calendarHref = (
     nextScope: "all" | "mine" | "branch",
-    nextLayout: "month" | "agenda",
+    nextLayout: "month" | "agenda" | "timeline",
     opts?: {
       kind?: "all" | "event" | "task" | "none";
       anchor?: string | null;
@@ -164,10 +187,12 @@ export default async function CalendarPage({
     if (nextLayout === "agenda") {
       query.set("layout", "agenda");
       const nextAnchor =
-        opts && "anchor" in opts ? opts.anchor : (rawAnchor ?? null);
+        opts && "anchor" in opts ? opts.anchor : (agendaAnchor ?? null);
       if (nextAnchor && nextAnchor !== initialDate) {
         query.set("anchor", nextAnchor);
       }
+    } else if (nextLayout === "timeline") {
+      query.set("layout", "timeline");
     } else if (opts?.explicitLayout || hasExplicitLayout) {
       query.set("layout", "month");
     }
@@ -286,6 +311,7 @@ export default async function CalendarPage({
             [
               { value: "month", label: "Month" },
               { value: "agenda", label: "Agenda" },
+              { value: "timeline", label: "Timeline" },
             ] as const
           ).map((item) => (
             <Link
@@ -438,13 +464,26 @@ export default async function CalendarPage({
                                   {entry.title}
                                 </span>
                               </span>
-                              <span className="shrink-0 text-xs tabular-nums text-muted">
-                                {isEvent && entry.end
-                                  ? formatEventSchedule(
-                                      String(entry.start),
-                                      String(entry.end),
-                                    )
-                                  : "Due"}
+                              <span className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
+                                {entry.extendedProps.pointsLabel && (
+                                  <span
+                                    title={entry.extendedProps.pointsTitle}
+                                    aria-label={
+                                      entry.extendedProps.pointsAriaLabel
+                                    }
+                                    className="font-medium text-success"
+                                  >
+                                    {entry.extendedProps.pointsLabel}
+                                  </span>
+                                )}
+                                <span className="text-muted">
+                                  {isEvent && entry.end
+                                    ? formatEventSchedule(
+                                        String(entry.start),
+                                        String(entry.end),
+                                      )
+                                    : "Due"}
+                                </span>
                               </span>
                             </Link>
                           </li>
@@ -457,6 +496,35 @@ export default async function CalendarPage({
             </div>
           )}
         </div>
+      ) : layout === "timeline" ? (
+        loadFailed ? (
+          <div
+            className="feedback-message feedback-error flex flex-wrap items-center justify-between gap-2 text-sm"
+            role="alert"
+          >
+            <span>
+              Could not load Timeline entries. Try refreshing the page.
+            </span>
+            <Link
+              href={calendarHref(scope, "timeline")}
+              className="button-secondary inline-flex min-h-8 items-center rounded-md border px-3 py-1 text-xs"
+            >
+              Retry
+            </Link>
+          </div>
+        ) : (
+          <CalendarTimelineView
+            key={`${renderKey}-timeline-${focusedItemId ?? ""}`}
+            events={timelineData.events}
+            tasks={timelineData.tasks}
+            todayIso={periodData.currentDate}
+            periodQuery={periodQuery}
+            initialKind={selectedKind}
+            initialFocusedItemId={focusedItemId}
+            canCreateEvent={canCreateEvent}
+            canCreateTask={canCreateTask}
+          />
+        )
       ) : (
         <CalendarView
           key={renderKey}

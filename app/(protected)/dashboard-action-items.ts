@@ -9,17 +9,23 @@ import type { Tables } from "@/lib/database.types";
 import type { createClient } from "@/lib/supabase/server";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { enrichOfficerNotifications } from "@/lib/notification-enrichment";
+import {
+  formatEventPointsSummary,
+  formatPoints,
+  formatPointsAria,
+} from "@/lib/participation";
 import { DASHBOARD_PREVIEW_LIMIT } from "./dashboard-limits";
 
 // One extra row per source detects overflow without loading the full list.
 const queryLimit = DASHBOARD_PREVIEW_LIMIT + 1;
 const taskSelection =
-  "id,title,due_date,due_time,task_officer_assignments!inner(officer_id,completed_at,completion_approval_pending)";
+  "id,title,due_date,due_time,points,task_officer_assignments!inner(officer_id,completed_at,completion_approval_pending)";
 
 type ActionTask = Pick<
   Tables<"tasks">,
   "id" | "title" | "due_date" | "due_time"
 > & {
+  points?: number | null;
   task_officer_assignments: (Pick<
     Tables<"task_officer_assignments">,
     "officer_id" | "completed_at"
@@ -38,6 +44,9 @@ export type ActionItem = {
   pendingApproval?: boolean;
   dueDate?: string;
   dueTime?: string | null;
+  pointsLabel?: string;
+  pointsTitle?: string;
+  pointsAriaLabel?: string;
   reminder?: string;
   sortAt: string;
 };
@@ -52,7 +61,12 @@ export type DashboardActionItems = ReturnType<typeof dashboardActionItems> & {
 type ActionEvent = Pick<
   Tables<"events">,
   "id" | "name" | "event_date" | "starts_at"
->;
+> & {
+  ends_at?: string | null;
+  participation_points_per_hour_at_end?: number | null;
+  participation_rate_version?: string;
+  event_time_slots?: { id: number }[] | null;
+};
 type ActionNotification = Pick<
   Tables<"notifications">,
   "id" | "title" | "kind" | "entity_type" | "entity_id" | "href" | "created_at"
@@ -88,6 +102,24 @@ export function dashboardActionItems(
       pendingApproval,
       dueDate: task.due_date,
       dueTime: task.due_time,
+      pointsLabel:
+        typeof task.points === "number" &&
+        Number.isFinite(task.points) &&
+        task.points > 0
+          ? formatPoints(task.points)
+          : undefined,
+      pointsTitle:
+        typeof task.points === "number" &&
+        Number.isFinite(task.points) &&
+        task.points > 0
+          ? `${formatPoints(task.points)} on completion`
+          : undefined,
+      pointsAriaLabel:
+        typeof task.points === "number" &&
+        Number.isFinite(task.points) &&
+        task.points > 0
+          ? `${formatPointsAria(task.points)} on completion`
+          : undefined,
       sortAt: `${task.due_date}T00:00:00Z`,
     };
   };
@@ -124,6 +156,9 @@ export function dashboardActionItems(
     const key = `event:${event.id}`;
     const notices = importantByEntity.get(key) ?? [];
     const eventReminders = reminders.get(key) ?? [];
+    const pts = event.ends_at
+      ? formatEventPointsSummary(event.starts_at, event.ends_at, event)
+      : null;
     merged.set(key, {
       key,
       kind: "event",
@@ -135,6 +170,9 @@ export function dashboardActionItems(
           ? "Reminder due"
           : "Signed up",
       dueDate: event.event_date,
+      pointsLabel: pts?.label,
+      pointsTitle: pts?.title,
+      pointsAriaLabel: pts?.ariaLabel,
       reminder: eventReminders.length ? "Reminder due" : undefined,
       sortAt: event.starts_at,
     });
@@ -211,7 +249,7 @@ export async function loadDashboardActionItems(
   let signedUpEventsQuery = supabase
     .from("events")
     .select(
-      "id,name,event_date,starts_at,event_officers!inner(officer_id,removed_at)",
+      "id,name,event_date,starts_at,ends_at,participation_points_per_hour_at_end,participation_rate_version,event_time_slots(id),event_officers!inner(officer_id,removed_at)",
     )
     .eq("event_officers.officer_id", actor.id)
     .is("event_officers.removed_at", null)

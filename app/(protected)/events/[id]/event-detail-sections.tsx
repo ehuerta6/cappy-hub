@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { withReturnTo } from "@/lib/return-context";
+import { displayPoints } from "@/lib/participation";
 import PointTransactionTable from "@/components/point-transaction-table";
 import { SectionHeading, TableFrame } from "@/components/ui";
 import type { ComponentProps } from "react";
@@ -12,6 +13,7 @@ export function EventLinkedTasksSection({
   linkedTasks: {
     id: number;
     title: string;
+    points?: number | null;
     removed_at: string | null;
     period?: string | null;
   }[];
@@ -36,16 +38,24 @@ export function EventLinkedTasksSection({
                 <span className="text-xs text-muted">Deleted</span>
               </>
             ) : (
-              <Link
-                href={withReturnTo(
-                  `/tasks/${linkedTask.id}`,
-                  contextualReturnTo,
-                  linkedTask.period,
-                )}
-                className="font-medium text-foreground hover:text-brand hover:underline"
-              >
-                {linkedTask.title}
-              </Link>
+              <>
+                <Link
+                  href={withReturnTo(
+                    `/tasks/${linkedTask.id}`,
+                    contextualReturnTo,
+                    linkedTask.period,
+                  )}
+                  className="font-medium text-foreground hover:text-brand hover:underline"
+                >
+                  {linkedTask.title}
+                </Link>
+                {typeof linkedTask.points === "number" &&
+                  linkedTask.points > 0 && (
+                    <span className="shrink-0 text-xs font-medium tabular-nums text-success">
+                      {displayPoints(linkedTask.points)} pts
+                    </span>
+                  )}
+              </>
             )}
           </li>
         ))}

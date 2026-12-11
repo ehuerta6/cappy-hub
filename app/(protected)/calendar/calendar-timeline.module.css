@@ -1,0 +1,871 @@
+/* Cappy Hub Visual Vertical Timeline — calm monochrome architecture with semantic accents */
+
+.timelineRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Restrained Throwback banner */
+.throwback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--brand);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  padding: 0.65rem 0.95rem;
+}
+
+.throwbackCopy {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: var(--secondary);
+}
+
+.throwbackLabel {
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.throwbackTitle {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.timelineRoot .throwback button.throwbackBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.9rem;
+  height: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  background: var(--surface-muted);
+  padding: 0.25rem 0.65rem;
+  color: var(--secondary);
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 1.2;
+}
+
+.timelineRoot .throwback button.throwbackBtn:hover:not(:disabled) {
+  border-color: var(--brand-border);
+  background: var(--brand-bg);
+  color: var(--foreground);
+}
+
+/* Unified toolbar panel */
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+}
+
+.toolbarTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 0.9rem;
+}
+
+.toolbarControls {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 14rem;
+  min-width: 11rem;
+  max-width: 22rem;
+}
+
+.searchIcon {
+  pointer-events: none;
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+
+.timelineRoot .searchWrap input.searchInput {
+  display: block;
+  width: 100%;
+  min-height: 2.15rem;
+  height: 2.15rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface-muted);
+  padding: 0.3rem 2rem 0.3rem 2rem;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.timelineRoot .searchWrap input.searchInput:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.timelineRoot .searchWrap input.searchInput:focus-visible {
+  border-color: var(--brand-border);
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.timelineRoot .searchWrap button.searchClear {
+  position: absolute;
+  right: 0.3rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  width: 1.5rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  min-height: 1.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  padding: 0;
+  color: var(--muted);
+}
+
+.timelineRoot .searchWrap button.searchClear:hover:not(:disabled) {
+  border: 0;
+  background: var(--hover);
+  color: var(--foreground);
+}
+
+/* Segmented All | Events | Tasks control — mirrors Month | Agenda | Timeline */
+.segmentedGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface-muted);
+  padding: 0.15rem;
+}
+
+.timelineRoot .segmentedGroup button.segmentedBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.8rem;
+  height: 1.8rem;
+  border: 1px solid transparent;
+  border-radius: 0.275rem;
+  background: transparent;
+  padding: 0.2rem 0.65rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 1;
+}
+
+.timelineRoot .segmentedGroup button.segmentedBtn:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--foreground);
+}
+
+.timelineRoot .segmentedGroup button.segmentedBtnActive,
+.timelineRoot .segmentedGroup button.segmentedBtnActive:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.toolbarCount {
+  margin: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Secondary branch filter strip */
+.branchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  padding-top: 0.6rem;
+}
+
+.branchLabel {
+  flex-shrink: 0;
+  margin-right: 0.2rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.timelineRoot .branchRow button.branchChip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 1.75rem;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  padding: 0.15rem 0.65rem;
+  color: var(--secondary);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.timelineRoot .branchRow button.branchChip:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--hover);
+  color: var(--foreground);
+}
+
+.timelineRoot .branchRow button.branchChipActive,
+.timelineRoot .branchRow button.branchChipActive:hover:not(:disabled) {
+  border-color: var(--brand-border);
+  background: var(--brand-bg);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* Jump to month navigation strip */
+.jumpBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0;
+}
+
+.jumpLabel {
+  flex-shrink: 0;
+  margin-right: 0.15rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.timelineRoot .jumpBar button.jumpChip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.75rem;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0.18rem 0.65rem;
+  color: var(--secondary);
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.timelineRoot .jumpBar button.jumpChip:hover:not(:disabled),
+.timelineRoot .jumpBar button.jumpChip:focus-visible {
+  border-color: var(--brand-border);
+  background: var(--brand-bg);
+  color: var(--brand);
+}
+
+.jumpCount {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+/* Spine & alternating desktop layout */
+.timeline {
+  position: relative;
+  width: 100%;
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 0.35rem 0 1.5rem;
+}
+
+.spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--border-strong) 70%, transparent) 3%,
+    color-mix(in srgb, var(--border-strong) 70%, transparent) 97%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.monthSection {
+  position: relative;
+  scroll-margin-top: 84px;
+}
+
+.monthFlagRow {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  margin: 0.25rem 0 1.25rem;
+}
+
+.monthSection:not(:first-of-type) .monthFlagRow {
+  margin-top: 2rem;
+}
+
+.monthFlag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 0.28rem 0.85rem;
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.14);
+}
+
+.monthFlagCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.item {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 1.15rem;
+}
+
+.slotLeft {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.slotRight {
+  grid-column: 3;
+  min-width: 0;
+}
+
+.nodeCol {
+  position: relative;
+  grid-column: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Crisp hairline connector stem from spine dot toward the card */
+.itemLeft .nodeCol::before,
+.itemRight .nodeCol::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 1.5px;
+  background: var(--border);
+  transform: translateY(-50%);
+}
+
+.itemLeft .nodeCol::before {
+  left: 0;
+}
+
+.itemRight .nodeCol::before {
+  right: 0;
+}
+
+.dot {
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 4px var(--background);
+}
+
+.dotEvent {
+  background: var(--brand);
+}
+
+.dotTask {
+  background: var(--warning);
+}
+
+.dateSide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-inline: 0.75rem;
+}
+
+.dateSideLeft {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.dateSideRight {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.datePrimary {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.dateCue {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.dateTime {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* Card — matches Cappy Hub monochrome surface + 3px semantic spine-side accent */
+.card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  padding: 0.9rem 1rem;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+}
+
+.cardEvent {
+  border-left-color: var(--brand);
+}
+
+.cardTask {
+  border-left-color: var(--warning);
+}
+
+/* On desktop, anchor left-column cards' 3px semantic rule to the central spine */
+.itemLeft .card {
+  border-left-width: 1px;
+  border-left-color: var(--border);
+  border-right-width: 3px;
+}
+
+.itemLeft .cardEvent {
+  border-right-color: var(--brand);
+}
+
+.itemLeft .cardTask {
+  border-right-color: var(--warning);
+}
+
+.itemLeft .card:hover {
+  border-left-color: var(--border-strong);
+  border-top-color: var(--border-strong);
+  border-bottom-color: var(--border-strong);
+}
+
+.cardFocused {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand-bg);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.6rem;
+  margin-bottom: 0.45rem;
+}
+
+.cardBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pointsValue {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--success);
+  white-space: nowrap;
+}
+
+.mobileDate {
+  display: none;
+  margin: 0 0 0.3rem;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
+  color: var(--foreground);
+}
+
+.cardTitleLink {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0.25rem;
+}
+
+.cardTitleLink:hover {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cardTitleLink:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.cardMeta {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* Inset nested Linked Tasks */
+.nestedTasks {
+  margin-top: 0.7rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  padding-top: 0.55rem;
+}
+
+.nestedTasksTitle {
+  margin: 0 0 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.nestedTaskList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.nestedTaskLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--surface-muted) 65%, transparent);
+  padding: 0.38rem 0.6rem;
+  color: var(--secondary);
+  font-size: 0.76rem;
+  text-decoration: none;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.nestedTaskLink:hover,
+.nestedTaskLink:focus-visible {
+  border-color: var(--brand-border);
+  background: var(--hover);
+  color: var(--foreground);
+}
+
+.nestedTaskMeta {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.nestedTaskPoints {
+  font-weight: 600;
+  color: var(--success);
+}
+
+/* Quiet card footer — full contrast tokens without opacity washout */
+.cardFooter {
+  margin-top: 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  padding-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cardFooterMeta {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.cardActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.timelineRoot .cardActions button.actionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.75rem;
+  height: auto;
+  border: 1px solid transparent;
+  border-radius: 0.275rem;
+  background: transparent;
+  padding: 0.15rem 0.45rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.timelineRoot .cardActions button.actionBtn:hover:not(:disabled),
+.timelineRoot .cardActions button.actionBtn:focus-visible {
+  border-color: transparent;
+  background: var(--hover);
+  color: var(--foreground);
+}
+
+.actionOpenLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 1.75rem;
+  border-radius: 0.275rem;
+  padding: 0.15rem 0.45rem;
+  color: var(--brand);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color 120ms ease;
+}
+
+.actionOpenLink:hover,
+.actionOpenLink:focus-visible {
+  background: var(--brand-bg);
+}
+
+/* Empty state */
+.emptyState {
+  border: 1px dashed var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.emptyActions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.timelineRoot .emptyActions button.emptyClearBtn {
+  min-height: 2.15rem;
+  height: auto;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.78rem;
+}
+
+/* Touch ergonomics for coarse pointers */
+@media (pointer: coarse) {
+  .timelineRoot .segmentedGroup button.segmentedBtn,
+  .timelineRoot .branchRow button.branchChip,
+  .timelineRoot .jumpBar button.jumpChip,
+  .timelineRoot .throwback button.throwbackBtn,
+  .timelineRoot .cardActions button.actionBtn,
+  .actionOpenLink {
+    min-height: 2.5rem;
+    height: auto;
+  }
+}
+
+/* Mobile collapse to left rail (<= 700px) */
+@media (max-width: 700px) {
+  .branchRow,
+  .jumpBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 0.15rem;
+  }
+
+  .branchRow::-webkit-scrollbar,
+  .jumpBar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .timelineRoot .segmentedGroup button.segmentedBtn,
+  .timelineRoot .branchRow button.branchChip,
+  .timelineRoot .jumpBar button.jumpChip,
+  .timelineRoot .throwback button.throwbackBtn {
+    min-height: 2.25rem;
+    height: auto;
+  }
+
+  .spine {
+    left: 15px;
+    transform: none;
+  }
+
+  .monthFlagRow {
+    justify-content: flex-start;
+    padding-left: 0.1rem;
+  }
+
+  .item {
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .nodeCol {
+    grid-column: 1;
+    grid-row: 1;
+    padding-top: 1.15rem;
+    justify-content: flex-start;
+    padding-left: 11px;
+  }
+
+  /* Bridge cleanly from dot halo (24px) to card edge (36px) without piercing border */
+  .itemLeft .nodeCol::before,
+  .itemRight .nodeCol::before {
+    top: calc(1.15rem + 5px);
+    left: 24px;
+    right: auto;
+    width: 12px;
+    transform: none;
+  }
+
+  .itemLeft .card {
+    border-left-width: 3px;
+    border-right-width: 1px;
+    border-right-color: var(--border);
+  }
+
+  .itemLeft .cardEvent {
+    border-left-color: var(--brand);
+    border-right-color: var(--border);
+  }
+
+  .itemLeft .cardTask {
+    border-left-color: var(--warning);
+    border-right-color: var(--border);
+  }
+
+  .slotLeft,
+  .itemLeft .slotRight {
+    display: none;
+  }
+
+  .itemLeft .slotLeft,
+  .itemRight .slotRight {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .mobileDate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .nestedTaskLink,
+  .actionOpenLink {
+    transition: none;
+  }
+}
