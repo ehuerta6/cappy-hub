@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { formatLabel } from "@/lib/presentation";
+import { OfficerAvatar } from "@/components/officer-avatar";
 
 export type OfficerOption = {
   id: number;
@@ -156,6 +157,11 @@ export function SearchableOfficerChecklist({
                 defaultChecked={initialSet.has(officer.id)}
                 disabled={disabled}
                 onChange={recount}
+              />
+              <OfficerAvatar
+                officerId={officer.id}
+                name={officer.name}
+                size="xs"
               />
               <span className="truncate">{officer.name}</span>
             </label>

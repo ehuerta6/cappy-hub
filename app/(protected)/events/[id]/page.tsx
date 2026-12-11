@@ -10,6 +10,11 @@ import {
   CopyEmailsButton,
 } from "@/components/copy-button";
 import { ExportCsvButton } from "@/components/export-csv-button";
+import {
+  eventEstimatedPoints,
+  usesLegacyEventParticipationRate,
+} from "@/lib/participation";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import EventRosterTableClient from "../event-roster-client";
 import {
   getAuthorizationContext,
@@ -275,7 +280,7 @@ export default async function EventDetailPage({
     supabase
       .from("task_events")
       .select(
-        "task_id,tasks!task_events_task_id_fkey(id,title,due_date,removed_at)",
+        "task_id,tasks!task_events_task_id_fkey(id,title,due_date,points,removed_at)",
       )
       .eq("event_id", event.id)
       .order("tasks(title)")
@@ -310,16 +315,18 @@ export default async function EventDetailPage({
     ({ participation_type }) => participation_type !== "attendee",
   ).length;
   const attendeeCount = confirmedCount - volunteerCount;
-  const durationHours = Math.max(
-    0,
-    (new Date(event.ends_at).getTime() - new Date(event.starts_at).getTime()) /
-      3_600_000,
+  const legacyRate = usesLegacyEventParticipationRate(event);
+  const volunteerRate = legacyRate ? 1 : 2;
+  const {
+    durationHours,
+    volunteer: estimatedVolunteerPoints,
+    attendee: estimatedAttendeePoints,
+  } = eventEstimatedPoints(
+    event.starts_at,
+    event.ends_at,
+    volunteerRate,
+    legacyRate,
   );
-  const volunteerRate = event.participation_points_per_hour_at_end ?? 2;
-  const estimatedVolunteerPoints =
-    Math.round(durationHours * volunteerRate * 100) / 100;
-  const estimatedAttendeePoints =
-    Math.round(durationHours * (volunteerRate / 2) * 100) / 100;
   const durationLabel = `${Math.round(durationHours * 100) / 100}h`;
   const linkedTasks = (tasksResult.data ?? []).map(({ tasks }) => {
     const taskPeriod =
@@ -813,14 +820,21 @@ export default async function EventDetailPage({
                 row: (
                   <tr key={officer.id}>
                     <td>
-                      <Link
-                        href={withReturnTo(
-                          `/officers/${officer.id}`,
-                          contextualReturnTo,
-                        )}
-                      >
-                        {officer.name}
-                      </Link>
+                      <span className="inline-flex items-center gap-2">
+                        <OfficerAvatar
+                          officerId={officer.id}
+                          name={officer.name}
+                          size="xs"
+                        />
+                        <Link
+                          href={withReturnTo(
+                            `/officers/${officer.id}`,
+                            contextualReturnTo,
+                          )}
+                        >
+                          {officer.name}
+                        </Link>
+                      </span>
                     </td>
                     {timeSlots.length > 0 && (
                       <td>

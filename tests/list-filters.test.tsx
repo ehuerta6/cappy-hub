@@ -1624,8 +1624,8 @@ it("shows Task-specific details and inline self-assignment in the flat Tasks tab
   expect(html).not.toContain("Officers: 0 officers");
   expect(html).toContain(">Open</span>");
   expect(html).toContain(">Intro</span>");
-  expect(html).not.toContain(">Points</th>");
-  expect(html).not.toContain(">3</td>");
+  expect(html).toContain(">Points</th>");
+  expect(html).toContain("+3 pts</span>");
   expect(html).not.toContain(
     "Add the schedule, speaker names, and room details.",
   );

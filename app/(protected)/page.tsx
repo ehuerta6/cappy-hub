@@ -12,10 +12,16 @@ import {
 import { requireCurrentOfficer } from "@/lib/current-officer";
 import { canEditEvent, canSeeAllBranches, isLead } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
-import { displayPoints } from "@/lib/participation";
+import {
+  displayPoints,
+  formatEventPointsSummary,
+  formatPoints,
+  formatPointsAria,
+} from "@/lib/participation";
 import { eventSignupCountLabel } from "@/lib/event-list";
 import { Badge, PageHeader, PointValue, SectionHeading } from "@/components/ui";
 import { ExportCsvButton } from "@/components/export-csv-button";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import { TopRankPill } from "@/components/ranking-visuals";
 import { getTopRankTier } from "@/lib/points-ranking";
 import { SelfSignupForm } from "./events/event-controls";
@@ -185,6 +191,11 @@ export default async function DashboardPage({
                         </td>
                         <td>
                           <span className="inline-flex flex-wrap items-center gap-2">
+                            <OfficerAvatar
+                              officerId={row.id}
+                              name={row.name}
+                              size="xs"
+                            />
                             <Link
                               href={`/officers/${row.id}${periodHref}`}
                               className={styles.personLink}
@@ -220,7 +231,7 @@ export default async function DashboardPage({
     let query = supabase
       .from("tasks")
       .select(
-        "id,title,due_date,branch_id,task_officer_assignments!inner(officer_id,completion_approval_pending,removed_at)",
+        "id,title,due_date,points,branch_id,task_officer_assignments!inner(officer_id,completion_approval_pending,removed_at)",
       )
       .is("removed_at", null)
       .is("no_longer_needed_at", null)
@@ -342,8 +353,13 @@ export default async function DashboardPage({
         action={
           <Link
             href={`/officers/${officer.id}`}
-            className={styles.personalCard}
+            className={`${styles.personalCard} flex items-center gap-3`}
           >
+            <OfficerAvatar
+              officerId={officer.id}
+              name={officer.name}
+              size="md"
+            />
             <span className={styles.personalInfo}>
               <span className={styles.personalLabel}>
                 {selectedPeriod
@@ -465,6 +481,16 @@ export default async function DashboardPage({
                           {pendingCount} pending approval
                         </Badge>
                         <span className={styles.actionTitle}>{task.title}</span>
+                        {typeof task.points === "number" &&
+                          Number.isFinite(task.points) &&
+                          task.points > 0 && (
+                            <span
+                              aria-label={`${formatPointsAria(task.points)} on completion`}
+                              className="shrink-0 text-xs font-medium tabular-nums text-success"
+                            >
+                              {formatPoints(task.points)}
+                            </span>
+                          )}
                       </span>
                       <span className="text-xs font-medium text-brand">
                         Review →
@@ -588,6 +614,16 @@ export default async function DashboardPage({
                         ) : (
                           <span>Needs your attention</span>
                         )}
+                        {item.pointsLabel && (
+                          <span
+                            title={item.pointsTitle}
+                            aria-label={item.pointsAriaLabel}
+                            className="font-medium tabular-nums text-success"
+                          >
+                            {" · "}
+                            {item.pointsLabel}
+                          </span>
+                        )}
                         {item.dueDate && item.reminder && (
                           <span aria-label="Reminder due"> · Reminder</span>
                         )}
@@ -664,6 +700,37 @@ export default async function DashboardPage({
                       <span className={styles.eventTitle}>{event.name}</span>
                       <span className={styles.eventMeta}>
                         {formatEventSchedule(event.starts_at, event.ends_at)}
+                        {hasTimeSlots ? (
+                          <>
+                            {" · "}
+                            <span
+                              aria-label="Points awarded per selected time slot"
+                              className="font-medium text-secondary"
+                            >
+                              Per slot
+                            </span>
+                          </>
+                        ) : (
+                          (() => {
+                            const pts = formatEventPointsSummary(
+                              event.starts_at,
+                              event.ends_at,
+                              event,
+                            );
+                            return pts ? (
+                              <>
+                                {" · "}
+                                <span
+                                  title={pts.title}
+                                  aria-label={pts.ariaLabel}
+                                  className="font-medium tabular-nums text-success"
+                                >
+                                  {pts.label}
+                                </span>
+                              </>
+                            ) : null;
+                          })()
+                        )}
                         {" · "}
                         {countsResult.error || confirmedCount == null
                           ? "Signups unavailable"
@@ -722,9 +789,14 @@ export default async function DashboardPage({
                     <span className={styles.pointMain}>
                       <Link
                         href={`/officers/${transaction.officers.id}`}
-                        className={styles.pointOfficer}
+                        className={`${styles.pointOfficer} inline-flex items-center gap-2`}
                       >
-                        {transaction.officers.name}
+                        <OfficerAvatar
+                          officerId={transaction.officers.id}
+                          name={transaction.officers.name}
+                          size="xs"
+                        />
+                        <span>{transaction.officers.name}</span>
                       </Link>
                       <span className={styles.pointReason}>
                         {transaction.events ? (

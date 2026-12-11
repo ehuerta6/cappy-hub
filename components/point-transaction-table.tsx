@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PointValue } from "@/components/ui";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import type { Tables } from "@/lib/database.types";
 import { formatDate, formatLabel } from "@/lib/presentation";
 
@@ -70,11 +71,18 @@ export default function PointTransactionTable({
           <tr key={transaction.id}>
             {!hideOfficer && (
               <td>
-                <Link
-                  href={`/officers/${transaction.officers.id}${period ? `?period=${period}` : ""}`}
-                >
-                  {transaction.officers.name}
-                </Link>
+                <span className="inline-flex items-center gap-2">
+                  <OfficerAvatar
+                    officerId={transaction.officers.id}
+                    name={transaction.officers.name}
+                    size="xs"
+                  />
+                  <Link
+                    href={`/officers/${transaction.officers.id}${period ? `?period=${period}` : ""}`}
+                  >
+                    {transaction.officers.name}
+                  </Link>
+                </span>
               </td>
             )}
             <td>

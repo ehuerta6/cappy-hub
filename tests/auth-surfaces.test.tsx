@@ -143,15 +143,20 @@ describe("login and access recovery paths", () => {
     expect(container.querySelector("form button[type=submit]")).not.toBeNull();
   });
 
-  it("offers synthetic Admin, Lead, and Officer accounts only for local Supabase", async () => {
+  it("offers streamlined synthetic Admin, President, Lead, and Officer accounts only for local Supabase", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
     const container = await mount(createElement(GoogleSignIn));
 
     expect(container.textContent).toContain("Local development accounts");
     expect(container.textContent).toContain("Admin");
+    expect(container.textContent).toContain("President");
     expect(container.textContent).toContain("Intro Lead");
+    expect(container.textContent).toContain("Multi Branch Lead");
     expect(container.textContent).toContain("Officer");
     expect(container.textContent).toContain("Inactive Officer");
+    expect(container.textContent).not.toContain("VP Operations");
+    expect(container.textContent).not.toContain("ICPC Lead");
+    expect(container.textContent).not.toContain("Secretary");
     expect(container.textContent).not.toContain("Continue with Google");
   });
 

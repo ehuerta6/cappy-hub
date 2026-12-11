@@ -30,7 +30,11 @@ describe("calendar entry mapping", () => {
         extendedProps: {
           kind: "event",
           description:
-            "Event: Club meeting, Oct 8 · 5:00–7:00 PM (America/Denver)",
+            "Event: Club meeting, Oct 8 · 5:00–7:00 PM (America/Denver), 2 points for attending, 4 points for volunteering",
+          pointsLabel: "+2–4 pts",
+          pointsCompactLabel: "+2–4p",
+          pointsTitle: "+2 pts Attend · +4 pts Volunteer",
+          pointsAriaLabel: "2 points for attending, 4 points for volunteering",
         },
       },
     ]);
@@ -39,7 +43,7 @@ describe("calendar entry mapping", () => {
   it("maps a Task due date as an all-day entry without timezone conversion", () => {
     expect(
       mapTaskOccurrences([
-        { id: 9, title: "Prepare slides", due_date: "2026-10-08" },
+        { id: 9, title: "Prepare slides", due_date: "2026-10-08", points: 5 },
       ]),
     ).toEqual([
       {
@@ -53,7 +57,12 @@ describe("calendar entry mapping", () => {
         contrastColor: "var(--foreground)",
         extendedProps: {
           kind: "task",
-          description: "Task: Prepare slides, due Oct 8, 2026",
+          description:
+            "Task: Prepare slides, due Oct 8, 2026, 5 points on completion",
+          pointsLabel: "+5 pts",
+          pointsCompactLabel: "+5p",
+          pointsTitle: "+5 pts on completion",
+          pointsAriaLabel: "5 points on completion",
         },
       },
     ]);

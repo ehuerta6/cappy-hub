@@ -22,6 +22,7 @@ import {
   formatRelativeDayCue,
   formatTaskDeadline,
 } from "@/lib/presentation";
+import { formatPoints, formatPointsAria } from "@/lib/participation";
 import { currentDenverWeek } from "@/lib/current-denver-week";
 import { organizeTaskList } from "@/lib/task-list";
 import {
@@ -273,6 +274,7 @@ export default async function TasksPage({
               <th scope="col">Due</th>
               <th scope="col">Type</th>
               <th scope="col">Branch</th>
+              <th scope="col">Points</th>
               <th scope="col">Officers</th>
               <th scope="col">Status</th>
               {(allowSelfAssign || allowSelfCompletion) && (
@@ -330,6 +332,20 @@ export default async function TasksPage({
                   </td>
                   <td>
                     <BranchBadges branches={[task.branches]} />
+                  </td>
+                  <td className="whitespace-nowrap tabular-nums">
+                    {typeof task.points === "number" &&
+                    Number.isFinite(task.points) &&
+                    task.points > 0 ? (
+                      <span
+                        aria-label={`${formatPointsAria(task.points)} on completion`}
+                        className="font-medium text-success"
+                      >
+                        {formatPoints(task.points)}
+                      </span>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
                   </td>
                   <td>
                     <TaskAssignmentProgress assignments={assignments} />

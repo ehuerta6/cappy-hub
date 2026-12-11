@@ -9,6 +9,7 @@ import NotificationReviewTracker from "@/components/notification-review-tracker"
 import HistoricalPeriodBanner from "@/components/historical-period-banner";
 import ToastRegion from "@/components/toast-region";
 import ScrollToTop from "@/components/scroll-to-top";
+import { OfficerAvatar } from "@/components/officer-avatar";
 
 export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
   const officer = await requireCurrentOfficer();
@@ -53,22 +54,29 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
           <div className="flex min-w-0 flex-1 items-center justify-between gap-2 text-sm">
             <Link
               href={`/officers/${officer.id}`}
-              className="group -mx-1 min-w-0 flex-1 rounded-md px-1 py-0.5 transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="group -mx-1 flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-0.5 transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               title="View your profile"
             >
-              <div className="flex items-center gap-1.5">
-                <span className="truncate font-medium text-foreground group-hover:text-brand">
-                  {officer.name}
-                </span>
-                {officer.applicationRole !== "officer" && (
-                  <span className="shrink-0 rounded-full border border-brand-border bg-brand-bg px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
-                    {officer.applicationRole}
+              <OfficerAvatar
+                officerId={officer.id}
+                name={officer.name}
+                size="sm"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate font-medium text-foreground group-hover:text-brand">
+                    {officer.name}
                   </span>
-                )}
+                  {officer.applicationRole !== "officer" && (
+                    <span className="shrink-0 rounded-full border border-brand-border bg-brand-bg px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                      {officer.applicationRole}
+                    </span>
+                  )}
+                </div>
+                <span className="block truncate text-xs text-muted">
+                  {officer.positionName}
+                </span>
               </div>
-              <span className="block truncate text-xs text-muted">
-                {officer.positionName}
-              </span>
             </Link>
             <form action={signOut} className="w-auto max-w-full shrink-0">
               <button

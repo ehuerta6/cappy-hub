@@ -226,17 +226,37 @@ export default function CalendarView({
           dayCellInnerClass="calendar-day"
           dayCellTopClass="calendar-date"
           eventClass="calendar-entry"
-          eventContent={(info) => (
-            <div className="calendar-entry-content">
-              <span className="calendar-entry-meta">
-                <span className="calendar-entry-kind">
-                  {info.event.extendedProps.kind === "event" ? "Event" : "Task"}
+          eventContent={(info) => {
+            const pointsCompactLabel = (info.event.extendedProps
+              .pointsCompactLabel ?? info.event.extendedProps.pointsLabel) as
+              string | undefined;
+            const pointsTitle = info.event.extendedProps.pointsTitle as
+              string | undefined;
+            return (
+              <div className="calendar-entry-content">
+                <span className="calendar-entry-meta">
+                  <span className="sr-only">
+                    {info.event.extendedProps.kind === "event"
+                      ? "Event"
+                      : "Task"}
+                  </span>
+                  <span className="truncate">
+                    {info.event.allDay ? "Due" : info.timeText}
+                  </span>
+                  {pointsCompactLabel && (
+                    <span
+                      title={pointsTitle}
+                      aria-hidden="true"
+                      className="shrink-0 font-semibold tabular-nums text-foreground/85"
+                    >
+                      {pointsCompactLabel}
+                    </span>
+                  )}
                 </span>
-                <span>{info.event.allDay ? "Due" : info.timeText}</span>
-              </span>
-              <span className="calendar-entry-title">{info.event.title}</span>
-            </div>
-          )}
+                <span className="calendar-entry-title">{info.event.title}</span>
+              </div>
+            );
+          }}
           eventDidMount={(info) => {
             info.el.setAttribute(
               "aria-label",

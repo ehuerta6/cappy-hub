@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import { SectionHeading } from "@/components/ui";
 import { denverParts } from "@/lib/event-time";
 import { formatTaskDueTime } from "@/lib/presentation";
@@ -189,10 +190,20 @@ export default function TimeSlotsSection({
                     <span className="sr-only">Registered Officers: </span>
                   ) : null}
                   {registered.length ? (
-                    <span aria-label="Registered Officers">
-                      {registered.map((officer, officerIndex) => (
-                        <span key={officer.id}>
-                          {officerIndex > 0 ? ", " : ""}
+                    <span
+                      aria-label="Registered Officers"
+                      className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
+                    >
+                      {registered.map((officer) => (
+                        <span
+                          key={officer.id}
+                          className="inline-flex items-center gap-1.5"
+                        >
+                          <OfficerAvatar
+                            officerId={officer.id}
+                            name={officer.name}
+                            size="xs"
+                          />
                           <Link
                             href={`/officers/${officer.id}${period ? `?period=${period}` : ""}`}
                             className="underline underline-offset-4"

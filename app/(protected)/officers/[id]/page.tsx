@@ -1,4 +1,6 @@
 import ContextualBackLink from "@/components/contextual-back-link";
+import { OfficerAvatar } from "@/components/officer-avatar";
+import OfficerAvatarPicker from "@/components/officer-avatar-picker";
 import {
   CopyCanonicalLinkButton,
   CopyTextButton,
@@ -9,7 +11,6 @@ import {
   ActionLink,
   Badge,
   BranchBadges,
-  PageHeader,
   PointValue,
   SectionHeading,
   StatusBadge,
@@ -27,6 +28,7 @@ import {
   formatDate,
   formatLabel,
 } from "@/lib/presentation";
+import { displayPoints } from "@/lib/participation";
 import { createClient } from "@/lib/supabase/server";
 import {
   safeReturnTo,
@@ -34,6 +36,15 @@ import {
   listReturnUrl,
   type NavigationSearchParams,
 } from "@/lib/return-context";
+import {
+  AlertTriangle,
+  CalendarCheck2,
+  CheckCircle2,
+  GraduationCap,
+  Mail,
+  Shield,
+  Trophy,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import RoleForm from "./role-form";
@@ -103,6 +114,12 @@ export default async function OfficerDetailPage({
   if (!officer) notFound();
 
   const showWarnings = isAdmin(actor) || actor.id === officer.id;
+  const showAccessControl =
+    !periodSelection.isHistorical &&
+    canManageOfficers(actor) &&
+    actor.id !== officer.id;
+  const canCustomizeAvatar =
+    actor.id === officer.id || canManageOfficers(actor);
 
   const makeWarningsQuery = () => {
     let query = supabase
@@ -304,6 +321,22 @@ export default async function OfficerDetailPage({
   );
   const associatedTasks = tasks.data ?? [];
   const officerTransactions = transactions.data ?? [];
+  const eventParticipationPoints = new Map<number, number>();
+  for (const transaction of officerTransactions) {
+    if (
+      transaction.event_id !== null &&
+      transaction.award_type === "participation"
+    ) {
+      eventParticipationPoints.set(
+        transaction.event_id,
+        (eventParticipationPoints.get(transaction.event_id) ?? 0) +
+          transaction.points,
+      );
+    }
+  }
+  const officerBranches = officer.officer_branches.map(
+    (membership) => membership.branches,
+  );
 
   const warningStatusHref = (status: string) => {
     const query = new URLSearchParams();
@@ -347,16 +380,56 @@ export default async function OfficerDetailPage({
       <ContextualBackLink href="/officers" returnTo={safeReturnDestination}>
         Back to officers
       </ContextualBackLink>
-      <PageHeader
-        title={officer.name}
-        description={
-          <>
-            {officer.positions.name} <span aria-hidden="true">·</span>{" "}
-            {formatLabel(officer.application_role)}
-          </>
-        }
-        action={
-          <div className="flex flex-wrap items-center gap-2">
+
+      <SuccessNotice status={context.feedback} />
+
+      {/* Identity-first Profile Hero */}
+      <section
+        aria-label="Profile details"
+        className="space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <OfficerAvatar
+              officerId={officer.id}
+              name={officer.name}
+              size="xl"
+            />
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                  {officer.name}
+                </h1>
+                <StatusBadge status={officer.status} />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-secondary">
+                <span className="font-medium text-foreground">
+                  {officer.positions.name}
+                </span>
+                {officer.classification && (
+                  <>
+                    <span aria-hidden="true" className="text-muted">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-muted">
+                      <GraduationCap aria-hidden="true" size={14} />
+                      {formatLabel(officer.classification)}
+                    </span>
+                  </>
+                )}
+                {officerBranches.length > 0 && (
+                  <>
+                    <span aria-hidden="true" className="text-muted">
+                      ·
+                    </span>
+                    <BranchBadges branches={officerBranches} />
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <CopyCanonicalLinkButton path={`/officers/${officerIdParam}`} />
             {canManageOfficers(actor) && !periodSelection.isHistorical && (
               <ActionLink
@@ -369,9 +442,64 @@ export default async function OfficerDetailPage({
               </ActionLink>
             )}
           </div>
-        }
-      />
-      <SuccessNotice status={context.feedback} />
+        </div>
+
+        {/* Clean contact & role strip */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/80 pt-3.5 text-xs text-secondary">
+          <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+            <Mail aria-hidden="true" size={13} className="text-muted" />
+            <span className="text-muted">UTEP email</span>
+            {officer.utep_email ? (
+              <>
+                <a
+                  href={`mailto:${officer.utep_email}`}
+                  className="min-w-0 [overflow-wrap:anywhere] font-medium text-foreground underline-offset-3 hover:text-brand hover:underline"
+                >
+                  {officer.utep_email}
+                </a>
+                <CopyTextButton
+                  value={officer.utep_email}
+                  label={`Copy ${officer.name}'s UTEP email`}
+                  toastMessage="Email copied"
+                />
+              </>
+            ) : (
+              <span className="text-muted">Not provided</span>
+            )}
+          </span>
+          {officer.personal_email && (
+            <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+              <Mail aria-hidden="true" size={13} className="text-muted" />
+              <span className="text-muted">Personal email</span>
+              <a
+                href={`mailto:${officer.personal_email}`}
+                className="min-w-0 [overflow-wrap:anywhere] font-medium text-foreground underline-offset-3 hover:text-brand hover:underline"
+              >
+                {officer.personal_email}
+              </a>
+              <CopyTextButton
+                value={officer.personal_email}
+                label={`Copy ${officer.name}'s personal email`}
+                toastMessage="Email copied"
+              />
+            </span>
+          )}
+          <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+            <Shield aria-hidden="true" size={13} className="text-muted" />
+            <span className="text-muted">Application role</span>
+            <span className="font-medium text-foreground">
+              {formatLabel(officer.application_role)}
+            </span>
+          </span>
+        </div>
+
+        {canCustomizeAvatar && (
+          <OfficerAvatarPicker
+            officerId={officer.id}
+            officerName={officer.name}
+          />
+        )}
+      </section>
 
       {showWarnings &&
         isAdmin(actor) &&
@@ -379,56 +507,75 @@ export default async function OfficerDetailPage({
         approvedCount >= 3 && (
           <div
             role="status"
-            className="rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-sm font-medium text-foreground"
+            className="flex items-center gap-2.5 rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-sm font-medium text-foreground"
           >
-            Admin Review — three or more approved warnings. Deactivation is a
-            separate manual decision.
+            <AlertTriangle
+              aria-hidden="true"
+              size={16}
+              className="shrink-0 text-warning"
+            />
+            <span>
+              Admin Review — three or more approved warnings. Deactivation is a
+              separate manual decision.
+            </span>
           </div>
         )}
 
+      {/* KPI Strip */}
       <div
         className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${showWarnings ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
       >
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            {selectedPeriod
-              ? `Points (${selectedPeriod.name})`
-              : "Total points"}
-          </p>
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+              {selectedPeriod
+                ? `Points (${selectedPeriod.name})`
+                : "Total points"}
+            </p>
+            <Trophy aria-hidden="true" size={14} className="text-muted" />
+          </div>
           {selectedPeriod && !periodSummaryResult.error ? (
-            <div className="mt-1 flex flex-wrap items-baseline gap-2">
-              <p className="text-lg font-semibold leading-tight text-foreground">
-                <PointValue value={periodPoints} />
-              </p>
-              {periodRank !== null && (
-                <span className="text-xs font-medium tabular-nums text-muted">
-                  #{periodRank}
-                </span>
-              )}
+            <div className="mt-2 space-y-1">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <p className="text-2xl font-semibold leading-none text-foreground">
+                  <PointValue value={periodPoints} />
+                </p>
+                {periodRank !== null && (
+                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-secondary">
+                    #{periodRank}
+                  </span>
+                )}
+              </div>
               {!total.error && (
-                <span className="text-xs text-muted">
-                  · All-time:{" "}
-                  <PointValue value={total.data.total_points ?? 0} />
-                </span>
+                <p className="text-xs text-muted">
+                  All-time: <PointValue value={total.data.total_points ?? 0} />
+                </p>
               )}
             </div>
           ) : total.error ? (
-            <p role="alert" className="mt-1 text-xs">
+            <p role="alert" className="mt-2 text-xs">
               Total points unavailable.
             </p>
           ) : (
-            <p className="mt-1 text-lg font-semibold leading-tight text-foreground">
+            <p className="mt-2 text-2xl font-semibold leading-none text-foreground">
               <PointValue value={total.data.total_points ?? 0} />
             </p>
           )}
         </div>
 
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Recorded events
-          </p>
-          <div className="mt-1 space-y-1.5">
-            <p className="text-lg font-semibold leading-tight tabular-nums text-foreground">
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+              Recorded events
+            </p>
+            <CalendarCheck2
+              aria-hidden="true"
+              size={14}
+              className="text-muted"
+            />
+          </div>
+          <div className="mt-2 space-y-2">
+            <p className="text-2xl font-semibold leading-none tabular-nums text-foreground">
               {officerActivity.totalRecordedEventsCount}{" "}
               <span className="text-xs font-normal text-muted">
                 {officerActivity.totalRecordedEventsCount === 1
@@ -447,14 +594,17 @@ export default async function OfficerDetailPage({
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Task completion
-          </p>
-          <div className="mt-1 space-y-1.5">
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+              Task completion
+            </p>
+            <CheckCircle2 aria-hidden="true" size={14} className="text-muted" />
+          </div>
+          <div className="mt-2 space-y-2">
             <div className="flex flex-wrap items-baseline gap-2">
               <p
-                className={`text-lg font-semibold leading-tight tabular-nums ${
+                className={`text-2xl font-semibold leading-none tabular-nums ${
                   officerActivity.taskCompletionPercent === null
                     ? "text-muted"
                     : officerActivity.taskCompletionPercent >= 100
@@ -473,6 +623,22 @@ export default async function OfficerDetailPage({
                 </span>
               )}
             </div>
+            {officerActivity.taskCompletionPercent !== null && (
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    officerActivity.taskCompletionPercent >= 100
+                      ? "bg-success"
+                      : officerActivity.taskCompletionPercent >= 50
+                        ? "bg-warning"
+                        : "bg-danger"
+                  }`}
+                  style={{
+                    width: `${Math.min(100, Math.max(0, officerActivity.taskCompletionPercent))}%`,
+                  }}
+                />
+              </div>
+            )}
             {(officerActivity.pendingApprovalTasksCount > 0 ||
               officerActivity.upcomingTasksCount > 0) && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -493,293 +659,238 @@ export default async function OfficerDetailPage({
 
         {showWarnings && (
           <div
-            className={`rounded-lg border px-4 py-3 ${
+            className={`rounded-xl border p-4 ${
               approvedCount >= 3
                 ? "border-warning-border bg-warning-bg/30"
                 : "border-border bg-surface"
             }`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Approved warnings
-            </p>
-            <p className="mt-1 text-lg font-semibold leading-tight tabular-nums text-foreground">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                Approved warnings
+              </p>
+              <AlertTriangle
+                aria-hidden="true"
+                size={14}
+                className={approvedCount >= 3 ? "text-warning" : "text-muted"}
+              />
+            </div>
+            <p className="mt-2 text-2xl font-semibold leading-none tabular-nums text-foreground">
               {approvedCount}
+            </p>
+            <p className="mt-1.5 text-xs text-muted">
+              {approvedCount === 0
+                ? "Good standing"
+                : approvedCount >= 3
+                  ? "Review threshold reached"
+                  : "Active on record"}
             </p>
           </div>
         )}
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(20rem,1fr)]">
-        <div className="min-w-0 space-y-5">
-          <section
-            aria-label="Point history"
-            className="space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
-          >
-            <SectionHeading
-              title={`Point history (${officerTransactions.length})`}
-              action={
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <ExportCsvButton
-                    href={`/api/exports/points/history?${new URLSearchParams({ officer: String(officer.id), ...(context.period === undefined ? {} : { period: String(context.period) }) })}`}
-                    label="Export CSV"
-                    emptyMessage="No point transactions to export for this officer."
-                  />
-                  {canAddPointAdjustment && (
-                    <TransactionForm
-                      officers={[{ id: officer.id, name: officer.name }]}
-                      events={adjustmentEventsResult.data ?? []}
-                      tasks={adjustmentTasksResult.data ?? []}
-                      defaultOfficerId={officer.id}
-                      compact
-                    />
-                  )}
-                  <Link
-                    href={`/points?${new URLSearchParams({ view: "history", officer: String(officer.id), ...(context.period === undefined ? {} : { period: String(context.period) }) })}`}
-                    className="text-xs font-medium text-brand hover:underline"
-                  >
-                    View in Points history
-                  </Link>
-                </div>
+      {/* Point History (full-width for comfortable table reading) */}
+      <section
+        aria-label="Point history"
+        className="space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
+      >
+        <SectionHeading
+          title={`Point history (${officerTransactions.length})`}
+          action={
+            <div className="flex flex-wrap items-center gap-2.5">
+              <ExportCsvButton
+                href={`/api/exports/points/history?${new URLSearchParams({ officer: String(officer.id), ...(context.period === undefined ? {} : { period: String(context.period) }) })}`}
+                label="Export CSV"
+                emptyMessage="No point transactions to export for this officer."
+              />
+              {canAddPointAdjustment && (
+                <TransactionForm
+                  officers={[{ id: officer.id, name: officer.name }]}
+                  events={adjustmentEventsResult.data ?? []}
+                  tasks={adjustmentTasksResult.data ?? []}
+                  defaultOfficerId={officer.id}
+                  compact
+                />
+              )}
+              <Link
+                href={`/points?${new URLSearchParams({ view: "history", officer: String(officer.id), ...(context.period === undefined ? {} : { period: String(context.period) }) })}`}
+                className="text-xs font-medium text-brand hover:underline"
+              >
+                View in Points history
+              </Link>
+            </div>
+          }
+        />
+        {transactions.error ? (
+          <p role="alert" className="text-sm">
+            Point history unavailable. Reload this page to retry.
+          </p>
+        ) : (
+          <TableFrame compact label="Officer point history">
+            <PointTransactionTable
+              transactions={officerTransactions}
+              hideOfficer
+              period={
+                typeof context.period === "string" ? context.period : undefined
               }
             />
-            {transactions.error ? (
-              <p role="alert" className="text-sm">
-                Point history unavailable. Reload this page to retry.
-              </p>
-            ) : (
-              <TableFrame compact label="Officer point history">
-                <PointTransactionTable
-                  transactions={officerTransactions}
-                  hideOfficer
-                  period={
-                    typeof context.period === "string"
-                      ? context.period
-                      : undefined
-                  }
-                />
-              </TableFrame>
-            )}
-          </section>
+          </TableFrame>
+        )}
+      </section>
 
-          <section
-            aria-label="Associated tasks"
-            className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
-          >
-            <SectionHeading
-              title={`Associated tasks (${associatedTasks.length})`}
-            />
-            {tasks.error ? (
-              <p role="alert" className="text-sm">
-                Tasks unavailable. Reload this page to retry.
-              </p>
-            ) : associatedTasks.length === 0 ? (
-              <p className="text-sm text-muted">No associated Tasks yet.</p>
-            ) : (
-              <TableFrame compact label="Officer tasks">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Task</th>
-                      <th scope="col">Due</th>
-                      <th scope="col">Points</th>
-                      <th scope="col">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {associatedTasks.map((assignment) => {
-                      if (!assignment.tasks) return null;
-                      return (
-                        <tr key={assignment.tasks.id}>
-                          <td>
-                            <Link
-                              href={withReturnTo(
-                                `/tasks/${assignment.tasks.id}`,
-                                listReturnUrl("/tasks", {
-                                  period: context.period,
-                                }),
-                                detailPeriod,
-                              )}
-                            >
-                              {assignment.tasks.title}
-                            </Link>
-                          </td>
-                          <td>
-                            {formatCalendarDate(assignment.tasks.due_date)}
-                          </td>
-                          <td>
-                            <PointValue value={assignment.tasks.points} />
-                          </td>
-                          <td>
-                            {assignment.tasks.no_longer_needed_at ? (
-                              <Badge tone="neutral">No longer needed</Badge>
-                            ) : assignment.completion_approval_pending ? (
-                              <Badge tone="amber">Pending approval</Badge>
-                            ) : assignment.completed_at ? (
-                              <Badge tone="green">Complete</Badge>
-                            ) : assignment.tasks.due_date < today ? (
-                              <Badge tone="red">Overdue</Badge>
-                            ) : (
-                              <Badge tone="blue">Upcoming</Badge>
+      {/* Tasks & Events balanced 2-column row */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section
+          aria-label="Associated tasks"
+          className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
+        >
+          <SectionHeading
+            title={`Associated tasks (${associatedTasks.length})`}
+          />
+          {tasks.error ? (
+            <p role="alert" className="text-sm">
+              Tasks unavailable. Reload this page to retry.
+            </p>
+          ) : associatedTasks.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border bg-surface-muted/30 px-4 py-6 text-center text-sm text-muted">
+              No associated tasks in this period.
+            </p>
+          ) : (
+            <TableFrame compact label="Officer tasks">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Task</th>
+                    <th scope="col" className="whitespace-nowrap">
+                      Due
+                    </th>
+                    <th scope="col" className="whitespace-nowrap">
+                      Points
+                    </th>
+                    <th scope="col" className="whitespace-nowrap">
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {associatedTasks.map((assignment) => {
+                    if (!assignment.tasks) return null;
+                    return (
+                      <tr key={assignment.tasks.id}>
+                        <td className="min-w-[11rem]">
+                          <Link
+                            href={withReturnTo(
+                              `/tasks/${assignment.tasks.id}`,
+                              listReturnUrl("/tasks", {
+                                period: context.period,
+                              }),
+                              detailPeriod,
                             )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </TableFrame>
-            )}
-          </section>
+                          >
+                            {assignment.tasks.title}
+                          </Link>
+                        </td>
+                        <td className="whitespace-nowrap">
+                          {formatCalendarDate(assignment.tasks.due_date)}
+                        </td>
+                        <td className="whitespace-nowrap">
+                          <PointValue value={assignment.tasks.points} />
+                        </td>
+                        <td className="whitespace-nowrap">
+                          {assignment.tasks.no_longer_needed_at ? (
+                            <Badge tone="neutral">No longer needed</Badge>
+                          ) : assignment.completion_approval_pending ? (
+                            <Badge tone="amber">Pending approval</Badge>
+                          ) : assignment.completed_at ? (
+                            <Badge tone="green">Complete</Badge>
+                          ) : assignment.tasks.due_date < today ? (
+                            <Badge tone="red">Overdue</Badge>
+                          ) : (
+                            <Badge tone="blue">Upcoming</Badge>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </TableFrame>
+          )}
+        </section>
 
-          <section
-            aria-label="Associated events"
-            className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
-          >
-            <SectionHeading
-              title={`Associated events (${associatedEvents.length})`}
-            />
-            {events.error ? (
-              <p role="alert" className="text-sm">
-                Associated events unavailable. Reload this page to retry.
-              </p>
-            ) : !associatedEvents.length ? (
-              <p className="text-sm text-muted">No associated events yet.</p>
-            ) : (
-              <ul className="divide-y divide-border rounded-lg border border-border bg-surface-muted/30 px-3 text-sm">
-                {associatedEvents.map(
-                  ({ events: event, participation_type }: EventAssociation) => (
-                    <li
-                      key={event.id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+        <section
+          aria-label="Associated events"
+          className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
+        >
+          <SectionHeading
+            title={`Associated events (${associatedEvents.length})`}
+          />
+          {events.error ? (
+            <p role="alert" className="text-sm">
+              Associated events unavailable. Reload this page to retry.
+            </p>
+          ) : !associatedEvents.length ? (
+            <p className="rounded-lg border border-dashed border-border bg-surface-muted/30 px-4 py-6 text-center text-sm text-muted">
+              No associated events in this period.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-muted/20 text-sm">
+              {associatedEvents.map(
+                ({ events: event, participation_type }: EventAssociation) => (
+                  <li
+                    key={event.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-muted/50"
+                  >
+                    <Link
+                      href={withReturnTo(
+                        `/events/${event.id}`,
+                        listReturnUrl("/events", { period: context.period }),
+                        detailPeriod,
+                      )}
+                      className="min-w-0 break-words font-medium text-foreground hover:text-brand hover:underline"
                     >
-                      <Link
-                        href={withReturnTo(
-                          `/events/${event.id}`,
-                          listReturnUrl("/events", { period: context.period }),
-                          detailPeriod,
-                        )}
-                        className="break-words font-medium text-foreground hover:text-brand hover:underline"
+                      {event.name}
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(() => {
+                        const pts = eventParticipationPoints.get(event.id);
+                        return pts !== undefined ? (
+                          <span className="text-xs font-medium tabular-nums text-success">
+                            {displayPoints(pts)} pts
+                          </span>
+                        ) : null;
+                      })()}
+                      <Badge
+                        tone={
+                          participation_type === "attendee" ? "neutral" : "blue"
+                        }
                       >
-                        {event.name}
-                      </Link>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                          tone={
-                            participation_type === "attendee"
-                              ? "neutral"
-                              : "blue"
-                          }
-                        >
-                          {participation_type === "attendee"
-                            ? "Attend"
-                            : "Volunteer"}
-                        </Badge>
-                        <span className="text-xs text-muted">
-                          {formatCalendarDate(event.event_date)}
-                        </span>
-                        <StatusBadge status={eventStatus(event)} />
-                      </div>
-                    </li>
-                  ),
-                )}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div className="min-w-0 space-y-5 lg:sticky lg:top-6">
-          <section
-            aria-label="Profile details"
-            className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
-          >
-            <SectionHeading title="Profile & contact" />
-            <dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] text-sm [&>dd]:min-w-0 [&>dd]:break-words">
-              <dt>Status</dt>
-              <dd>
-                <StatusBadge status={officer.status} />
-              </dd>
-              <dt>Position</dt>
-              <dd>{officer.positions.name}</dd>
-              <dt>Branches</dt>
-              <dd>
-                <BranchBadges
-                  branches={officer.officer_branches.map(
-                    (membership) => membership.branches,
-                  )}
-                />
-              </dd>
-              <dt>Classification</dt>
-              <dd>
-                {officer.classification
-                  ? formatLabel(officer.classification)
-                  : "Not specified"}
-              </dd>
-              <dt>Application role</dt>
-              <dd>{formatLabel(officer.application_role)}</dd>
-              <dt>UTEP email</dt>
-              <dd>
-                {officer.utep_email ? (
-                  <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <a
-                      href={`mailto:${officer.utep_email}`}
-                      className="text-foreground hover:text-brand hover:underline underline-offset-3"
-                    >
-                      {officer.utep_email}
-                    </a>
-                    <CopyTextButton
-                      value={officer.utep_email}
-                      label={`Copy ${officer.name}'s UTEP email`}
-                      toastMessage="Email copied"
-                    />
-                  </span>
-                ) : (
-                  "Not provided"
-                )}
-              </dd>
-              <dt>Personal email</dt>
-              <dd>
-                {officer.personal_email ? (
-                  <span className="inline-flex flex-wrap items-center gap-1.5">
-                    <a
-                      href={`mailto:${officer.personal_email}`}
-                      className="text-foreground hover:text-brand hover:underline underline-offset-3"
-                    >
-                      {officer.personal_email}
-                    </a>
-                    <CopyTextButton
-                      value={officer.personal_email}
-                      label={`Copy ${officer.name}'s personal email`}
-                      toastMessage="Email copied"
-                    />
-                  </span>
-                ) : (
-                  "Not provided"
-                )}
-              </dd>
-            </dl>
-
-            {!periodSelection.isHistorical &&
-              canManageOfficers(actor) &&
-              actor.id !== officer.id && (
-                <div className="space-y-2 border-t border-border pt-3">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    Application access
-                  </h3>
-                  <p className="text-xs text-muted">
-                    Admin access is assigned separately from club position.
-                  </p>
-                  <RoleForm
-                    officerId={officer.id}
-                    role={officer.application_role}
-                  />
-                </div>
+                        {participation_type === "attendee"
+                          ? "Attend"
+                          : "Volunteer"}
+                      </Badge>
+                      <span className="text-xs text-muted">
+                        {formatCalendarDate(event.event_date)}
+                      </span>
+                      <StatusBadge status={eventStatus(event)} />
+                    </div>
+                  </li>
+                ),
               )}
-          </section>
+            </ul>
+          )}
+        </section>
+      </div>
 
+      {/* Governance & Access (only shown when relevant to the viewer) */}
+      {(showWarnings || showAccessControl) && (
+        <div
+          className={`grid gap-5 ${showWarnings && showAccessControl ? "lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,1fr)]" : ""}`}
+        >
           {showWarnings && (
             <section
               aria-label="Warnings"
-              className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
+              className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
             >
               <SectionHeading
                 title={`Warnings (${visibleWarnings.length})`}
@@ -902,8 +1013,29 @@ export default async function OfficerDetailPage({
                 ))}
             </section>
           )}
+
+          {showAccessControl && (
+            <section
+              aria-label="Application access"
+              className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5"
+            >
+              <div className="flex items-center gap-2">
+                <Shield aria-hidden="true" size={15} className="text-muted" />
+                <h2 className="text-sm font-semibold text-foreground">
+                  Application access
+                </h2>
+              </div>
+              <p className="text-xs text-muted">
+                Admin access is assigned separately from club position.
+              </p>
+              <RoleForm
+                officerId={officer.id}
+                role={officer.application_role}
+              />
+            </section>
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

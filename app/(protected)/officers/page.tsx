@@ -10,6 +10,7 @@ import type { Route } from "next";
 import { ArrowUpRight, GraduationCap, Mail, Pencil } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { CopyEmailsButton, CopyTextButton } from "@/components/copy-button";
+import { OfficerAvatar } from "@/components/officer-avatar";
 import { ExportCsvButton } from "@/components/export-csv-button";
 import {
   ActionLink,
@@ -508,30 +509,42 @@ export default async function OfficersPage({
                     className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-border-strong"
                   >
                     <div className="p-4 pb-3">
-                      <div className="flex min-w-0 items-start justify-between gap-2">
-                        <Link
-                          href={withReturnTo(
-                            `/officers/${officer.id}`,
-                            returnTo,
-                          )}
-                          className="truncate text-[0.95rem] font-semibold text-foreground transition-colors hover:text-brand hover:underline hover:underline-offset-3"
-                          title={officer.name}
-                        >
-                          {officer.name}
-                        </Link>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          {admin && officer.application_role === "admin" && (
-                            <Badge tone="blue">Admin</Badge>
-                          )}
-                          {admin && warningCount >= 3 && (
-                            <Badge tone="amber">{warningCount} warnings</Badge>
-                          )}
-                          <StatusBadge status={officer.status} />
+                      <div className="flex min-w-0 items-start gap-3">
+                        <OfficerAvatar
+                          officerId={officer.id}
+                          name={officer.name}
+                          size="md"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-start justify-between gap-2">
+                            <Link
+                              href={withReturnTo(
+                                `/officers/${officer.id}`,
+                                returnTo,
+                              )}
+                              className="truncate text-[0.95rem] font-semibold text-foreground transition-colors hover:text-brand hover:underline hover:underline-offset-3"
+                              title={officer.name}
+                            >
+                              {officer.name}
+                            </Link>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {admin &&
+                                officer.application_role === "admin" && (
+                                  <Badge tone="blue">Admin</Badge>
+                                )}
+                              {admin && warningCount >= 3 && (
+                                <Badge tone="amber">
+                                  {warningCount} warnings
+                                </Badge>
+                              )}
+                              <StatusBadge status={officer.status} />
+                            </div>
+                          </div>
+                          <p className="mt-1 truncate text-xs font-medium text-muted">
+                            {officer.positions.name}
+                          </p>
                         </div>
                       </div>
-                      <p className="mt-1 truncate text-xs font-medium text-muted">
-                        {officer.positions.name}
-                      </p>
                     </div>
 
                     <div className="flex flex-1 flex-col gap-2.5 border-t border-border px-4 py-3 text-xs">

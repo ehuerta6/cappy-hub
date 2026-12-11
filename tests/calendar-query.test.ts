@@ -92,12 +92,16 @@ describe("calendar query pagination", () => {
       },
     } as unknown as SupabaseClient<Database>;
 
-    const [events, tasks] = await fetchCalendarRecordsForRange(client, {
-      start: "2026-03-01T07:00:00.000Z",
-      end: "2026-04-05T06:00:00.000Z",
-      startDate: "2026-03-01",
-      endDate: "2026-04-05",
-    });
+    const [events, tasks] = await fetchCalendarRecordsForRange(
+      client,
+      {
+        start: "2026-03-01T07:00:00.000Z",
+        end: "2026-04-05T06:00:00.000Z",
+        startDate: "2026-03-01",
+        endDate: "2026-04-05",
+      },
+      { from: "2026-01-20", through: "2026-05-13" },
+    );
 
     expect(events).toHaveLength(503);
     expect(tasks).toHaveLength(2);
@@ -115,6 +119,16 @@ describe("calendar query pagination", () => {
       table: "tasks",
       method: "gte",
       args: ["due_date", "2026-03-01"],
+    });
+    expect(calls).toContainEqual({
+      table: "tasks",
+      method: "gte",
+      args: ["due_date", "2026-01-20"],
+    });
+    expect(calls).toContainEqual({
+      table: "tasks",
+      method: "lte",
+      args: ["due_date", "2026-05-13"],
     });
     expect(calls).toContainEqual({
       table: "tasks",
