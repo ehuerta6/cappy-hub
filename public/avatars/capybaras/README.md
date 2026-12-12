@@ -1,6 +1,6 @@
 # 8-Bit Capybara PFP Assets (50 Variants)
 
-All 50 transparent 8-bit pixel-art PNGs live in this folder (optimized to 512×512 RGBA PNG so each user's chosen background color shows through cleanly inside the circular avatar). `cappy_cappy.png` is the default avatar.
+All 50 transparent 8-bit pixel-art PNGs live in this folder (optimized to 512×512 RGBA PNG so each user's chosen background color shows through cleanly inside the circular avatar). `cappy_cappy.png` is the fallback when an avatar image fails to load.
 
 ## Tech & Club (10)
 

@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useTransition } from "react";
 import { Check, Palette, RotateCcw, Sparkles, X } from "lucide-react";
 import {
   CAPYBARA_AVATARS,
   CAPYBARA_AVATAR_CATEGORIES,
-  CAPYBARA_AVATAR_EVENT,
   CAPYBARA_BG_PRESETS,
   DEFAULT_CAPYBARA_IMAGE,
   defaultAvatarIdForOfficer,
@@ -15,48 +14,35 @@ import {
   type CapybaraAvatarId,
 } from "@/lib/capybara-avatars";
 import { emitToast } from "@/components/toast-region";
+import { useOfficerAvatarPreference } from "./officer-avatar";
 import {
-  readLocalAvatarPreference,
-  writeLocalAvatarPreference,
-  type LocalAvatarPreference,
-} from "./officer-avatar";
+  clearLegacyOfficerAvatar,
+  readLegacyOfficerAvatar,
+} from "@/lib/legacy-officer-avatar";
+import { saveOfficerAvatar } from "@/app/(protected)/officers/avatar-actions";
 
 export default function OfficerAvatarPicker({
   officerId,
   officerName,
-  avatarKey,
-  avatarBg,
+  isOwnProfile,
 }: {
   officerId: number;
   officerName: string;
-  avatarKey?: string | null;
-  avatarBg?: string | null;
+  isOwnProfile: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<
     "all" | CapybaraAvatarCategory
   >("all");
-  const [preference, setPreference] = useState<LocalAvatarPreference | null>(
-    null,
-  );
+  const preference = useOfficerAvatarPreference(officerId);
+  const [pending, startTransition] = useTransition();
   const [draftAvatarId, setDraftAvatarId] = useState<CapybaraAvatarId | null>(
     null,
   );
   const [draftBg, setDraftBg] = useState<string | null>(null);
 
-  useEffect(() => {
-    const sync = () => setPreference(readLocalAvatarPreference(officerId));
-    sync();
-    window.addEventListener(CAPYBARA_AVATAR_EVENT, sync);
-    return () => window.removeEventListener(CAPYBARA_AVATAR_EVENT, sync);
-  }, [officerId]);
-
-  const savedAvatar = resolveOfficerAvatar(
-    officerId,
-    preference?.avatarId ?? avatarKey,
-  );
-  const savedBg =
-    preference?.bg ?? (isValidHexColor(avatarBg) ? avatarBg : savedAvatar.bg);
+  const savedAvatar = resolveOfficerAvatar(officerId, preference?.avatarKey);
+  const savedBg = preference?.avatarBg ?? savedAvatar.bg;
   const defaultId = defaultAvatarIdForOfficer(officerId);
   const defaultAvatar = resolveOfficerAvatar(officerId, defaultId);
 
@@ -83,8 +69,16 @@ export default function OfficerAvatarPicker({
       : readyAvatars.filter((item) => item.category === activeCategory);
 
   function openPicker() {
-    setDraftAvatarId(savedAvatar.id);
-    setDraftBg(savedBg);
+    const legacy =
+      isOwnProfile && !preference ? readLegacyOfficerAvatar(officerId) : null;
+    const initialAvatar = resolveOfficerAvatar(
+      officerId,
+      legacy?.avatarKey ?? savedAvatar.id,
+    );
+    setDraftAvatarId(initialAvatar.id);
+    setDraftBg(
+      legacy?.avatarBg ?? (legacy?.avatarKey ? initialAvatar.bg : savedBg),
+    );
     setOpen(true);
   }
 
@@ -109,27 +103,24 @@ export default function OfficerAvatarPicker({
   }
 
   function saveAvatar() {
-    const nextAvatarId = previewAvatar.id;
-    const nextBg = previewBg;
-    const isDefault =
-      nextAvatarId === defaultId &&
-      nextBg.toLowerCase() === defaultAvatar.bg.toLowerCase();
-    const saved = writeLocalAvatarPreference(
-      officerId,
-      isDefault ? null : { avatarId: nextAvatarId, bg: nextBg },
-    );
-    if (!saved) {
-      emitToast("Could not save your avatar on this browser");
-      return;
-    }
-    emitToast(
-      isDefault
-        ? "Avatar reset to default"
-        : `Avatar saved (${previewAvatar.label})`,
-    );
-    setDraftAvatarId(null);
-    setDraftBg(null);
-    setOpen(false);
+    startTransition(async () => {
+      try {
+        const saved = await saveOfficerAvatar(
+          officerId,
+          isAtDefault ? null : previewAvatar.id,
+          isAtDefault ? null : previewBg,
+        );
+        if (!saved) {
+          emitToast("Could not save your avatar. Try again.");
+          return;
+        }
+        if (isOwnProfile) clearLegacyOfficerAvatar(officerId);
+        emitToast(isAtDefault ? "Avatar reset to default" : "Avatar saved");
+        closePicker();
+      } catch {
+        emitToast("Could not save your avatar. Try again.");
+      }
+    });
   }
 
   return (
@@ -151,6 +142,7 @@ export default function OfficerAvatarPicker({
         <button
           type="button"
           onClick={() => (open ? closePicker() : openPicker())}
+          disabled={pending}
           aria-expanded={open}
           className="button-secondary inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium"
         >
@@ -169,7 +161,10 @@ export default function OfficerAvatarPicker({
       </div>
 
       {open && (
-        <div className="grid gap-4 rounded-xl border border-border bg-surface-muted/40 p-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+        <fieldset
+          disabled={pending}
+          className="grid min-w-0 gap-4 rounded-xl border border-border bg-surface-muted/40 p-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]"
+        >
           {/* Left column: live draft preview + background color + save actions */}
           <div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-3.5">
             <div className="space-y-4">
@@ -258,11 +253,11 @@ export default function OfficerAvatarPicker({
               <button
                 type="button"
                 onClick={saveAvatar}
-                disabled={!hasUnsavedChanges}
+                disabled={pending || !hasUnsavedChanges}
                 className="button-primary inline-flex !min-h-9 w-full items-center justify-center gap-1.5 !rounded-lg px-3 py-1.5 text-xs font-semibold"
               >
                 <Check aria-hidden="true" size={13} />
-                Save avatar
+                {pending ? "Saving avatar…" : "Save avatar"}
               </button>
               {!isAtDefault && (
                 <button
@@ -366,7 +361,7 @@ export default function OfficerAvatarPicker({
               </div>
             </div>
           )}
-        </div>
+        </fieldset>
       )}
     </div>
   );

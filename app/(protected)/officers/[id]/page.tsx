@@ -497,6 +497,7 @@ export default async function OfficerDetailPage({
           <OfficerAvatarPicker
             officerId={officer.id}
             officerName={officer.name}
+            isOwnProfile={actor.id === officer.id}
           />
         )}
       </section>

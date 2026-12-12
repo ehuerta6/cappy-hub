@@ -834,6 +834,8 @@ export type Database = {
         Row: {
           application_role: string;
           auth_user_id: string | null;
+          avatar_bg: string | null;
+          avatar_key: string | null;
           classification: string | null;
           created_at: string;
           id: number;
@@ -846,6 +848,8 @@ export type Database = {
         Insert: {
           application_role?: string;
           auth_user_id?: string | null;
+          avatar_bg?: string | null;
+          avatar_key?: string | null;
           classification?: string | null;
           created_at?: string;
           id?: number;
@@ -858,6 +862,8 @@ export type Database = {
         Update: {
           application_role?: string;
           auth_user_id?: string | null;
+          avatar_bg?: string | null;
+          avatar_key?: string | null;
           classification?: string | null;
           created_at?: string;
           id?: number;
@@ -2568,6 +2574,14 @@ export type Database = {
           p_utep_email?: string;
         };
         Returns: number;
+      };
+      save_officer_avatar: {
+        Args: {
+          p_avatar_bg?: string;
+          p_avatar_key?: string;
+          p_officer_id: number;
+        };
+        Returns: undefined;
       };
       save_task: {
         Args: {
