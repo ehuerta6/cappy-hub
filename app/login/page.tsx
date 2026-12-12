@@ -3,6 +3,7 @@ import { getCurrentOfficer } from "@/lib/current-officer";
 import { redirect } from "next/navigation";
 import GoogleSignIn from "./sign-in";
 import { RecoverySurface } from "@/components/recovery-surface";
+import { CappyPeek } from "@/components/cappy-peek";
 
 export default async function LoginPage({
   searchParams,
@@ -17,6 +18,13 @@ export default async function LoginPage({
       eyebrow="Officer Administration Portal"
       description="Coding Interview Club administration"
       icon="brand"
+      topOverlay={
+        <CappyPeek
+          height={68}
+          priority
+          className="absolute -top-[62px] right-5"
+        />
+      }
       headerMedia={
         <div className="inline-flex size-12 items-center justify-center rounded-xl border border-brand-border bg-brand-bg shadow-sm">
           <Image

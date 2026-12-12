@@ -27,6 +27,8 @@ import {
   type ActiveFilterChip,
 } from "@/components/ui";
 import { ExportCsvButton } from "@/components/export-csv-button";
+import { CappyEmptyState, CappyMascot } from "@/components/cappy-mascot";
+import { CappyPeek } from "@/components/cappy-peek";
 import { searchOrFilter } from "@/lib/list-search";
 import { eventListFiltersSchema } from "./filter-validation";
 import { currentDenverWeek } from "@/lib/current-denver-week";
@@ -323,7 +325,12 @@ export default async function EventsPage({
           className="rounded-lg border border-danger-border bg-danger-bg p-4"
           role="region"
         >
-          <SectionHeading title="Google Calendar needs attention" />
+          <div className="mb-2 flex items-center gap-3">
+            <CappyMascot scene="pluggedOut" height={44} />
+            <div className="min-w-0 flex-1">
+              <SectionHeading title="Google Calendar needs attention" />
+            </div>
+          </div>
           <p className="mb-3 text-sm">
             Cappy Hub saved these Events, but their shared Calendar entries did
             not synchronize. Retry uses each Event’s current details and deleted
@@ -364,8 +371,13 @@ export default async function EventsPage({
       )}
       <nav
         aria-label="Event quick views"
-        className="flex flex-wrap gap-5 border-b border-border"
+        className="relative flex flex-wrap gap-5 border-b border-border"
       >
+        <CappyPeek
+          scene="ticket"
+          height={44}
+          className="absolute -bottom-px right-2 hidden md:block"
+        />
         {[
           { scope: "all" as const, label: "All events" },
           { scope: "mine" as const, label: "My events" },
@@ -496,9 +508,15 @@ export default async function EventsPage({
       </ListFilterBar>
 
       {events.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
-          <p className="text-sm text-muted">{emptyMessage}</p>
-        </div>
+        <CappyEmptyState
+          scene={filteredToNothing ? "detective" : "calendar"}
+          title={emptyMessage}
+          description={
+            filteredToNothing
+              ? "Try clearing or broadening one of your filters."
+              : undefined
+          }
+        />
       ) : (
         <div className="space-y-5">
           {pageEvents.length >= 1000 && (

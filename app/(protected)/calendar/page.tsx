@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { ActionLink, Badge, PageHeader } from "@/components/ui";
+import { CappyEmptyState } from "@/components/cappy-mascot";
+import { CappyPeek } from "@/components/cappy-peek";
 import { ViewTabs } from "@/components/view-tabs";
 import CalendarMobileDefault from "./calendar-mobile-default";
 import CalendarTimelineView from "./calendar-timeline-view";
@@ -267,7 +269,12 @@ export default async function CalendarPage({
           ) : undefined
         }
       />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-border">
+        <CappyPeek
+          scene="clock"
+          height={44}
+          className="absolute -bottom-px left-1/2 hidden -translate-x-1/2 lg:block"
+        />
         {actor ? (
           <ViewTabs
             label="Calendar quick views"
@@ -416,13 +423,14 @@ export default async function CalendarPage({
               </Link>
             </div>
           ) : agendaGroups.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
-              <p className="text-sm text-muted">
-                {selectedKind === "none"
+            <CappyEmptyState
+              scene="calendar"
+              title={
+                selectedKind === "none"
                   ? "Choose Events or Tasks to show entries."
-                  : "No Events or Task due dates in this schedule view."}
-              </p>
-            </div>
+                  : "No Events or Task due dates in this schedule view."
+              }
+            />
           ) : (
             <div className="space-y-4">
               {agendaGroups.map(([dateKey, entries]) => {

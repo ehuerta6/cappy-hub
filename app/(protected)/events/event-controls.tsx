@@ -81,7 +81,7 @@ export function SelfSignupForm({
   const effectiveType = pending ? (requestedType ?? currentType) : currentType;
 
   useEffect(() => {
-    if (state.success) emitToast(state.success, "success");
+    if (state.success) emitToast(state.success, "success", { celebrate: true });
   }, [state.success]);
 
   return (

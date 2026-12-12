@@ -1,4 +1,6 @@
 import ContextualBackLink from "@/components/contextual-back-link";
+import { CappyMascot } from "@/components/cappy-mascot";
+import { CappyPeek } from "@/components/cappy-peek";
 import { OfficerAvatar } from "@/components/officer-avatar";
 import OfficerAvatarPicker from "@/components/officer-avatar-picker";
 import {
@@ -386,8 +388,12 @@ export default async function OfficerDetailPage({
       {/* Identity-first Profile Hero */}
       <section
         aria-label="Profile details"
-        className="space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6"
+        className="relative space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6"
       >
+        <CappyPeek
+          height={44}
+          className="absolute -top-[40px] right-5 hidden sm:block"
+        />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             <OfficerAvatar
@@ -508,13 +514,9 @@ export default async function OfficerDetailPage({
         approvedCount >= 3 && (
           <div
             role="status"
-            className="flex items-center gap-2.5 rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-sm font-medium text-foreground"
+            className="flex items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-sm font-medium text-foreground"
           >
-            <AlertTriangle
-              aria-hidden="true"
-              size={16}
-              className="shrink-0 text-warning"
-            />
+            <CappyMascot scene="megaphone" height={36} />
             <span>
               Admin Review — three or more approved warnings. Deactivation is a
               separate manual decision.
@@ -893,19 +895,24 @@ export default async function OfficerDetailPage({
               aria-label="Warnings"
               className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
             >
-              <SectionHeading
-                title={`Warnings (${visibleWarnings.length})`}
-                action={
-                  isAdmin(actor) &&
-                  !periodSelection.isHistorical &&
-                  !warnings.error ? (
-                    <CreateWarningForm
-                      officerId={officer.id}
-                      approvedWarningCount={approvedCount}
-                    />
-                  ) : undefined
-                }
-              />
+              <div className="flex items-center gap-2.5">
+                <CappyMascot scene="judge" height={34} />
+                <div className="min-w-0 flex-1">
+                  <SectionHeading
+                    title={`Warnings (${visibleWarnings.length})`}
+                    action={
+                      isAdmin(actor) &&
+                      !periodSelection.isHistorical &&
+                      !warnings.error ? (
+                        <CreateWarningForm
+                          officerId={officer.id}
+                          approvedWarningCount={approvedCount}
+                        />
+                      ) : undefined
+                    }
+                  />
+                </div>
+              </div>
               {isAdmin(actor) && (
                 <nav
                   aria-label="Warning status"

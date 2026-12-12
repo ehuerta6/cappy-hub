@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import EventForm from "../event-form";
 import { PageHeader } from "@/components/ui";
+import { CappyPeek } from "@/components/cappy-peek";
 import {
   getAcademicPeriodData,
   resolveAcademicPeriod,
@@ -112,6 +113,9 @@ export default async function NewEventPage({
           dup
             ? `Duplicating details from "${dup.name}" — choose a date for the new event.`
             : undefined
+        }
+        action={
+          <CappyPeek scene="builder" height={48} className="hidden sm:block" />
         }
       />
       <EventForm

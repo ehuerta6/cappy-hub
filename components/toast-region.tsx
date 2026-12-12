@@ -2,12 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, X } from "lucide-react";
+import { CappyMascot, type CappyMascotScene } from "@/components/cappy-mascot";
 
 type ToastItem = {
   id: number;
   message: string;
   kind: "success" | "error";
+  celebrate?: boolean;
+  mascot?: CappyMascotScene;
   leaving?: boolean;
+};
+
+type EmitToastOptions = {
+  celebrate?: boolean;
+  mascot?: CappyMascotScene;
 };
 
 const TOAST_EVENT = "cappy:toast";
@@ -17,10 +25,18 @@ const TOAST_EXIT_MS = 170;
 export function emitToast(
   message: string,
   kind: "success" | "error" = "success",
+  options?: EmitToastOptions,
 ) {
   if (typeof window === "undefined" || !message) return;
   window.dispatchEvent(
-    new CustomEvent(TOAST_EVENT, { detail: { message, kind } }),
+    new CustomEvent(TOAST_EVENT, {
+      detail: {
+        message,
+        kind,
+        celebrate: options?.celebrate ?? false,
+        mascot: options?.mascot,
+      },
+    }),
   );
 }
 
@@ -61,11 +77,18 @@ export default function ToastRegion() {
     const timers = timersRef.current;
     const onToast = (event: Event) => {
       const detail = (
-        event as CustomEvent<{ message?: string; kind?: "success" | "error" }>
+        event as CustomEvent<{
+          message?: string;
+          kind?: "success" | "error";
+          celebrate?: boolean;
+          mascot?: CappyMascotScene;
+        }>
       ).detail;
       if (!detail?.message) return;
       const message = detail.message;
       const kind = detail.kind ?? "success";
+      const celebrate = Boolean(detail.celebrate && kind === "success");
+      const mascot = detail.mascot;
       let targetId: number | null = null;
       setToasts((current) => {
         const existing = current.find(
@@ -78,7 +101,7 @@ export default function ToastRegion() {
         }
         const id = nextId++;
         targetId = id;
-        return [...current.slice(-2), { id, message, kind }];
+        return [...current.slice(-2), { id, message, kind, celebrate, mascot }];
       });
       if (targetId !== null) scheduleDismiss(targetId);
     };
@@ -115,16 +138,24 @@ export default function ToastRegion() {
           className={`cappy-toast pointer-events-auto ${
             toast.kind === "error"
               ? "cappy-toast--error"
-              : "cappy-toast--success"
+              : toast.celebrate
+                ? "cappy-toast--celebrate"
+                : "cappy-toast--success"
           }${toast.leaving ? " cappy-toast--leaving" : ""}`}
         >
-          <span className="cappy-toast-icon" aria-hidden="true">
-            {toast.kind === "error" ? (
-              <AlertCircle size={13} />
-            ) : (
-              <Check size={12} strokeWidth={2.75} />
-            )}
-          </span>
+          {toast.celebrate || toast.mascot ? (
+            <span className="cappy-toast-mascot" aria-hidden="true">
+              <CappyMascot scene={toast.mascot ?? "party"} height={34} />
+            </span>
+          ) : (
+            <span className="cappy-toast-icon" aria-hidden="true">
+              {toast.kind === "error" ? (
+                <AlertCircle size={13} />
+              ) : (
+                <Check size={12} strokeWidth={2.75} />
+              )}
+            </span>
+          )}
           <span className="min-w-0 flex-1 break-words">{toast.message}</span>
           <button
             type="button"

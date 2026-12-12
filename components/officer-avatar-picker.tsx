@@ -14,6 +14,7 @@ import {
   type CapybaraAvatarId,
 } from "@/lib/capybara-avatars";
 import { emitToast } from "@/components/toast-region";
+import { CappyMascot } from "@/components/cappy-mascot";
 import { useOfficerAvatarPreference } from "./officer-avatar";
 import {
   clearLegacyOfficerAvatar,
@@ -115,7 +116,13 @@ export default function OfficerAvatarPicker({
           return;
         }
         if (isOwnProfile) clearLegacyOfficerAvatar(officerId);
-        emitToast(isAtDefault ? "Avatar reset to default" : "Avatar saved");
+        emitToast(
+          isAtDefault ? "Avatar reset to default" : "Avatar saved",
+          "success",
+          {
+            celebrate: !isAtDefault,
+          },
+        );
         closePicker();
       } catch {
         emitToast("Could not save your avatar. Try again.");
@@ -163,8 +170,14 @@ export default function OfficerAvatarPicker({
       {open && (
         <fieldset
           disabled={pending}
-          className="grid min-w-0 gap-4 rounded-xl border border-border bg-surface-muted/40 p-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]"
+          className="relative grid min-w-0 gap-4 overflow-hidden rounded-xl border border-border bg-surface-muted/40 p-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 bottom-2 hidden opacity-90 xl:block"
+          >
+            <CappyMascot scene="sidePeek" height={56} />
+          </span>
           {/* Left column: live draft preview + background color + save actions */}
           <div className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-surface p-3.5">
             <div className="space-y-4">

@@ -12,6 +12,8 @@ import { createClient } from "@/lib/supabase/server";
 import { CopyEmailsButton, CopyTextButton } from "@/components/copy-button";
 import { OfficerAvatar } from "@/components/officer-avatar";
 import { ExportCsvButton } from "@/components/export-csv-button";
+import { CappyEmptyState } from "@/components/cappy-mascot";
+import { CappyPeek } from "@/components/cappy-peek";
 import {
   ActionLink,
   Badge,
@@ -278,8 +280,13 @@ export default async function OfficersPage({
 
       <nav
         aria-label="Officer quick views"
-        className="flex flex-wrap gap-5 border-b border-border"
+        className="relative flex flex-wrap gap-5 border-b border-border"
       >
+        <CappyPeek
+          scene="directory"
+          height={42}
+          className="absolute -bottom-px right-2 hidden md:block"
+        />
         <Link
           href={quickViewHref("all", undefined, "directory")}
           aria-current={
@@ -465,13 +472,17 @@ export default async function OfficersPage({
       </div>
 
       {officers.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
-          <p className="text-sm text-muted">
-            {hasFilters
-              ? "No officers match these filters."
-              : "No officers yet."}
-          </p>
-        </div>
+        <CappyEmptyState
+          scene="detective"
+          title={
+            hasFilters ? "No officers match these filters." : "No officers yet."
+          }
+          description={
+            hasFilters
+              ? "Try clearing or broadening one of your filters."
+              : undefined
+          }
+        />
       ) : (
         <>
           {(officersResult.count ?? 0) > officersResult.data.length && (

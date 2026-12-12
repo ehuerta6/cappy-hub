@@ -3,6 +3,7 @@ import {
   RecoverySurface,
   recoveryActionClassName,
 } from "@/components/recovery-surface";
+import { CappyMascot } from "@/components/cappy-mascot";
 
 export default function AccessDeniedPage() {
   return (
@@ -10,6 +11,7 @@ export default function AccessDeniedPage() {
       title="Access denied"
       eyebrow="403 · Restricted"
       icon="danger"
+      headerMedia={<CappyMascot scene="bouncer" height={88} priority />}
       description="This Google account does not have access to Cappy Hub."
     >
       <form action={signOut} className="mt-6">

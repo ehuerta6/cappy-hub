@@ -7,6 +7,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
+import { CappyPeek } from "@/components/cappy-peek";
 import TaskCreateForm from "../task-create-form";
 import {
   getAcademicPeriodData,
@@ -104,6 +105,9 @@ export default async function NewTaskPage({
         title="New task"
         description={
           matchedEvent ? `Linked to "${matchedEvent.name}".` : undefined
+        }
+        action={
+          <CappyPeek scene="builder" height={48} className="hidden sm:block" />
         }
       />
       <TaskCreateForm

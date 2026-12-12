@@ -17,6 +17,8 @@ import {
   type ActiveFilterChip,
 } from "@/components/ui";
 import { ExportCsvButton } from "@/components/export-csv-button";
+import { CappyEmptyState } from "@/components/cappy-mascot";
+import { CappyPeek } from "@/components/cappy-peek";
 import {
   formatLabel,
   formatRelativeDayCue,
@@ -420,8 +422,13 @@ export default async function TasksPage({
       <SuccessNotice status={params.feedback} />
       <nav
         aria-label="Task quick views"
-        className="flex flex-wrap gap-5 border-b border-border"
+        className="relative flex flex-wrap gap-5 border-b border-border"
       >
+        <CappyPeek
+          scene="checklist"
+          height={42}
+          className="absolute -bottom-px right-2 hidden md:block"
+        />
         {[
           { scope: "all" as const, label: "All tasks" },
           { scope: "mine" as const, label: "Assigned to me" },
@@ -624,26 +631,27 @@ export default async function TasksPage({
             false,
           )
         ) : (
-          <div className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
-            <p className="text-sm text-muted">No deleted Tasks.</p>
-          </div>
+          <CappyEmptyState scene="detective" title="No deleted Tasks." />
         )
       ) : filteredToNothing ? (
-        <div className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
-          <p className="text-sm text-muted">No tasks match these filters.</p>
-        </div>
+        <CappyEmptyState
+          scene="detective"
+          title="No tasks match these filters."
+          description="Try clearing or broadening one of your filters."
+        />
       ) : tasks.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center">
-          <p className="text-sm text-muted">
-            {selectedPeriod
+        <CappyEmptyState
+          scene="zen"
+          title={
+            selectedPeriod
               ? `No Tasks in ${selectedPeriod.name} for this view.`
               : view === "past"
                 ? "No past tasks."
                 : view === "all"
                   ? "No tasks in this view."
-                  : "No current tasks."}
-          </p>
-        </div>
+                  : "No current tasks."
+          }
+        />
       ) : organizedTasks.view === "past" ? (
         organizedTasks.tasks.length > 0 ? (
           renderGroup("Tasks", "Tasks", organizedTasks.tasks, false, false)

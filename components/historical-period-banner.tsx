@@ -3,8 +3,9 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Archive, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { AcademicPeriodData } from "@/lib/academic-periods";
+import { CappyMascot } from "@/components/cappy-mascot";
 
 export default function HistoricalPeriodBanner({
   academicPeriods,
@@ -38,14 +39,10 @@ export default function HistoricalPeriodBanner({
   return (
     <div
       role="status"
-      className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-bg px-3.5 py-2 text-xs text-foreground"
+      className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-md border border-warning-border bg-warning-bg px-3.5 py-2 text-xs text-foreground"
     >
-      <span className="inline-flex items-center gap-2 font-medium">
-        <Archive
-          aria-hidden="true"
-          size={14}
-          className="shrink-0 text-warning"
-        />
+      <span className="inline-flex items-center gap-2.5 font-medium">
+        <CappyMascot scene="archive" height={30} />
         <span>
           Viewing <strong>{selectedPeriod.name}</strong> (read-only archive).
           Changes and signups are disabled in historical periods.
