@@ -304,7 +304,7 @@ export function CappyPeek({
           scene={activeScene}
           height={height}
           priority={priority}
-          className="motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-active:translate-y-0"
+          className="transition-transform duration-150 group-hover:-translate-y-0.5 group-active:translate-y-0"
         />
       </button>
     </div>
