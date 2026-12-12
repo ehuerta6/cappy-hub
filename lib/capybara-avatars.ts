@@ -591,9 +591,6 @@ export const CAPYBARA_BG_PRESETS = [
   { hex: "#1e293b", name: "Midnight Slate" },
 ] as const;
 
-export const CAPYBARA_AVATAR_STORAGE_KEY = "cappy-hub-avatar-overrides-v1";
-export const CAPYBARA_AVATAR_EVENT = "cappy-hub:avatar-change";
-
 const AVATAR_BY_ID = new Map<string, CapybaraAvatar>(
   CAPYBARA_AVATARS.map((item) => [item.id, item]),
 );
@@ -610,15 +607,10 @@ export function getCapybaraAvatarById(id: CapybaraAvatarId): CapybaraAvatar {
   return AVATAR_BY_ID.get(id) ?? CAPYBARA_AVATARS[0];
 }
 
-/**
- * Every officer starts with Classic Cappy (`cappy_cappy.png`) until they pick
- * another capybara from the 50-avatar gallery.
- */
-export function defaultAvatarIdForOfficer(
-  officerId?: number,
-): CapybaraAvatarId {
-  void officerId;
-  return "classic";
+// Keep the original 50-entry pool in order so catalog additions preserve defaults.
+export function defaultAvatarIdForOfficer(officerId: number): CapybaraAvatarId {
+  const index = (Math.imul(officerId, 2_654_435_761) >>> 0) % 50;
+  return CAPYBARA_AVATARS[index].id;
 }
 
 export function resolveOfficerAvatar(

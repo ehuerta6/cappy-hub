@@ -114,6 +114,7 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       'public.bulk_add_event_officers_to_slots(bigint,bigint[],bigint[])'::regprocedure,
       'public.correct_historical_event_time_slots(bigint,bigint,bigint[])'::regprocedure,
       'public.save_officer(text,bigint,text,bigint[],bigint,text,text,text)'::regprocedure,
+      'public.save_officer_avatar(bigint,text,text)'::regprocedure,
       'public.claim_current_officer_identity()'::regprocedure,
       'public.set_officer_application_role(bigint,text)'::regprocedure,
       'public.cancel_event(bigint)'::regprocedure,

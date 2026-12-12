@@ -9,12 +9,16 @@ import NotificationReviewTracker from "@/components/notification-review-tracker"
 import HistoricalPeriodBanner from "@/components/historical-period-banner";
 import ToastRegion from "@/components/toast-region";
 import ScrollToTop from "@/components/scroll-to-top";
-import { OfficerAvatar } from "@/components/officer-avatar";
+import {
+  OfficerAvatar,
+  OfficerAvatarProvider,
+} from "@/components/officer-avatar";
+import { fetchAllPages } from "@/lib/csv";
 
 export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
   const officer = await requireCurrentOfficer();
   const supabase = await createClient();
-  const [academicPeriods, recentNotifications, unreadNotifications] =
+  const [academicPeriods, recentNotifications, unreadNotifications, avatars] =
     await Promise.all([
       getAcademicPeriodData(),
       supabase
@@ -29,6 +33,18 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
         .from("notifications")
         .select("id", { count: "exact", head: true })
         .is("read_at", null),
+      fetchAllPages(async (from, to) => {
+        const result = await supabase
+          .from("officers")
+          .select("id,avatar_key,avatar_bg")
+          .not("avatar_key", "is", null)
+          .order("id")
+          .range(from, to);
+        // Preview can run before the migration reaches its database.
+        return result.error?.code === "42703"
+          ? { data: [], error: null }
+          : result;
+      }),
     ]);
   if (recentNotifications.error || unreadNotifications.error)
     throw new Error("Failed to load the notification preview");
@@ -36,7 +52,14 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
     supabase,
     recentNotifications.data ?? [],
   );
-  return (
+  const avatarPreferences = Object.fromEntries(
+    avatars.flatMap(({ id, avatar_key, avatar_bg }) =>
+      avatar_key && avatar_bg
+        ? [[id, { avatarKey: avatar_key, avatarBg: avatar_bg }]]
+        : [],
+    ),
+  );
+  const shell = (
     <div className="app-shell">
       <NotificationReviewTracker />
       <a
@@ -98,5 +121,10 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
       <ScrollToTop />
       <ToastRegion />
     </div>
+  );
+  return (
+    <OfficerAvatarProvider preferences={avatarPreferences}>
+      {shell}
+    </OfficerAvatarProvider>
   );
 }
