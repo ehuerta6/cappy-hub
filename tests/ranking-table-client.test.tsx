@@ -79,6 +79,10 @@ it("highlights the current officer row, preserves rank numbers while filtering, 
   expect(myRow?.textContent).toContain("Katherine Johnson");
   expect(myRow?.textContent).toContain("You");
 
+  const mobileRow = host.querySelector("ul.md\\:hidden > li#my-rank-mobile");
+  expect(mobileRow?.textContent).toContain("Katherine Johnson");
+  expect(mobileRow?.textContent).toContain("You");
+
   const search = host.querySelector<HTMLInputElement>(
     'input[aria-label="Find officer in ranking"]',
   )!;

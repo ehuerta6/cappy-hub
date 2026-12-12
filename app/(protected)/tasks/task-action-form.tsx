@@ -13,7 +13,7 @@ export default function TaskSelfAssignForm({ taskId }: { taskId: number }) {
     initialFormActionState,
   );
   useEffect(() => {
-    if (state.success) emitToast(state.success, "success");
+    if (state.success) emitToast(state.success, "success", { celebrate: true });
   }, [state.success]);
 
   return (
@@ -47,7 +47,7 @@ export function TaskSelfCompletionForm({
     initialFormActionState,
   );
   useEffect(() => {
-    if (state.success) emitToast(state.success, "success");
+    if (state.success) emitToast(state.success, "success", { celebrate: true });
   }, [state.success]);
 
   if (pendingApproval)

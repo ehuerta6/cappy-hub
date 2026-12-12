@@ -16,6 +16,7 @@ import {
   dialogSurfaceClassName,
   dialogTitleClassName,
 } from "@/components/ui";
+import { CappyMascot } from "@/components/cappy-mascot";
 
 export type ConfirmationContext = {
   label: string;
@@ -174,13 +175,22 @@ export function ConfirmationDialog({
         className={dialogSurfaceClassName}
       >
         <div className={dialogContentClassName}>
-          <div className={dialogHeaderClassName}>
-            <h2 id={titleId} className={dialogTitleClassName}>
-              {title}
-            </h2>
-            <p id={descriptionId} className={dialogDescriptionClassName}>
-              {description}
-            </p>
+          <div
+            className={
+              destructive ? "flex items-start gap-3.5" : dialogHeaderClassName
+            }
+          >
+            {destructive && (
+              <CappyMascot scene="sweat" height={56} className="mt-0.5" />
+            )}
+            <div className={destructive ? dialogHeaderClassName : undefined}>
+              <h2 id={titleId} className={dialogTitleClassName}>
+                {title}
+              </h2>
+              <p id={descriptionId} className={dialogDescriptionClassName}>
+                {description}
+              </p>
+            </div>
           </div>
           {context && (
             <dl

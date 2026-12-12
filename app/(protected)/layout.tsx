@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import NotificationReviewTracker from "@/components/notification-review-tracker";
 import HistoricalPeriodBanner from "@/components/historical-period-banner";
 import ToastRegion from "@/components/toast-region";
+import CappyEasterEggs from "@/components/cappy-easter-eggs";
 import ScrollToTop from "@/components/scroll-to-top";
 import {
   OfficerAvatar,
@@ -119,6 +120,7 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
         </main>
       </div>
       <ScrollToTop />
+      <CappyEasterEggs />
       <ToastRegion />
     </div>
   );

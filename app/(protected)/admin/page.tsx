@@ -1,4 +1,6 @@
 import { Badge, PageHeader } from "@/components/ui";
+import { CappyMascot } from "@/components/cappy-mascot";
+import { CappyPeek } from "@/components/cappy-peek";
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
 import { getAcademicPeriodData } from "@/lib/academic-periods";
 import { createClient } from "@/lib/supabase/server";
@@ -124,18 +126,24 @@ export default async function AdminPage({
       {metrics && metrics.calendarFailureCount > 0 && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-danger-border bg-danger-bg px-4 py-2.5 text-sm text-danger"
+          className="flex flex-wrap items-center gap-3 rounded-md border border-danger-border bg-danger-bg px-4 py-2.5 text-sm text-danger"
         >
+          <CappyMascot scene="pluggedOut" height={38} />
           <span>
             <strong>
               {metrics.calendarFailureCount} Calendar sync{" "}
               {metrics.calendarFailureCount === 1 ? "failure" : "failures"}
             </strong>{" "}
-            need retry from the Events page.
+            {metrics.calendarFailureCount === 1 ? "needs" : "need"} retry from
+            the Events page.
           </span>
         </div>
       )}
-      <nav aria-label="Administration areas">
+      <nav aria-label="Administration areas" className="relative pt-2">
+        <CappyPeek
+          height={42}
+          className="absolute -top-[34px] right-4 hidden md:block"
+        />
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {adminAreas.map((area) => {
             const Icon = area.icon;

@@ -21,6 +21,7 @@ export function RecoverySurface({
   icon = "muted",
   eyebrow,
   headerMedia,
+  topOverlay,
   children,
 }: {
   title: string;
@@ -28,6 +29,7 @@ export function RecoverySurface({
   icon?: keyof typeof toneIcons;
   eyebrow?: string;
   headerMedia?: ReactNode;
+  topOverlay?: ReactNode;
   children?: ReactNode;
 }) {
   const Icon = toneIcons[icon];
@@ -35,8 +37,11 @@ export function RecoverySurface({
     <main className="flex w-full flex-1 items-center justify-center px-4 py-12">
       <section
         aria-labelledby="recovery-title"
-        className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-sm sm:p-7"
+        className={`relative w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-sm sm:p-7 ${
+          topOverlay ? "mt-10" : ""
+        }`}
       >
+        {topOverlay}
         {headerMedia ? (
           <div className="mb-4 flex items-center gap-3">{headerMedia}</div>
         ) : Icon ? (

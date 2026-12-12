@@ -1,11 +1,16 @@
+import { CappyMascot } from "@/components/cappy-mascot";
+
 export default function TasksLoading() {
   return (
     <div aria-busy="true" data-page-width="wide" className="space-y-5">
-      <div className="border-b border-border border-l-[3px] border-l-brand pb-4 pl-3.5">
-        <div className="h-7 w-28 rounded bg-surface-muted motion-safe:animate-pulse" />
-        <p role="status" className="mt-2 text-sm text-muted">
-          Loading tasks…
-        </p>
+      <div className="flex items-center gap-3.5 border-b border-border border-l-[3px] border-l-brand pb-4 pl-3.5">
+        <CappyMascot scene="coder" height={48} priority />
+        <div>
+          <div className="h-7 w-28 rounded bg-surface-muted motion-safe:animate-pulse" />
+          <p role="status" className="mt-2 text-sm text-muted">
+            Loading tasks…
+          </p>
+        </div>
       </div>
       <div className="h-10 w-72 rounded bg-surface-muted/60 motion-safe:animate-pulse" />
       <div className="h-20 rounded-md border border-border bg-surface motion-safe:animate-pulse" />

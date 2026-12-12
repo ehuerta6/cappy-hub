@@ -8,6 +8,7 @@ import {
   formatNotificationMessage,
 } from "@/lib/presentation";
 import { emitToast } from "@/components/toast-region";
+import { CappyEmptyState } from "@/components/cappy-mascot";
 import {
   markAllNotificationsRead,
   openNotification,
@@ -263,13 +264,18 @@ export default function NotificationList({
         </div>
       </div>
       {visibleNotifications.length === 0 ? (
-        <section className={styles.empty} aria-live="polite">
-          <h2>All caught up</h2>
-          <p>
-            {attentionOnly || entityFilter !== "all"
-              ? "No notifications match these filters."
-              : "No unread notifications."}
-          </p>
+        <section aria-live="polite">
+          <CappyEmptyState
+            scene={
+              attentionOnly || entityFilter !== "all" ? "detective" : "nap"
+            }
+            title="All caught up"
+            description={
+              attentionOnly || entityFilter !== "all"
+                ? "No notifications match these filters."
+                : "No unread notifications."
+            }
+          />
         </section>
       ) : (
         <ol className={styles.list} aria-label="Notification history">

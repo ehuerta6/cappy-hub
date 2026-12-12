@@ -22,6 +22,8 @@ import { eventSignupCountLabel } from "@/lib/event-list";
 import { Badge, PageHeader, PointValue, SectionHeading } from "@/components/ui";
 import { ExportCsvButton } from "@/components/export-csv-button";
 import { OfficerAvatar } from "@/components/officer-avatar";
+import { CappyEmptyState, CappyMascot } from "@/components/cappy-mascot";
+import { CappyPeek } from "@/components/cappy-peek";
 import { TopRankPill } from "@/components/ranking-visuals";
 import { getTopRankTier } from "@/lib/points-ranking";
 import { SelfSignupForm } from "./events/event-controls";
@@ -108,6 +110,19 @@ export default async function DashboardPage({
           }
         />
 
+        {!periodSelection.isHistorical && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-info-border bg-info-bg/60 px-4 py-2.5 text-sm text-foreground"
+          >
+            <CappyMascot scene="welcome" height={40} priority />
+            <span>
+              Planning ahead for <strong>{selectedPeriod.name}</strong> — new
+              semester, fresh points leaderboard.
+            </span>
+          </div>
+        )}
+
         <section aria-label="Period summary">
           <dl className={styles.metricGrid}>
             <MetricCard
@@ -145,9 +160,11 @@ export default async function DashboardPage({
             }
           />
           {rankedOfficers.length === 0 ? (
-            <div className={styles.emptyState}>
-              <p>No active Points in this period yet.</p>
-            </div>
+            <CappyEmptyState
+              scene="trophy"
+              title="No active Points in this period yet."
+              compact
+            />
           ) : (
             <div
               className={styles.tableWrap}
@@ -394,7 +411,12 @@ export default async function DashboardPage({
         }
       />
 
-      <section aria-label="Club summary">
+      <section aria-label="Club summary" className="relative md:mt-3">
+        <CappyPeek
+          height={46}
+          priority
+          className="absolute -top-[42px] left-1/2 hidden -translate-x-1/2 md:block"
+        />
         {summary.error ? (
           <p role="alert" className={styles.inlineError}>
             Summary unavailable. Reload this page to retry.
@@ -437,27 +459,32 @@ export default async function DashboardPage({
             className="rounded-lg border border-warning-border bg-surface p-4"
             aria-labelledby="manager-review-title"
           >
-            <SectionHeading
-              title="Needs your review"
-              id="manager-review-title"
-              action={
-                <div className="flex items-center gap-4">
-                  {pendingApprovalTasks.length > 0 && (
-                    <Link
-                      href={"/tasks?status=needs_approval" as Route}
-                      className={styles.textLink}
-                    >
-                      Review approvals
-                    </Link>
-                  )}
-                  {calendarSyncFailures.length > 0 && (
-                    <Link href="/events" className={styles.textLink}>
-                      Calendar recovery
-                    </Link>
-                  )}
-                </div>
-              }
-            />
+            <div className="mb-1 flex items-center gap-2.5">
+              <CappyMascot scene="megaphone" height={34} />
+              <div className="min-w-0 flex-1">
+                <SectionHeading
+                  title="Needs your review"
+                  id="manager-review-title"
+                  action={
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      {pendingApprovalTasks.length > 0 && (
+                        <Link
+                          href={"/tasks?status=needs_approval" as Route}
+                          className={styles.textLink}
+                        >
+                          Review approvals
+                        </Link>
+                      )}
+                      {calendarSyncFailures.length > 0 && (
+                        <Link href="/events" className={styles.textLink}>
+                          Calendar recovery
+                        </Link>
+                      )}
+                    </div>
+                  }
+                />
+              </div>
+            </div>
             <ul className={styles.actionList}>
               {pendingApprovalTasks.map((task) => {
                 const pendingCount = task.task_officer_assignments.filter(
@@ -476,7 +503,7 @@ export default async function DashboardPage({
                 return (
                   <li key={`review-task-${task.id}`}>
                     <Link href={taskHref as Route} className={styles.actionRow}>
-                      <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
                         <Badge tone="amber">
                           {pendingCount} pending approval
                         </Badge>
@@ -492,7 +519,7 @@ export default async function DashboardPage({
                             </span>
                           )}
                       </span>
-                      <span className="text-xs font-medium text-brand">
+                      <span className="shrink-0 text-xs font-medium text-brand">
                         Review →
                       </span>
                     </Link>
@@ -511,13 +538,13 @@ export default async function DashboardPage({
                       href={failureHref as Route}
                       className={styles.actionRow}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
                         <Badge tone="red">Calendar sync failed</Badge>
                         <span className={styles.actionTitle}>
                           {failure.event!.name}
                         </span>
                       </span>
-                      <span className="text-xs font-medium text-brand">
+                      <span className="shrink-0 text-xs font-medium text-brand">
                         Retry →
                       </span>
                     </Link>
@@ -553,13 +580,18 @@ export default async function DashboardPage({
           </div>
         ) : null}
         {actionItems.items.length === 0 ? (
-          <div className={styles.emptyState}>
-            <p>
-              {Object.values(actionItems.unavailableSources).some(Boolean)
-                ? "Available action items may be incomplete. Reload to retry."
-                : "You’re all caught up."}
-            </p>
-          </div>
+          Object.values(actionItems.unavailableSources).some(Boolean) ? (
+            <div className={styles.emptyState}>
+              <p>Available action items may be incomplete. Reload to retry.</p>
+            </div>
+          ) : (
+            <CappyEmptyState
+              scene="zen"
+              title="You’re all caught up."
+              description="No open action items or pending tasks right now."
+              compact
+            />
+          )
         ) : (
           <ul className={styles.actionList}>
             {actionItems.items.map((item) => {
@@ -677,9 +709,11 @@ export default async function DashboardPage({
               Upcoming events unavailable. Reload this page to retry.
             </div>
           ) : !discoveryEvents.length ? (
-            <div className={styles.emptyState}>
-              <p>No upcoming events.</p>
-            </div>
+            <CappyEmptyState
+              scene="calendar"
+              title="No upcoming events."
+              compact
+            />
           ) : (
             <ul className={styles.eventList}>
               {discoveryEvents.map((event) => {

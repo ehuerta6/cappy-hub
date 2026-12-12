@@ -25,7 +25,7 @@ List and detail pages render their matching records directly with natural docume
 
 ### Tables, cards, and rankings
 
-Use tables for Events, Tasks, Points ranking, and Point History; use the cards-only directory layout (without profile pictures or avatars) for Officers. Align tables and card grids to the shared content edge with quiet headers, clear row separators, readable cell spacing, stable numeric alignment, and restrained hover. Let long values wrap; use the named, keyboard-focusable table overflow fallback only when needed.
+Use tables for Events, Tasks, and Point History. Use the cards-only directory with Capybara avatars for Officers. Points Overview uses a table on wider screens and a compact ranked list on narrow screens. Align tables and card grids to the shared content edge with quiet headers, clear row separators, readable cell spacing, stable numeric alignment, and restrained hover. Let long values wrap; use the named, keyboard-focusable table overflow fallback only when needed.
 
 Use badges for real state or category, not ordinary metadata. Status and catalog badges share the same compact pill geometry; configured Branch, Event Type, and Task Type colors vary only the badge's text, border, and tint. Other profile details remain neutral. Points ranking emphasizes rank (with top-3 accents), Officer, instant search filtering, and total points; Point History summarizes the filtered transaction count and filtered net points. Use progress bars only when they represent an actual measured completion ratio.
 

@@ -20,6 +20,7 @@ import {
   TableFrame,
 } from "@/components/ui";
 import { ExportCsvButton } from "@/components/export-csv-button";
+import { CappyEmptyState } from "@/components/cappy-mascot";
 import { ViewTabs } from "@/components/view-tabs";
 import {
   getAcademicPeriodData,
@@ -337,21 +338,29 @@ export default async function PointsPage({
         action={
           view === "overview" ? (
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {myRankingRow && (
-                <a
-                  href="#my-rank"
-                  className="inline-flex items-center gap-2 rounded-md border border-brand-border bg-brand-bg px-3 py-1.5 text-xs font-medium text-foreground hover:opacity-90"
-                >
-                  <span className="text-muted">Your rank</span>
-                  <strong className="tabular-nums text-brand">
-                    #{myRankingIndex + 1}
-                  </strong>
-                  <span aria-hidden="true" className="text-muted">
-                    ·
-                  </span>
-                  <PointValue value={myRankingRow.total_points ?? 0} />
-                </a>
-              )}
+              {myRankingRow &&
+                [
+                  {
+                    href: "#my-rank-mobile",
+                    viewport: "inline-flex md:hidden",
+                  },
+                  { href: "#my-rank", viewport: "hidden md:inline-flex" },
+                ].map(({ href, viewport }) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className={`${viewport} items-center gap-2 rounded-md border border-brand-border bg-brand-bg px-3 py-1.5 text-xs font-medium text-foreground hover:opacity-90`}
+                  >
+                    <span className="text-muted">Your rank</span>
+                    <strong className="tabular-nums text-brand">
+                      #{myRankingIndex + 1}
+                    </strong>
+                    <span aria-hidden="true" className="text-muted">
+                      ·
+                    </span>
+                    <PointValue value={myRankingRow.total_points ?? 0} />
+                  </a>
+                ))}
               <ExportCsvButton
                 href={
                   periodQuery
@@ -382,11 +391,15 @@ export default async function PointsPage({
           />
         )
       ) : (
-        <p className="points-ranking-empty" role="status">
-          {selectedPeriod
-            ? "No active Officers have earned Points in this period yet."
-            : "No period selected. Choose an academic period from the header."}
-        </p>
+        <CappyEmptyState
+          scene="trophy"
+          role="status"
+          title={
+            selectedPeriod
+              ? "No active Officers have earned Points in this period yet."
+              : "No period selected. Choose an academic period from the header."
+          }
+        />
       )}
     </section>
   ) : null;

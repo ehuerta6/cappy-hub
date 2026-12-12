@@ -481,6 +481,12 @@
   .dashboard {
     gap: 1.4rem;
   }
+  .personalCard {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding: 0.65rem 0 0;
+  }
   .metricCard {
     padding-inline: 0.7rem;
   }
