@@ -94,3 +94,11 @@ export const setTaskCompletionInputSchema = taskAssignmentActionSchema.extend({
     })
     .transform((value) => value === "true"),
 });
+
+export const setTaskProgressInputSchema = taskRecordInputSchema.extend({
+  started: zod
+    .enum(["true", "false"], {
+      error: "Select a progress state",
+    })
+    .transform((value) => value === "true"),
+});

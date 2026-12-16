@@ -18,6 +18,7 @@ type TaskListQueryOptions = {
   assigneeId?: number;
   assignedToOfficerId?: number;
   dateRange?: { from: string; through: string };
+  includeStartedAt?: boolean;
 };
 
 export function taskListDateFilters({
@@ -47,10 +48,14 @@ export function buildTaskListQuery(
     assigneeId,
     assignedToOfficerId,
     dateRange,
+    includeStartedAt = true,
   }: TaskListQueryOptions,
 ) {
+  const assignmentColumns = includeStartedAt
+    ? "officer_id,completed_at,completion_approval_pending,removed_at,started_at"
+    : "officer_id,completed_at,completion_approval_pending,removed_at";
   const taskSelection = [
-    "*,branches(name,color),task_types(color),task_officer_assignments(officer_id,completed_at,completion_approval_pending,removed_at)",
+    `*,branches(name,color),task_types(color),task_officer_assignments(${assignmentColumns})`,
     (view === "current" ||
       view === "past" ||
       status === "open" ||

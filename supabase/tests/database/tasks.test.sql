@@ -94,6 +94,18 @@ select is((select count(*) from task_officer_assignments where task_id=-9710),1:
  'self-assignment creates only the current Officer row');
 select is((select completed_at from task_officer_assignments where task_id=-9710 and officer_id=-973),null::timestamptz,
  'new self-assignment starts Not completed');
+select throws_ok($$select set_own_task_assignment_progress(-9711,true,'current')$$,
+ 'P0001','Task assignment not found','cannot start without an assignment');
+select lives_ok($$select set_own_task_assignment_progress(-9710,true,'current')$$,'start assigned work');
+select ok((select started_at is not null from task_officer_assignments where task_id=-9710),'start persists');
+select lives_ok($$select set_own_task_assignment_progress(-9710,false,'current')$$,'stop assigned work');
+select ok((select started_at is null from task_officer_assignments where task_id=-9710),'stop clears start');
+select throws_ok($$select set_own_task_assignment_progress(-9718,true,'current')$$,
+ 'P0001','Task completion has already been reported','stale start cannot clear approval');
+select lives_ok($$select self_assign_task(-9711)$$,'join for review');
+select lives_ok($$select self_complete_task_assignment(-9711,'current')$$,'report without starting');
+select throws_ok($$select set_own_task_assignment_progress(-9711,false,'current')$$,
+ 'P0001','Task completion has already been reported','stale stop cannot withdraw a pending report');
 select throws_ok($$select bulk_assign_task_officers(-9710,array[-974]::bigint[])$$,
  'P0001','Task outside branch scope','ordinary Officer cannot bulk-assign');
 select throws_ok($$select set_task_assignment_completion(-9710,-973,true)$$,
@@ -102,6 +114,9 @@ reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000972',true);
 set local role authenticated;
+select lives_ok($$select reject_task_assignment_completion(-9711,-973,'current')$$,'lead rejects report');
+select ok((select started_at is not null and completed_at is null and not completion_approval_pending
+ from task_officer_assignments where task_id=-9711 and officer_id=-973),'rejection returns to in progress');
 select set_config('test.created_task_id',public.save_task_with_resources_and_officers(
   'Assigned during creation','Task detail','Flyer',(select id from branches where name='intro'),
   (current_timestamp at time zone 'America/Denver')::date+3,2,false,'{}'::bigint[],'[]'::jsonb,

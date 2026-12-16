@@ -37,6 +37,7 @@ import { SearchableSelect } from "@/components/searchable-select";
 import { taskStatus } from "@/lib/task-status";
 import TaskSelfAssignForm, { TaskSelfCompletionForm } from "./task-action-form";
 import TaskAssignmentProgress from "./task-assignment-progress";
+import TasksBoardView from "./tasks-board-view";
 import { listReturnUrl, withReturnTo } from "@/lib/return-context";
 import {
   getAcademicPeriodData,
@@ -51,7 +52,11 @@ type TaskListRow = Tables<"tasks"> & {
   task_types: Pick<Tables<"task_types">, "color">;
   task_officer_assignments: Pick<
     Tables<"task_officer_assignments">,
-    "officer_id" | "completed_at" | "completion_approval_pending" | "removed_at"
+    | "officer_id"
+    | "started_at"
+    | "completed_at"
+    | "completion_approval_pending"
+    | "removed_at"
   >[];
 };
 
@@ -74,16 +79,41 @@ export default async function TasksPage({
     branch: branchId,
     assignee: assigneeId,
     scope,
+    layout,
     sort,
   } = filters;
+  const isBoardLayout = layout === "board";
   const hasOwnBranches = actor.branchIds.length > 0;
-  const effectiveScope = scope === "branch" && !hasOwnBranches ? "all" : scope;
+  const rawScopeParam = Array.isArray(params.scope)
+    ? params.scope[0]
+    : params.scope;
+  const hasExplicitScope =
+    rawScopeParam === "all" ||
+    rawScopeParam === "mine" ||
+    rawScopeParam === "branch";
   const mayBrowseDeleted =
     canSeeAllBranches(actor) || (isLead(actor) && actor.branchIds.length > 0);
   const view =
     filters.view === "deleted" && !mayBrowseDeleted
       ? "current"
       : (filters.view ?? "current");
+  const defaultBoardScope =
+    isBoardLayout &&
+    !hasExplicitScope &&
+    view !== "deleted" &&
+    status !== "overdue" &&
+    status !== "needs_approval"
+      ? "all"
+      : scope;
+  const effectiveScope =
+    defaultBoardScope === "branch" && !hasOwnBranches
+      ? "all"
+      : defaultBoardScope;
+  const isPersonalBoard =
+    isBoardLayout &&
+    effectiveScope === "mine" &&
+    view !== "deleted" &&
+    status !== "needs_approval";
   const { today, sunday } = currentDenverWeek(new Date());
   const returnTo = listReturnUrl("/tasks", {
     q: search,
@@ -91,7 +121,12 @@ export default async function TasksPage({
     status,
     branch: branchId?.toString(),
     assignee: assigneeId?.toString(),
-    scope: effectiveScope !== "all" ? effectiveScope : undefined,
+    scope: isBoardLayout
+      ? effectiveScope
+      : effectiveScope !== "all"
+        ? effectiveScope
+        : undefined,
+    layout: isBoardLayout ? "board" : undefined,
     sort: sort === "newest" ? sort : undefined,
     period: params.period,
   });
@@ -105,32 +140,56 @@ export default async function TasksPage({
     today,
     dateRange,
   });
-  const tasksQuery = buildTaskListQuery(supabase, {
-    view,
-    sort: sort as TaskListSort,
-    today,
-    search,
-    status,
-    branchId,
-    assigneeId,
-    assignedToOfficerId: effectiveScope === "mine" ? actor.id : undefined,
-    branchScope:
-      (view === "deleted" && isLead(actor) && !canSeeAllBranches(actor)) ||
-      effectiveScope === "branch"
-        ? actor.branchIds
-        : undefined,
-    dateRange,
-  });
+  const buildPrimaryTasksQuery = (includeStartedAt: boolean) =>
+    buildTaskListQuery(supabase, {
+      view,
+      sort: sort as TaskListSort,
+      today,
+      search,
+      status,
+      branchId,
+      assigneeId,
+      assignedToOfficerId: effectiveScope === "mine" ? actor.id : undefined,
+      branchScope:
+        (view === "deleted" && isLead(actor) && !canSeeAllBranches(actor)) ||
+        effectiveScope === "branch"
+          ? actor.branchIds
+          : undefined,
+      dateRange,
+      includeStartedAt,
+    });
+
+  const shouldLoadAvailableForPersonalBoard =
+    isPersonalBoard &&
+    !periodSelection.isHistorical &&
+    view !== "past" &&
+    status !== "complete" &&
+    status !== "overdue";
+  const buildAvailableBoardQuery = (includeStartedAt: boolean) =>
+    shouldLoadAvailableForPersonalBoard
+      ? buildTaskListQuery(supabase, {
+          view: view === "all" ? "all" : "current",
+          sort: sort as TaskListSort,
+          today,
+          search,
+          branchId,
+          dateRange,
+          includeStartedAt,
+        })
+      : Promise.resolve({ data: [], error: null });
+
+  const tasksQuery = buildPrimaryTasksQuery(true);
+  const availableBoardQuery = buildAvailableBoardQuery(true);
 
   let taskCountQuery = supabase
     .from("tasks")
     .select(
-      effectiveScope === "mine"
+      effectiveScope === "mine" && !isPersonalBoard
         ? "id,assigned_to_me:task_officer_assignments!inner(officer_id,removed_at)"
         : "id",
       { count: "exact", head: true },
     );
-  if (effectiveScope === "mine")
+  if (effectiveScope === "mine" && !isPersonalBoard)
     taskCountQuery = taskCountQuery
       .eq("assigned_to_me.officer_id", actor.id)
       .is("assigned_to_me.removed_at", null);
@@ -161,6 +220,7 @@ export default async function TasksPage({
           today,
           status: "overdue",
           dateRange: periodDateRange,
+          includeStartedAt: false,
         }).limit(1);
   const needsApprovalCountQuery =
     mayReviewApprovals && view !== "deleted"
@@ -171,11 +231,13 @@ export default async function TasksPage({
           status: "needs_approval",
           branchScope: !canSeeAllBranches(actor) ? actor.branchIds : undefined,
           dateRange: periodDateRange,
+          includeStartedAt: false,
         }).limit(1)
       : Promise.resolve({ count: 0, error: null });
 
   const [
-    tasksResult,
+    initialTasksResult,
+    initialAvailableBoardResult,
     taskCountResult,
     overdueCountResult,
     needsApprovalCountResult,
@@ -183,14 +245,44 @@ export default async function TasksPage({
     officersResult,
   ] = await Promise.all([
     tasksQuery,
+    availableBoardQuery,
     taskCountQuery,
     overdueCountQuery,
     needsApprovalCountQuery,
     supabase.from("branches").select("id,name,color").order("name"),
     supabase.from("officers").select("id,name,status").order("name"),
   ]);
+
+  const isMissingStartedAt = (
+    error: { code?: string; message?: string } | null,
+  ) =>
+    Boolean(
+      error &&
+      (error.code === "42703" ||
+        error.message?.toLowerCase().includes("started_at")),
+    );
+
+  let tasksResult = initialTasksResult;
+  let availableBoardResult = initialAvailableBoardResult;
+  if (
+    isMissingStartedAt(tasksResult.error) ||
+    isMissingStartedAt(availableBoardResult.error)
+  ) {
+    const [fallbackTasks, fallbackAvailable] = await Promise.all([
+      isMissingStartedAt(tasksResult.error)
+        ? buildPrimaryTasksQuery(false)
+        : Promise.resolve(tasksResult),
+      isMissingStartedAt(availableBoardResult.error)
+        ? buildAvailableBoardQuery(false)
+        : Promise.resolve(availableBoardResult),
+    ]);
+    tasksResult = fallbackTasks;
+    availableBoardResult = fallbackAvailable;
+  }
+
   if (
     tasksResult.error ||
+    availableBoardResult.error ||
     taskCountResult.error ||
     branchesResult.error ||
     officersResult.error
@@ -203,26 +295,62 @@ export default async function TasksPage({
     ? 0
     : (needsApprovalCountResult.count ?? 0);
 
+  const normalizeTaskRows = (rows: unknown[]): TaskListRow[] =>
+    (rows as TaskListRow[]).map((task) => ({
+      ...task,
+      task_officer_assignments: task.task_officer_assignments.map(
+        (assignment) => ({
+          ...assignment,
+          started_at: assignment.started_at ?? null,
+        }),
+      ),
+    }));
+
   const totalCount = tasksResult.count ?? 0;
-  const tasks = tasksResult.data as unknown as TaskListRow[];
+  const tasks = normalizeTaskRows(tasksResult.data ?? []);
+  const availableBoardTasks = normalizeTaskRows(
+    availableBoardResult.data ?? [],
+  );
+  const boardTasks = (() => {
+    if (!isPersonalBoard) return tasks;
+    const seen = new Set<number>(tasks.map((task) => task.id));
+    const merged = [...tasks];
+    for (const candidate of availableBoardTasks) {
+      if (seen.has(candidate.id)) continue;
+      if (candidate.removed_at != null || candidate.no_longer_needed_at != null)
+        continue;
+      const alreadyMine = candidate.task_officer_assignments.some(
+        (assignment) =>
+          assignment.officer_id === actor.id && assignment.removed_at == null,
+      );
+      if (alreadyMine) continue;
+      seen.add(candidate.id);
+      merged.push(candidate);
+    }
+    return merged;
+  })();
+  const visibleTaskCount = isBoardLayout ? boardTasks.length : tasks.length;
   const deletedTasks = view === "deleted" ? tasks : [];
   const organizedTasks = organizeTaskList(tasks, view, today, sunday, sort);
+  const isNonDefaultScope = isBoardLayout
+    ? effectiveScope !== "mine"
+    : effectiveScope !== "all";
   const filteredToNothing =
-    totalCount === 0 &&
+    visibleTaskCount === 0 &&
     (taskCountResult.count ?? 0) > 0 &&
     Boolean(
       search ||
       status ||
       branchId !== undefined ||
       assigneeId !== undefined ||
-      effectiveScope !== "all",
+      isNonDefaultScope,
     );
   const hasFilters = Boolean(
     search ||
     status ||
     branchId !== undefined ||
     assigneeId !== undefined ||
-    effectiveScope !== "all" ||
+    isNonDefaultScope ||
     sort !== "urgency" ||
     view !== "current",
   );
@@ -236,21 +364,56 @@ export default async function TasksPage({
   if (branchId !== undefined) filtersInUrl.set("branch", String(branchId));
   if (assigneeId !== undefined)
     filtersInUrl.set("assignee", String(assigneeId));
-  if (effectiveScope !== "all") filtersInUrl.set("scope", effectiveScope);
+  if (isBoardLayout) {
+    filtersInUrl.set("layout", "board");
+    filtersInUrl.set("scope", effectiveScope);
+  } else if (effectiveScope !== "all") {
+    filtersInUrl.set("scope", effectiveScope);
+  }
   if (sort === "newest") filtersInUrl.set("sort", "newest");
+
+  const exportParams = new URLSearchParams(filtersInUrl);
+  exportParams.delete("layout");
+  if (exportParams.get("scope") === "all") exportParams.delete("scope");
+
   const clearFiltersQuery = new URLSearchParams();
   if (params.period !== undefined)
     clearFiltersQuery.set("period", String(params.period));
+  if (isBoardLayout) {
+    clearFiltersQuery.set("layout", "board");
+    if (effectiveScope !== "mine")
+      clearFiltersQuery.set("scope", effectiveScope);
+  }
   const clearFiltersHref = clearFiltersQuery.size
     ? (`/tasks?${clearFiltersQuery.toString()}` as Route)
     : "/tasks";
+
+  const layoutHref = (nextLayout: "list" | "board") => {
+    const query = new URLSearchParams(filtersInUrl);
+    if (nextLayout === "board") {
+      query.set("layout", "board");
+      if (!hasExplicitScope && query.get("scope") === null)
+        query.set("scope", "all");
+    } else {
+      query.delete("layout");
+      if (query.get("scope") === "all") query.delete("scope");
+    }
+    const serialized = query.toString();
+    return (serialized ? `/tasks?${serialized}` : "/tasks") as Route;
+  };
+
   const quickViewHref = (
     nextScope: "all" | "mine" | "branch",
     nextStatus?: "overdue" | "needs_approval",
   ) => {
     const query = new URLSearchParams(filtersInUrl);
-    if (nextScope !== "all") query.set("scope", nextScope);
-    else query.delete("scope");
+    if (isBoardLayout) {
+      query.set("scope", nextScope);
+    } else if (nextScope !== "all") {
+      query.set("scope", nextScope);
+    } else {
+      query.delete("scope");
+    }
     if (nextStatus) {
       query.set("status", nextStatus);
       query.delete("view");
@@ -260,6 +423,22 @@ export default async function TasksPage({
     const serialized = query.toString();
     return (serialized ? `/tasks?${serialized}` : "/tasks") as Route;
   };
+
+  const boardScopeNotice = (() => {
+    if (!isBoardLayout) return null;
+    if (
+      isPersonalBoard &&
+      assigneeId !== undefined &&
+      assigneeId !== actor.id
+    ) {
+      return "The Assignee filter applies to your assigned columns while Available stays open so you can still take work.";
+    }
+    if (status === "needs_approval") {
+      return "Showing tasks with pending completion reports across all workflow columns. Open Review on any card to approve or reject per person.";
+    }
+    return null;
+  })();
+
   const renderGroup = (
     sectionTitle: string,
     title: string,
@@ -288,7 +467,9 @@ export default async function TasksPage({
             {groupTasks.map((task) => {
               const assignments = task.task_officer_assignments;
               const ownAssignment = assignments.find(
-                (assignment) => assignment.officer_id === actor.id,
+                (assignment) =>
+                  assignment.officer_id === actor.id &&
+                  assignment.removed_at == null,
               );
               const pendingApprovalCount = assignments.filter(
                 (assignment) =>
@@ -375,7 +556,7 @@ export default async function TasksPage({
                           }
                           completed={Boolean(ownAssignment.completed_at)}
                         />
-                      ) : allowSelfAssign ? (
+                      ) : allowSelfAssign && !task.no_longer_needed_at ? (
                         <TaskSelfAssignForm taskId={task.id} />
                       ) : (
                         <span className="text-sm text-muted">—</span>
@@ -397,10 +578,38 @@ export default async function TasksPage({
         description="Task assignments, due dates, and completion."
         action={
           <div className="flex flex-wrap items-center justify-end gap-2">
+            <div
+              role="group"
+              aria-label="Task layout"
+              className="inline-flex rounded-md border border-border bg-surface-muted/60 p-0.5"
+            >
+              <Link
+                href={layoutHref("list")}
+                aria-current={!isBoardLayout ? "page" : undefined}
+                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  !isBoardLayout
+                    ? "bg-surface text-foreground shadow-xs"
+                    : "text-secondary hover:text-foreground"
+                }`}
+              >
+                List
+              </Link>
+              <Link
+                href={layoutHref("board")}
+                aria-current={isBoardLayout ? "page" : undefined}
+                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  isBoardLayout
+                    ? "bg-surface text-foreground shadow-xs"
+                    : "text-secondary hover:text-foreground"
+                }`}
+              >
+                Board
+              </Link>
+            </div>
             <ExportCsvButton
               href={
-                filtersInUrl.size
-                  ? `/api/exports/tasks?${filtersInUrl.toString()}`
+                exportParams.size
+                  ? `/api/exports/tasks?${exportParams.toString()}`
                   : "/api/exports/tasks"
               }
               emptyMessage="No matching tasks to export."
@@ -422,26 +631,45 @@ export default async function TasksPage({
       <SuccessNotice status={params.feedback} />
       <nav
         aria-label="Task quick views"
-        className="relative flex flex-wrap gap-5 border-b border-border"
+        className="relative flex flex-wrap gap-5 border-b border-border pt-1"
       >
         <CappyPeek
           scene="checklist"
-          height={42}
-          className="absolute -bottom-px right-2 hidden md:block"
+          height={34}
+          className="absolute -bottom-px right-2 hidden xl:block"
         />
-        {[
-          { scope: "all" as const, label: "All tasks" },
-          { scope: "mine" as const, label: "Assigned to me" },
-          ...(hasOwnBranches
-            ? [
-                {
-                  scope: "branch" as const,
-                  label:
-                    actor.branchIds.length === 1 ? "My branch" : "My branches",
-                },
-              ]
-            : []),
-        ].map(({ scope: itemScope, label }) => {
+        {(isBoardLayout
+          ? [
+              { scope: "mine" as const, label: "My board" },
+              { scope: "all" as const, label: "All club" },
+              ...(hasOwnBranches
+                ? [
+                    {
+                      scope: "branch" as const,
+                      label:
+                        actor.branchIds.length === 1
+                          ? "My branch"
+                          : "My branches",
+                    },
+                  ]
+                : []),
+            ]
+          : [
+              { scope: "all" as const, label: "All tasks" },
+              { scope: "mine" as const, label: "Assigned to me" },
+              ...(hasOwnBranches
+                ? [
+                    {
+                      scope: "branch" as const,
+                      label:
+                        actor.branchIds.length === 1
+                          ? "My branch"
+                          : "My branches",
+                    },
+                  ]
+                : []),
+            ]
+        ).map(({ scope: itemScope, label }) => {
           const isActive =
             effectiveScope === itemScope &&
             status !== "overdue" &&
@@ -533,9 +761,12 @@ export default async function TasksPage({
         {params.period !== undefined && (
           <input type="hidden" name="period" value={String(params.period)} />
         )}
-        {effectiveScope !== "all" && (
+        {(isBoardLayout
+          ? effectiveScope !== "mine"
+          : effectiveScope !== "all") && (
           <input type="hidden" name="scope" value={effectiveScope} />
         )}
+        {isBoardLayout && <input type="hidden" name="layout" value="board" />}
         <label className="min-w-56 flex-1">
           Search tasks
           <input
@@ -610,12 +841,19 @@ export default async function TasksPage({
         </div>
       </ListFilterBar>
 
-      {view !== "deleted" && tasks.length > 0 && (
-        <p className="text-sm font-medium text-muted">
-          {tasks.length} task{tasks.length === 1 ? "" : "s"}
-        </p>
+      {view !== "deleted" && visibleTaskCount > 0 && (
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-sm font-medium text-muted">
+            {visibleTaskCount} task{visibleTaskCount === 1 ? "" : "s"}
+          </p>
+          {isPersonalBoard && !periodSelection.isHistorical && (
+            <p className="text-xs text-muted">
+              Drag cards across columns or use card actions to update progress.
+            </p>
+          )}
+        </div>
       )}
-      {totalCount > tasks.length && (
+      {!isPersonalBoard && totalCount > tasks.length && (
         <p role="status" className="text-xs text-muted">
           Showing first {tasks.length} of {totalCount} matching tasks. Narrow
           your filters to see more.
@@ -639,7 +877,7 @@ export default async function TasksPage({
           title="No tasks match these filters."
           description="Try clearing or broadening one of your filters."
         />
-      ) : tasks.length === 0 ? (
+      ) : visibleTaskCount === 0 ? (
         <CappyEmptyState
           scene="zen"
           title={
@@ -651,6 +889,20 @@ export default async function TasksPage({
                   ? "No tasks in this view."
                   : "No current tasks."
           }
+        />
+      ) : isBoardLayout ? (
+        <TasksBoardView
+          mode={isPersonalBoard ? "personal" : "shared"}
+          tasks={boardTasks}
+          actorId={actor.id}
+          canReviewAllBranches={canSeeAllBranches(actor)}
+          actorBranchIds={actor.branchIds}
+          isLead={isLead(actor)}
+          isHistorical={periodSelection.isHistorical}
+          today={today}
+          returnTo={returnTo}
+          officers={officersResult.data}
+          scopeNotice={boardScopeNotice}
         />
       ) : organizedTasks.view === "past" ? (
         organizedTasks.tasks.length > 0 ? (
