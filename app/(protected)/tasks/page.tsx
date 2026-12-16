@@ -103,7 +103,7 @@ export default async function TasksPage({
     view !== "deleted" &&
     status !== "overdue" &&
     status !== "needs_approval"
-      ? "all"
+      ? "mine"
       : scope;
   const effectiveScope =
     defaultBoardScope === "branch" && !hasOwnBranches
@@ -393,7 +393,7 @@ export default async function TasksPage({
     if (nextLayout === "board") {
       query.set("layout", "board");
       if (!hasExplicitScope && query.get("scope") === null)
-        query.set("scope", "all");
+        query.set("scope", "mine");
     } else {
       query.delete("layout");
       if (query.get("scope") === "all") query.delete("scope");

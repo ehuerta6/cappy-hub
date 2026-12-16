@@ -101,11 +101,13 @@ select ok((select started_at is not null from task_officer_assignments where tas
 select lives_ok($$select set_own_task_assignment_progress(-9710,false,'current')$$,'stop assigned work');
 select ok((select started_at is null from task_officer_assignments where task_id=-9710),'stop clears start');
 select throws_ok($$select set_own_task_assignment_progress(-9718,true,'current')$$,
- 'P0001','Task completion has already been reported','stale start cannot clear approval');
+ 'P0001','Approved completion requires a Lead or Admin to change','ordinary Officer cannot undo an approved completion');
 select lives_ok($$select self_assign_task(-9711)$$,'join for review');
 select lives_ok($$select self_complete_task_assignment(-9711,'current')$$,'report without starting');
-select throws_ok($$select set_own_task_assignment_progress(-9711,false,'current')$$,
- 'P0001','Task completion has already been reported','stale stop cannot withdraw a pending report');
+select lives_ok($$select set_own_task_assignment_progress(-9711,false,'current')$$,'Officer can withdraw own pending completion to To do');
+select ok((select started_at is null and completed_at is null and not completion_approval_pending
+ from task_officer_assignments where task_id=-9711 and officer_id=-973),'withdrawing pending completion clears completion state');
+select lives_ok($$select self_complete_task_assignment(-9711,'current')$$,'re-report completion for Lead rejection check');
 select throws_ok($$select bulk_assign_task_officers(-9710,array[-974]::bigint[])$$,
  'P0001','Task outside branch scope','ordinary Officer cannot bulk-assign');
 select throws_ok($$select set_task_assignment_completion(-9710,-973,true)$$,

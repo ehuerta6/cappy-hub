@@ -15,6 +15,8 @@ declare
   actor_id bigint := private.current_active_officer_id();
   before_status text;
   after_status text;
+  was_completed boolean;
+  was_pending boolean;
 begin
   if actor_id is null then raise exception 'Unauthorized'; end if;
   if p_started is null then raise exception 'Select a progress state'; end if;
@@ -32,11 +34,16 @@ begin
     for update;
   if not found then raise exception 'Task assignment not found'; end if;
 
-  if assignment.completed_at is not null or assignment.completion_approval_pending then
-    raise exception 'Task completion has already been reported';
+  was_pending := assignment.completion_approval_pending;
+  was_completed := assignment.completed_at is not null and not was_pending;
+
+  if was_completed and not private.can_manage_branches(array[task_row.branch_id]) then
+    raise exception 'Approved completion requires a Lead or Admin to change';
   end if;
 
   before_status := case
+    when was_pending then 'In review'
+    when was_completed then 'Done'
     when assignment.started_at is not null then 'In progress'
     else 'To do'
   end;
@@ -44,11 +51,23 @@ begin
 
   if before_status is distinct from after_status then
     update public.task_officer_assignments set
+      completed_at = null,
+      completion_approval_pending = false,
+      approved_at = null,
+      approved_by = null,
       started_at = case
         when p_started then coalesce(assignment.started_at, pg_catalog.clock_timestamp())
         else null
       end
     where task_id = p_task_id and officer_id = actor_id and removed_at is null;
+
+    if was_completed then
+      perform private.reconcile_task_award(
+        p_task_id,
+        actor_id,
+        (pg_catalog.statement_timestamp() at time zone 'America/Denver')::date
+      );
+    end if;
 
     perform private.write_audit_log(
       'task.progress_changed',
