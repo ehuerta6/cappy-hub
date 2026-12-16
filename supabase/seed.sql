@@ -33,7 +33,7 @@ where id = 1;
 --   -6001 .. -6004  Point corrections
 --   -7001 .. -7204  Audit logs & Academic Period Point transactions
 --   -8001 .. -8311  Tasks (open, assigned, overdue, no-longer-needed, deleted, recurring)
---   -9001 .. -9312  Historical presentation slots & Volunteer Time Slots
+--   -9201 .. -9312  Volunteer Time Slots
 --   -9501 .. -9510  Event & Task Resource Links
 -- =============================================================================
 
@@ -211,7 +211,7 @@ with period_events (id, name, description, type_name, location, event_date, star
     (-2101, 'Demo: Winter 2025 Showcase', 'Historical period browsing example.',                       'Meeting',  'CCSB 1.0202', date '2025-12-10', '2025-12-10 17:00'::timestamp, '2025-12-10 18:00'::timestamp),
     (-2102, 'Demo: Spring 2026 Workshop', 'Historical period browsing example.',                       'Workshop', 'CCSB G.0208', date '2026-04-15', '2026-04-15 17:00'::timestamp, '2026-04-15 19:00'::timestamp),
     (-2103, 'Demo: Summer 2026 Social',   'Historical period browsing example.',                       'Social',   'Union East',  date '2026-07-10', '2026-07-10 18:00'::timestamp, '2026-07-10 20:00'::timestamp),
-    (-2104, 'Demo: Fall 2026 Session',    'Past Session with read-only historical presentation rows.', 'Session',  'CCSB 1.0410', date '2026-10-15', '2026-10-15 17:00'::timestamp, '2026-10-15 19:00'::timestamp)
+    (-2104, 'Demo: Fall 2026 Session',    'Historical period browsing example.',                       'Session',  'CCSB 1.0410', date '2026-10-15', '2026-10-15 17:00'::timestamp, '2026-10-15 19:00'::timestamp)
 )
 insert into public.events
   (id, name, description, event_type_id, location, event_date, starts_at, ends_at, status, participation_points_per_hour_at_end)
@@ -247,7 +247,7 @@ insert into public.event_calendar_sync_failures (event_id, failed_at)
 values (-2015, now() - interval '3 hours');
 
 -- =============================================================================
--- 4. Event Signups, Volunteer Time Slots & Historical Presentation Rows
+-- 4. Event Signups & Volunteer Time Slots
 -- =============================================================================
 
 insert into public.event_officers (event_id, officer_id, participation_type)
@@ -318,12 +318,6 @@ values
   (-2030, -9301, -1006), (-2030, -9301, -1016), (-2030, -9302, -1016),
   (-2031, -9311, -1021);
 
--- Read-only historical presentation rows on a past Session Event (retired workflow)
-insert into public.presentation_slots
-  (id, event_id, position, officer_id, presentation_title, resource_url, difficulty, prep_notes)
-values
-  (-9001, -2104, 1, -1013, 'Two Sum (Historical)',  'https://cappy.test/problems/two-sum',     'Easy',   'Walk through the hash map approach.'),
-  (-9002, -2104, 2, -1016, 'Interview Prep Advice', 'https://cappy.test/notes/interview-prep', 'Medium', 'Practical behavioral & whiteboard tips.');
 
 -- =============================================================================
 -- 5. Tasks, Recurring Task Series, Assignments & Event Links

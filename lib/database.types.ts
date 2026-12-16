@@ -1263,6 +1263,7 @@ export type Database = {
           officer_id: number;
           removed_at: string | null;
           removed_by: number | null;
+          started_at: string | null;
           task_id: number;
         };
         Insert: {
@@ -1275,6 +1276,7 @@ export type Database = {
           officer_id: number;
           removed_at?: string | null;
           removed_by?: number | null;
+          started_at?: string | null;
           task_id: number;
         };
         Update: {
@@ -1287,6 +1289,7 @@ export type Database = {
           officer_id?: number;
           removed_at?: string | null;
           removed_by?: number | null;
+          started_at?: string | null;
           task_id?: number;
         };
         Relationships: [
@@ -2686,6 +2689,14 @@ export type Database = {
       };
       set_officer_application_role: {
         Args: { p_officer_id: number; p_role: string };
+        Returns: undefined;
+      };
+      set_own_task_assignment_progress: {
+        Args: {
+          p_period_context: string;
+          p_started: boolean;
+          p_task_id: number;
+        };
         Returns: undefined;
       };
       set_participation_rate: { Args: { p_rate: number }; Returns: undefined };

@@ -34,6 +34,9 @@ export const taskListFiltersSchema = zod.object({
   scope: searchParamStringSchema.transform((value) =>
     value === "mine" ? "mine" : value === "branch" ? "branch" : "all",
   ),
+  layout: searchParamStringSchema.transform((value) =>
+    value === "board" ? "board" : "list",
+  ),
   sort: searchParamStringSchema.transform((value) =>
     value === "newest" ? "newest" : "urgency",
   ),

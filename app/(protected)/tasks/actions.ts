@@ -34,6 +34,7 @@ import {
   removeTaskAssignmentInputSchema,
   taskRecordInputSchema,
   setTaskCompletionInputSchema,
+  setTaskProgressInputSchema,
   taskDetailsInputSchema,
   taskEventIdsSchema,
   taskAssigneeIdsSchema,
@@ -290,6 +291,40 @@ export async function selfCompleteTaskAssignment(
     return formFailure(mutationError(error.message), form, ["task_id"]);
   revalidateTaskPaths(validation.data.task_id);
   return { error: "", success: "Task completion updated" };
+}
+
+export async function setOwnTaskAssignmentProgress(
+  _previous: FormActionState,
+  form: FormData,
+) {
+  await getAuthorizationContext({
+    enforceWritablePeriod: true,
+    periodContext: form.get("writable_period"),
+  });
+  const validation = setTaskProgressInputSchema.safeParse({
+    task_id: form.get("task_id") ?? "",
+    started: form.get("started") ?? "",
+  });
+  if (!validation.success)
+    return validationFailure(validation.error, form, ["task_id", "started"]);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_own_task_assignment_progress", {
+    p_task_id: validation.data.task_id,
+    p_started: validation.data.started,
+    p_period_context: String(form.get("writable_period") ?? ""),
+  });
+  if (error)
+    return formFailure(mutationError(error.message), form, [
+      "task_id",
+      "started",
+    ]);
+  revalidateTaskPaths(validation.data.task_id);
+  return {
+    error: "",
+    success: validation.data.started
+      ? "Task moved to In progress"
+      : "Task moved to To do",
+  };
 }
 
 export async function setTaskNeedStatus(
