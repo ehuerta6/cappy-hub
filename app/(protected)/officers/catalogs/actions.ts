@@ -10,9 +10,15 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { revalidateCatalogPaths } from "@/lib/revalidation";
 import {
+  cappyPhraseBatchInputSchema,
+  cappyPhraseMutationInputSchema,
   catalogMutationInputSchema,
   eventLocationMutationInputSchema,
 } from "./validation";
+import {
+  parseBulkPhraseLines,
+  type CappyPhraseGroup,
+} from "@/lib/cappy-phrases";
 
 export async function changeCatalog(
   _previous: FormActionState,
@@ -265,4 +271,112 @@ export async function changeCatalog(
                 ? "retired"
                 : "reactivated";
   return { error: "", success: `${subject} ${verb}` };
+}
+
+export async function changeCappyPhrase(
+  _previous: FormActionState,
+  formData: FormData,
+): Promise<FormActionState> {
+  const actor = await getAuthorizationContext({
+    enforceWritablePeriod: true,
+    periodContext: formData.get("writable_period"),
+  });
+  if (!isAdmin(actor)) {
+    return formFailure("Admin required", formData, ["text"]);
+  }
+
+  const parsed = cappyPhraseMutationInputSchema.safeParse({
+    operation: formData.get("operation"),
+    id: formData.get("id"),
+    group: formData.get("group"),
+    expectedRevision: formData.get("expectedRevision"),
+    text: formData.get("text") ?? "",
+  });
+  if (!parsed.success)
+    return validationFailure(parsed.error, formData, ["text"]);
+
+  const { operation, id, group, expectedRevision, text } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("change_cappy_phrase", {
+    p_id: id,
+    p_group: group,
+    p_expected_revision: expectedRevision,
+    p_operation: operation,
+    p_text: text,
+  });
+
+  if (error) {
+    return formFailure(
+      error.code === "23505"
+        ? "An active phrase with this text already exists in this group"
+        : error.code === "40001"
+          ? "The group changed. Refresh the catalog and review the latest phrases."
+          : mutationError(error.message),
+      formData,
+      ["text"],
+    );
+  }
+
+  revalidateCatalogPaths();
+  return { error: "", success: `Cappy phrase ${operation}d` };
+}
+
+export async function saveCappyPhraseBatch(input: {
+  mode: "add" | "edit_all";
+  group: CappyPhraseGroup;
+  expectedRevision: number;
+  rawText: string;
+  writablePeriod: string;
+}): Promise<
+  { ok: true; message: string } | { ok: false; error: string; stale?: boolean }
+> {
+  const actor = await getAuthorizationContext({
+    enforceWritablePeriod: true,
+    periodContext: input?.writablePeriod,
+  });
+  if (!isAdmin(actor)) return { ok: false, error: "Admin required" };
+
+  const parsed = cappyPhraseBatchInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid phrase batch",
+    };
+  }
+  const { mode, group, expectedRevision, rawText } = parsed.data;
+  const { lines } = parseBulkPhraseLines(rawText);
+  if (mode === "add" && lines.length === 0) {
+    return { ok: false, error: "Enter at least one phrase to add" };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("save_cappy_phrase_batch", {
+    p_group: group,
+    p_mode: mode,
+    p_phrases: lines,
+    p_expected_revision: expectedRevision,
+  });
+  if (error?.code === "40001") {
+    return {
+      ok: false,
+      stale: true,
+      error:
+        "Another Admin updated this group. Your draft is preserved. Refresh the phrases and review your changes again.",
+    };
+  }
+  if (error || !data?.[0]) {
+    return {
+      ok: false,
+      error: error
+        ? mutationError(error.message)
+        : "Could not confirm the saved phrases",
+    };
+  }
+
+  revalidateCatalogPaths();
+  const { added, removed } = data[0];
+  return {
+    ok: true,
+    message: `Cappy phrases saved (${added} added, ${removed} deleted)`,
+  };
 }

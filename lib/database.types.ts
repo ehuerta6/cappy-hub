@@ -166,6 +166,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      cappy_phrases: {
+        Row: {
+          id: number;
+          is_active: boolean;
+          phrase_group: string;
+          text: string;
+        };
+        Insert: {
+          id?: never;
+          is_active?: boolean;
+          phrase_group: string;
+          text: string;
+        };
+        Update: {
+          id?: never;
+          is_active?: boolean;
+          phrase_group?: string;
+          text?: string;
+        };
+        Relationships: [];
+      };
       event_branches: {
         Row: {
           branch_id: number;
@@ -1844,6 +1865,16 @@ export type Database = {
         Returns: Json;
       };
       cancel_event: { Args: { p_event_id: number }; Returns: undefined };
+      change_cappy_phrase: {
+        Args: {
+          p_expected_revision: number;
+          p_group: string;
+          p_id: number;
+          p_operation: string;
+          p_text: string;
+        };
+        Returns: undefined;
+      };
       change_event_signup:
         | {
             Args: {
@@ -2150,6 +2181,21 @@ export type Database = {
           event_id: number;
         }[];
       };
+      get_active_cappy_phrases: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          phrase_group: string;
+          phrases: string[];
+        }[];
+      };
+      get_cappy_phrase_catalog: {
+        Args: { p_active: boolean };
+        Returns: {
+          phrase_group: string;
+          phrases: Json;
+          revision: number;
+        }[];
+      };
       get_google_calendar_sync_event: {
         Args: { p_event_id: number };
         Returns: {
@@ -2429,6 +2475,18 @@ export type Database = {
           p_starts_on: string;
         };
         Returns: number;
+      };
+      save_cappy_phrase_batch: {
+        Args: {
+          p_expected_revision: number;
+          p_group: string;
+          p_mode: string;
+          p_phrases: string[];
+        };
+        Returns: {
+          added: number;
+          removed: number;
+        }[];
       };
       save_event_with_capacity: {
         Args: {

@@ -72,3 +72,43 @@ export const eventLocationMutationInputSchema = zod.discriminatedUnion(
   ],
   { error: "Invalid location operation" },
 );
+
+export const cappyPhraseGroupSchema = zod.enum(["regular", "dizzy"], {
+  error: "Choose Regular or Dizzy",
+});
+
+export const cappyPhraseSnapshotSchema = zod
+  .array(
+    zod.object({
+      phrase_group: cappyPhraseGroupSchema,
+      revision: zod.number().int().positive(),
+      phrases: zod.array(
+        zod.object({ id: zod.number().int().positive(), text: zod.string() }),
+      ),
+    }),
+  )
+  .length(2);
+
+export const cappyPhraseMutationInputSchema = zod
+  .object({
+    operation: zod.enum(["update", "delete", "restore"]),
+    id: positiveSafeIntegerStringSchema("Invalid phrase"),
+    group: cappyPhraseGroupSchema,
+    expectedRevision: positiveSafeIntegerStringSchema("Refresh the catalog"),
+    text: zod.string().trim(),
+  })
+  .refine(
+    ({ operation, text }) =>
+      operation !== "update" || (text.length > 0 && !/[\r\n]/.test(text)),
+    {
+      path: ["text"],
+      message: "Enter one non-empty phrase",
+    },
+  );
+
+export const cappyPhraseBatchInputSchema = zod.object({
+  mode: zod.enum(["add", "edit_all"]),
+  group: cappyPhraseGroupSchema,
+  expectedRevision: zod.number().int().positive(),
+  rawText: zod.string(),
+});
