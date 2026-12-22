@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
     event_locations: 0,
     event_types: 0,
     task_types: 0,
+    cappy_phrases: 0,
   },
   data: {
     positions: [],
@@ -19,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     event_locations: [],
     event_types: [],
     task_types: [],
+    cappy_phrases: [],
   } as Record<string, Array<Record<string, unknown>>>,
   tables: [] as string[],
   filters: [] as Array<[string, string, boolean]>,
@@ -42,6 +44,21 @@ vi.mock("@/lib/authorization", () => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
+    rpc: vi.fn(async (name: string) => {
+      if (name === "get_cappy_phrase_catalog") {
+        return {
+          data: ["regular", "dizzy"].map((phrase_group) => ({
+            phrase_group,
+            revision: 1,
+            phrases: mocks.data.cappy_phrases.filter(
+              (r) => r.phrase_group === phrase_group,
+            ),
+          })),
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    }),
     from: (table: string) => {
       mocks.tables.push(table);
       let isCountQuery = false;
@@ -89,6 +106,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error("NOT_FOUND");
@@ -100,6 +118,8 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/app/(protected)/officers/catalogs/actions", () => ({
   changeCatalog: vi.fn(),
+  changeCappyPhrase: vi.fn(),
+  saveCappyPhraseBatch: vi.fn(),
 }));
 
 import OfficerCatalogsPage from "@/app/(protected)/officers/catalogs/page";
@@ -112,6 +132,7 @@ beforeEach(() => {
     event_locations: 0,
     event_types: 0,
     task_types: 0,
+    cappy_phrases: 0,
   };
   mocks.data = {
     positions: [],
@@ -119,6 +140,7 @@ beforeEach(() => {
     event_locations: [],
     event_types: [],
     task_types: [],
+    cappy_phrases: [],
   };
   mocks.tables.length = 0;
   mocks.filters.length = 0;
@@ -156,11 +178,55 @@ it.each([
       "locations",
       "types",
       "task-types",
+      "cappy-phrases",
     ])
       expect(html).toContain(`href="/officers/catalogs?category=${tab}"`);
     expect(html).toContain("Selected record");
   },
 );
+
+it("renders Cappy Phrases active and deleted views with public-visibility warning and bulk editors", async () => {
+  mocks.counts.cappy_phrases = 2;
+  mocks.data.cappy_phrases = [
+    {
+      id: 1,
+      phrase_group: "regular",
+      text: "two pointers solves half of life",
+      is_active: true,
+    },
+    {
+      id: 2,
+      phrase_group: "dizzy",
+      text: "whoa… too fast!!",
+      is_active: true,
+    },
+  ];
+  const activeHtml = await renderPage({ category: "cappy-phrases" });
+
+  expect(activeHtml).toContain("Cappy Phrases");
+  expect(activeHtml).toContain("signed-out login page");
+  expect(activeHtml).toContain("Add phrases");
+  expect(activeHtml).toContain("Edit all");
+  expect(activeHtml).toContain("Export CSV");
+  expect(activeHtml).toContain("two pointers solves half of life");
+
+  mocks.data.cappy_phrases = [
+    {
+      id: 3,
+      phrase_group: "regular",
+      text: "retired phrase",
+      is_active: false,
+    },
+  ];
+  const deletedHtml = await renderPage({
+    category: "cappy-phrases",
+    status: "deleted",
+  });
+  expect(deletedHtml).toContain("retired phrase");
+  expect(deletedHtml).toContain('name="operation" value="restore"');
+  expect(deletedHtml).not.toContain("Add phrases");
+  expect(deletedHtml).not.toContain("Edit all");
+});
 
 it("loads all ordered records for a category without pagination", async () => {
   mocks.counts.branches = 18;

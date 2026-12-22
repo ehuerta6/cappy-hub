@@ -29,6 +29,12 @@ export const CATALOG_CATEGORIES = [
     catalog: "task_type",
     table: "task_types",
   },
+  {
+    value: "cappy-phrases",
+    label: "Cappy Phrases",
+    catalog: "cappy_phrase",
+    table: "cappy_phrases",
+  },
 ] as const;
 
 export type CatalogCategory = (typeof CATALOG_CATEGORIES)[number]["value"];

@@ -8,7 +8,10 @@ import {
   getAcademicPeriodData,
   resolveAcademicPeriod,
 } from "@/lib/academic-periods";
+import { cappyPhraseSnapshotSchema } from "./validation";
+import type { CappyPhraseGroup, CappyPhraseRecord } from "@/lib/cappy-phrases";
 import CatalogManager, { type CatalogRecord } from "./manager";
+import CappyPhrasesManager from "./cappy-phrases-manager";
 import {
   CATALOG_CATEGORIES,
   catalogUrl,
@@ -50,13 +53,17 @@ export default async function OfficerCatalogsPage({
   }
 
   const isActiveStatus = status === "active";
+  const isCappyPhrases = categoryDefinition.catalog === "cappy_phrase";
+
   const [
     positionsCount,
     branchesCount,
     eventTypesCount,
     taskTypesCount,
     locationsCount,
+    cappyPhrasesCount,
     recordsResult,
+    phraseSnapshot,
   ] = await Promise.all([
     supabase
       .from("positions")
@@ -78,46 +85,75 @@ export default async function OfficerCatalogsPage({
       .from("event_locations")
       .select("id", { count: "exact", head: true })
       .eq("is_active", isActiveStatus),
-    categoryDefinition.catalog === "position"
-      ? supabase
-          .from("positions")
-          .select("id,name,code,is_active")
-          .eq("is_active", isActiveStatus)
-          .order("name")
-          .order("id")
-      : categoryDefinition.catalog === "branch"
+    supabase
+      .from("cappy_phrases")
+      .select("id", { count: "exact", head: true })
+      .eq("is_active", isActiveStatus),
+    isCappyPhrases
+      ? Promise.resolve({ data: [] as CatalogRecord[], error: null })
+      : categoryDefinition.catalog === "position"
         ? supabase
-            .from("branches")
-            .select("id,name,color,is_active")
+            .from("positions")
+            .select("id,name,code,is_active")
             .eq("is_active", isActiveStatus)
             .order("name")
             .order("id")
-        : categoryDefinition.catalog === "event_type"
+        : categoryDefinition.catalog === "branch"
           ? supabase
-              .from("event_types")
-              .select("id,name,color,available_for_new_events")
-              .eq("available_for_new_events", isActiveStatus)
+              .from("branches")
+              .select("id,name,color,is_active")
+              .eq("is_active", isActiveStatus)
               .order("name")
               .order("id")
-          : categoryDefinition.catalog === "task_type"
+          : categoryDefinition.catalog === "event_type"
             ? supabase
-                .from("task_types")
-                .select("id,name,color,available_for_new_tasks")
-                .eq("available_for_new_tasks", isActiveStatus)
+                .from("event_types")
+                .select("id,name,color,available_for_new_events")
+                .eq("available_for_new_events", isActiveStatus)
                 .order("name")
                 .order("id")
-            : supabase
-                .from("event_locations")
-                .select("id,name,is_active")
-                .eq("is_active", isActiveStatus)
-                .order("name")
-                .order("id"),
+            : categoryDefinition.catalog === "task_type"
+              ? supabase
+                  .from("task_types")
+                  .select("id,name,color,available_for_new_tasks")
+                  .eq("available_for_new_tasks", isActiveStatus)
+                  .order("name")
+                  .order("id")
+              : supabase
+                  .from("event_locations")
+                  .select("id,name,is_active")
+                  .eq("is_active", isActiveStatus)
+                  .order("name")
+                  .order("id"),
+    isCappyPhrases
+      ? supabase.rpc("get_cappy_phrase_catalog", { p_active: isActiveStatus })
+      : null,
   ]);
 
   const records = recordsResult.data as CatalogRecord[] | null;
-  const hasRecordsError = recordsResult.error !== null;
-  if (hasRecordsError || !records)
+  if (recordsResult.error || !records || phraseSnapshot?.error)
     throw new Error("Could not load catalog records");
+
+  const groupVersions: Record<CappyPhraseGroup, number> = {
+    regular: 0,
+    dizzy: 0,
+  };
+  const cappyPhraseRecords: CappyPhraseRecord[] = [];
+  if (isCappyPhrases) {
+    const groups = cappyPhraseSnapshotSchema.parse(phraseSnapshot?.data);
+    for (const { phrase_group, revision, phrases } of groups) {
+      groupVersions[phrase_group] = revision;
+      for (const phrase of phrases) {
+        cappyPhraseRecords.push({
+          ...phrase,
+          phrase_group,
+          is_active: isActiveStatus,
+        });
+      }
+    }
+    if (!groupVersions.regular || !groupVersions.dizzy)
+      throw new Error("Incomplete Cappy phrase catalog");
+  }
 
   const countsByCatalog: Record<string, number | null> = {
     position: positionsCount.count,
@@ -125,6 +161,9 @@ export default async function OfficerCatalogsPage({
     event_type: eventTypesCount.count,
     task_type: taskTypesCount.count,
     event_location: locationsCount.count,
+    cappy_phrase: isCappyPhrases
+      ? cappyPhraseRecords.length
+      : cappyPhrasesCount.count,
   };
 
   return (
@@ -134,7 +173,7 @@ export default async function OfficerCatalogsPage({
       </ContextualBackLink>
       <PageHeader
         title="Officer catalogs"
-        description="Manage Positions, Branches, Event Types, Task Types and reusable Event locations."
+        description="Manage Positions, Branches, Event Types, Task Types, reusable Event locations and Cappy Phrases."
       />
       <p className="text-sm text-muted">
         Required system Positions are protected. Deleted values stay readable on
@@ -176,19 +215,31 @@ export default async function OfficerCatalogsPage({
         </Link>
       </nav>
       <section aria-labelledby="catalog-category-heading" className="space-y-3">
-        <CatalogManager
-          catalog={categoryDefinition.catalog}
-          title={categoryDefinition.label}
-          records={records}
-          showCreate={status === "active"}
-          readOnly={periodSelection.isHistorical}
-        />
-        {records.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-8 text-center text-sm text-muted">
-            No {status === "deleted" ? "deleted " : ""}
-            {categoryDefinition.label.toLowerCase()} yet.
-          </p>
-        ) : null}
+        {isCappyPhrases ? (
+          <CappyPhrasesManager
+            key={status}
+            records={cappyPhraseRecords}
+            groupVersions={groupVersions}
+            status={status}
+            readOnly={periodSelection.isHistorical}
+          />
+        ) : (
+          <>
+            <CatalogManager
+              catalog={categoryDefinition.catalog}
+              title={categoryDefinition.label}
+              records={records}
+              showCreate={status === "active"}
+              readOnly={periodSelection.isHistorical}
+            />
+            {records.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-8 text-center text-sm text-muted">
+                No {status === "deleted" ? "deleted " : ""}
+                {categoryDefinition.label.toLowerCase()} yet.
+              </p>
+            ) : null}
+          </>
+        )}
       </section>
     </div>
   );

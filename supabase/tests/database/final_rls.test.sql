@@ -43,8 +43,9 @@ select ok((select 'security_invoker=true'=any(c.reloptions) from pg_catalog.pg_c
   'all exposed views invoke underlying RLS as the caller');
 select ok(not exists(select 1 from pg_catalog.pg_proc p
   join pg_catalog.pg_namespace n on n.oid=p.pronamespace
-  where n.nspname='public' and has_function_privilege('anon',p.oid,'EXECUTE')),
-  'anon cannot execute any public application function');
+  where n.nspname='public' and has_function_privilege('anon',p.oid,'EXECUTE')
+    and p.oid <> 'public.get_active_cappy_phrases()'::regprocedure),
+  'anon cannot execute any public application function except the Cappy display reader');
 -- One reviewed allowlist catches newly exposed RPCs without a brittle count.
 -- Required entry points are checked separately; private processing stays closed.
 select ok(not has_function_privilege('authenticated','private.process_finished_events()','EXECUTE')
@@ -108,6 +109,10 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
   join pg_catalog.pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and has_function_privilege('authenticated',p.oid,'EXECUTE')
     and p.oid not in (
+      'public.get_active_cappy_phrases()'::regprocedure,
+      'public.get_cappy_phrase_catalog(boolean)'::regprocedure,
+      'public.change_cappy_phrase(text,bigint,bigint,text,text)'::regprocedure,
+      'public.save_cappy_phrase_batch(text,bigint,text,text[])'::regprocedure,
       'public.change_event_signup(bigint,bigint,boolean)'::regprocedure,
       'public.change_event_time_slot_signup(bigint,bigint,bigint[],text)'::regprocedure,
       'public.bulk_add_event_officers(bigint,bigint[])'::regprocedure,
