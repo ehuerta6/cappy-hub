@@ -116,6 +116,21 @@ select is(public.bulk_add_event_officers(-5021,array[-5021]::bigint[],'attendee'
  'bulk signup reports the reconciled Officer ID and actual Volunteer award');
 reset role;
 
+-- One bulk signup can reconcile pending check-ins at different participation rates.
+insert into events(id,name,description,location,event_type_id,event_date,starts_at,ends_at)
+ values(-5027,'Mixed awards','Synthetic','Campus',(select id from event_types where name='Meeting'),
+   '2020-01-01','2020-01-01 09:00-07','2020-01-01 11:00-07');
+insert into event_officers(event_id,officer_id,participation_type,checked_in_at)
+ values(-5027,-5024,'volunteer',now()),(-5027,-5025,'attendee',now());
+set local role authenticated;
+select is(public.bulk_add_event_officers(-5027,array[-5021]::bigint[],'attendee'),
+ '{"event_id":-5027,"added_officer_ids":[-5021],"awarded_officer_ids":[-5025,-5024],"points_per_officer":null}'::jsonb,
+ 'mixed awards report both checked-in Officers without claiming a uniform amount');
+reset role;
+select is((select jsonb_object_agg(officer_id,points) from point_transactions
+ where event_id=-5027 and removed_at is null and award_type='participation'),
+ '{"-5024":4,"-5025":2}'::jsonb,'Volunteer and Attendee receive their respective awards');
+
 -- QR signup enforces native capacity and unselected shifts do not persist implicit absence.
 update events set max_volunteers=5 where id=-5021;
 insert into auth.users(id,email) values ('00000000-0000-4000-8000-000000005026','attendance-overflow@example.test');

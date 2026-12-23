@@ -1,3 +1,4 @@
+import { fetchAllPages } from "@/lib/csv";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,7 +40,7 @@ export default async function CheckInPage({
   const officer = officerId ? { id: officerId } : null;
   let officerFlow = null;
   if (officer) {
-    const [signup, slotRows] = await Promise.all([
+    const [signup, slotRows, assignments] = await Promise.all([
       supabase
         .from("event_officers")
         .select("participation_type,checked_in_at,attendance_absent_at")
@@ -47,16 +48,27 @@ export default async function CheckInPage({
         .eq("officer_id", officer.id)
         .is("removed_at", null)
         .maybeSingle(),
-      supabase
-        .from("event_time_slots")
-        .select(
-          "id,starts_at,ends_at,event_time_slot_officers(officer_id,checked_in_at,attendance_absent_at)",
-        )
-        .eq("event_id", data.event_id)
-        .order("starts_at"),
+      fetchAllPages((from, to) =>
+        supabase
+          .from("event_time_slots")
+          .select("id,starts_at,ends_at")
+          .eq("event_id", data.event_id)
+          .order("starts_at")
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllPages((from, to) =>
+        supabase
+          .from("event_time_slot_officers")
+          .select("slot_id,checked_in_at,attendance_absent_at")
+          .eq("event_id", data.event_id)
+          .eq("officer_id", officer.id)
+          .order("slot_id")
+          .range(from, to),
+      ),
     ]);
-    if (signup.error || slotRows.error)
-      throw new Error("Could not load Event attendance");
+    if (signup.error) throw new Error("Could not load Event attendance");
+    const bySlot = new Map(assignments.map((row) => [row.slot_id, row]));
     officerFlow = {
       registered: Boolean(signup.data),
       checkedInAt: signup.data?.checked_in_at ?? null,
@@ -71,25 +83,16 @@ export default async function CheckInPage({
         }) === "past",
       hasTimeSlots: data.has_time_slots,
       participationType: signup.data?.participation_type ?? "volunteer",
-      slots: (slotRows.data ?? []).map((slot) => ({
-        id: slot.id,
-        label: formatEventSchedule(slot.starts_at, slot.ends_at),
-        registered:
-          Boolean(signup.data) &&
-          slot.event_time_slot_officers.some(
-            (entry) => entry.officer_id === officer.id,
-          ),
-        checkedInAt: Boolean(signup.data)
-          ? (slot.event_time_slot_officers.find(
-              (entry) => entry.officer_id === officer.id,
-            )?.checked_in_at ?? null)
-          : null,
-        absentAt: Boolean(signup.data)
-          ? (slot.event_time_slot_officers.find(
-              (entry) => entry.officer_id === officer.id,
-            )?.attendance_absent_at ?? null)
-          : null,
-      })),
+      slots: slotRows.map((slot) => {
+        const assignment = signup.data && bySlot.get(slot.id);
+        return {
+          id: slot.id,
+          label: formatEventSchedule(slot.starts_at, slot.ends_at),
+          registered: Boolean(assignment),
+          checkedInAt: assignment?.checked_in_at ?? null,
+          absentAt: assignment?.attendance_absent_at ?? null,
+        };
+      }),
     };
   }
 

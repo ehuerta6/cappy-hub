@@ -335,6 +335,7 @@ export function BulkAddOfficersForm({
   eventId,
   officers,
   past = false,
+  attendanceEnabled = false,
   pointsPerOfficer,
   timeSlots,
   pointsPerHour,
@@ -344,6 +345,7 @@ export function BulkAddOfficersForm({
     branches?: string[];
   })[];
   past?: boolean;
+  attendanceEnabled?: boolean;
   pointsPerOfficer?: number;
   timeSlots?: (Pick<
     Tables<"event_time_slots">,
@@ -360,7 +362,12 @@ export function BulkAddOfficersForm({
   if (timeSlots) {
     return (
       <div className="mt-4 space-y-3">
-        {past && (
+        {past && attendanceEnabled && (
+          <p className="text-sm text-muted">
+            Points require confirmed attendance for each shift.
+          </p>
+        )}
+        {past && !attendanceEnabled && (
           <p className="text-sm text-muted">
             Each selected slot receives its own duration based award
             {pointsPerHour === null || pointsPerHour === undefined
@@ -420,13 +427,18 @@ export function BulkAddOfficersForm({
           {fieldErrors.officer_ids}
         </FieldError>
       </fieldset>
-      {past && pointsPerOfficer !== undefined && (
+      {past && attendanceEnabled && (
+        <p className="text-sm text-muted">
+          Points require confirmed attendance for this Event.
+        </p>
+      )}
+      {past && !attendanceEnabled && pointsPerOfficer !== undefined && (
         <p className="text-sm text-muted">
           Each new award: {pointsPerOfficer} points from this event’s saved
           participation rate.
         </p>
       )}
-      {past && pointsPerOfficer === undefined && (
+      {past && !attendanceEnabled && pointsPerOfficer === undefined && (
         <p className="text-sm text-muted">
           The participation rate will be saved when attendees are added.
         </p>
@@ -436,7 +448,9 @@ export function BulkAddOfficersForm({
         {pending
           ? "Adding…"
           : past
-            ? "Add attendees and award points"
+            ? attendanceEnabled
+              ? "Add attendees"
+              : "Add attendees and award points"
             : "Add selected officers"}
       </button>
     </form>

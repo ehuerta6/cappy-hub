@@ -55,7 +55,7 @@ export async function GET(
       return exportErrorResponse("Event manager access required", 403);
     }
 
-    const [rosterRows, timeSlotsResult] = await Promise.all([
+    const [rosterRows, timeSlots, assignments] = await Promise.all([
       fetchAllPages<RosterExportRow>(
         (from, to) =>
           supabase
@@ -72,18 +72,34 @@ export async function GET(
             error: { message: string } | null;
           }>,
       ),
-      supabase
-        .from("event_time_slots")
-        .select(
-          "id,starts_at,ends_at,event_time_slot_officers(officer_id,checked_in_at,attendance_absent_at,event_officers!event_time_slot_officers_signup_fkey(removed_at))",
-        )
-        .eq("event_id", event.id)
-        .order("starts_at")
-        .order("id"),
+      fetchAllPages((from, to) =>
+        supabase
+          .from("event_time_slots")
+          .select("id,starts_at,ends_at")
+          .eq("event_id", event.id)
+          .order("starts_at")
+          .order("id")
+          .range(from, to),
+      ),
+      fetchAllPages((from, to) =>
+        supabase
+          .from("event_time_slot_officers")
+          .select("slot_id,officer_id,checked_in_at,attendance_absent_at")
+          .eq("event_id", event.id)
+          .order("slot_id")
+          .order("officer_id")
+          .range(from, to),
+      ),
     ]);
-    if (timeSlotsResult.error) throw new Error(timeSlotsResult.error.message);
-
-    const timeSlots = timeSlotsResult.data ?? [];
+    const byOfficer = new Map<
+      number,
+      Map<number, (typeof assignments)[number]>
+    >();
+    for (const assignment of assignments) {
+      const shifts = byOfficer.get(assignment.officer_id) ?? new Map();
+      shifts.set(assignment.slot_id, assignment);
+      byOfficer.set(assignment.officer_id, shifts);
+    }
     const eventEnded = Date.parse(event.ends_at) <= Date.now();
     const csvRows = rosterRows.map(
       ({
@@ -92,66 +108,39 @@ export async function GET(
         checked_in_at,
         attendance_absent_at,
       }) => {
-        const assignedSlots = timeSlots
-          .map((slot, index) => ({ slot, index }))
-          .filter(({ slot }) =>
-            slot.event_time_slot_officers.some(
-              ({ officer_id, event_officers: signup }) =>
-                officer_id === officer.id && signup?.removed_at == null,
-            ),
-          )
-          .map(({ slot, index }) => {
-            const assignment = slot.event_time_slot_officers.find(
-              ({ officer_id, event_officers: signup }) =>
-                officer_id === officer.id && signup?.removed_at == null,
-            );
-            const status = assignment?.checked_in_at
+        const shifts = byOfficer.get(officer.id);
+        const assigned = timeSlots.flatMap((slot, index) => {
+          const assignment = shifts?.get(slot.id);
+          return assignment ? [{ slot, index, assignment }] : [];
+        });
+        const assignedSlots = assigned
+          .map(({ slot, index, assignment }) => {
+            const status = assignment.checked_in_at
               ? "Checked in"
-              : assignment?.attendance_absent_at || eventEnded
+              : assignment.attendance_absent_at || eventEnded
                 ? "Absent"
                 : "Pending";
             const label = `Slot ${index + 1} (${formatEventSchedule(slot.starts_at, slot.ends_at)})`;
             return event.checkin_token ? `${label} · ${status}` : label;
           })
           .join("; ");
-
+        const confirmations = timeSlots.length
+          ? assigned.map(({ assignment }) => assignment.checked_in_at)
+          : [checked_in_at];
+        const markedAbsent = timeSlots.length
+          ? assigned.some(({ assignment }) => assignment.attendance_absent_at)
+          : attendance_absent_at;
         return [
           officer.name,
           officer.utep_email ?? "",
           participation_type === "attendee" ? "Attend" : "Volunteer",
           assignedSlots,
-          timeSlots.length
-            ? timeSlots.some((slot) =>
-                slot.event_time_slot_officers.some(
-                  (assignment) =>
-                    assignment.officer_id === officer.id &&
-                    assignment.checked_in_at,
-                ),
-              )
-              ? "Checked in"
-              : eventEnded ||
-                  timeSlots.some((slot) =>
-                    slot.event_time_slot_officers.some(
-                      (assignment) =>
-                        assignment.officer_id === officer.id &&
-                        assignment.attendance_absent_at,
-                    ),
-                  )
-                ? "Absent"
-                : "Pending"
-            : checked_in_at
-              ? "Checked in"
-              : attendance_absent_at || eventEnded
-                ? "Absent"
-                : "Pending",
-          [
-            checked_in_at,
-            ...timeSlots.flatMap((slot) =>
-              slot.event_time_slot_officers
-                .filter((assignment) => assignment.officer_id === officer.id)
-                .map((assignment) => assignment.checked_in_at),
-            ),
-          ]
+          confirmations.some(Boolean)
+            ? "Checked in"
+            : markedAbsent || eventEnded
+              ? "Absent"
+              : "Pending",
+          confirmations
             .filter((at): at is string => Boolean(at))
             .map((at) => formatDateTime(at))
             .join("; "),

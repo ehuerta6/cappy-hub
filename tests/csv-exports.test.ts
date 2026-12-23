@@ -488,13 +488,17 @@ describe("Event roster, Events list, and Tasks CSV exports", () => {
           id: 500,
           starts_at: "2026-11-10T17:00:00Z",
           ends_at: "2026-11-10T18:00:00Z",
-          event_time_slot_officers: [
-            {
-              officer_id: 10,
-              checked_in_at: null,
-              event_officers: { removed_at: null },
-            },
-          ],
+        },
+      ],
+      error: null,
+    });
+    tableHandlers.event_time_slot_officers = () => ({
+      data: [
+        {
+          slot_id: 500,
+          officer_id: 10,
+          checked_in_at: null,
+          attendance_absent_at: null,
         },
       ],
       error: null,
@@ -529,9 +533,6 @@ describe("Event roster, Events list, and Tasks CSV exports", () => {
           id: 500,
           starts_at: "2026-11-10T17:00:00Z",
           ends_at: "2026-11-10T18:00:00Z",
-          event_time_slot_officers: [
-            { officer_id: 10, event_officers: { removed_at: null } },
-          ],
         },
       ],
       error: null,
@@ -547,6 +548,56 @@ describe("Event roster, Events list, and Tasks CSV exports", () => {
       "Officer,UTEP Email,Participation Type,Assigned Volunteer Time Slots",
     );
     expect(body).toContain("Sofía Ruiz,sruiz@miners.utep.edu,Volunteer,Slot 1");
+  });
+
+  it("includes second-page shift confirmations and counts ended signups without shifts as absent", async () => {
+    vi.mocked(getCurrentOfficer).mockResolvedValue(adminActor as never);
+    tableHandlers.events = () => ({
+      data: {
+        id: 42,
+        name: "Fair",
+        ends_at: "2020-01-01T18:00:00Z",
+        checkin_token: "enabled",
+      },
+      error: null,
+    });
+    tableHandlers.event_officers = () => ({
+      data: [1001, 1002].map((id) => ({
+        officer_id: id,
+        participation_type: "volunteer",
+        officers: { id, name: `Officer ${id}`, utep_email: null },
+      })),
+      error: null,
+    });
+    tableHandlers.event_time_slots = () => ({
+      data: [
+        {
+          id: 500,
+          starts_at: "2020-01-01T17:00:00Z",
+          ends_at: "2020-01-01T18:00:00Z",
+        },
+      ],
+      error: null,
+    });
+    const assignments = Array.from({ length: 1001 }, (_, index) => ({
+      slot_id: 500,
+      officer_id: index + 1,
+      checked_in_at: index === 1000 ? "2020-01-01T17:30:00Z" : null,
+      attendance_absent_at: null,
+    }));
+    tableHandlers.event_time_slot_officers = ({ range }) => ({
+      data: range ? assignments.slice(range[0], range[1] + 1) : [],
+      error: null,
+    });
+    const response = await exportEventRoster(
+      new NextRequest("https://cappy.test/api/exports/events/42/roster"),
+      { params: Promise.resolve({ id: "42" }) },
+    );
+    const body = await response.text();
+    expect(body).toMatch(
+      /Officer 1001,,Volunteer,Slot 1.*Checked in,Checked in,/,
+    );
+    expect(body).toContain("Officer 1002,,Volunteer,,Absent,");
   });
 
   it("exports filtered Events and Tasks lists with stable headers", async () => {

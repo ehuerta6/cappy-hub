@@ -197,14 +197,6 @@ export default async function EventDetailPage({
     event.status !== "cancelled";
   const showTimeSlots = !isSessionEventType(event.event_types.name);
 
-  const eventPointsQuery = supabase
-    .from("point_transactions")
-    .select(
-      "*,officers!point_transactions_officer_id_fkey(id,name),events(id,name),tasks(id,title)",
-    )
-    .eq("event_id", event.id);
-  if (!event.delete_points_suspended) eventPointsQuery.is("removed_at", null);
-
   const [
     calendarSyncFailure,
     personalRosterResult,
@@ -218,7 +210,7 @@ export default async function EventDetailPage({
     slotAssignments,
     rosterRows,
     tasksResult,
-    transactionsResult,
+    transactions,
   ] = await Promise.all([
     canRecoverCalendar
       ? supabase
@@ -322,9 +314,21 @@ export default async function EventDetailPage({
       .eq("event_id", event.id)
       .order("tasks(title)")
       .order("task_id"),
-    eventPointsQuery
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false }),
+    fetchAllPages((from, to) => {
+      const eventPointsQuery = supabase
+        .from("point_transactions")
+        .select(
+          "*,officers!point_transactions_officer_id_fkey(id,name),events(id,name),tasks(id,title)",
+        )
+        .eq("event_id", event.id);
+      if (!event.delete_points_suspended)
+        eventPointsQuery.is("removed_at", null);
+
+      return eventPointsQuery
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to);
+    }),
   ]);
 
   if (calendarSyncFailure?.error)
@@ -338,8 +342,7 @@ export default async function EventDetailPage({
     candidateOfficersResult?.error ||
     presenterSlotsResult.error ||
     timeSlotOfficerCandidatesResult?.error ||
-    tasksResult.error ||
-    transactionsResult.error
+    tasksResult.error
   )
     throw new Error("Failed to load Event related records");
 
@@ -394,7 +397,6 @@ export default async function EventDetailPage({
           : "none";
     return { ...tasks, period };
   });
-  const transactions = transactionsResult.data ?? [];
   const confirmed = (personalRosterResult.count ?? 0) > 0;
   const personalParticipationType =
     personalRosterResult.data?.[0]?.participation_type ?? "volunteer";
@@ -436,7 +438,7 @@ export default async function EventDetailPage({
   const presentOfficerCount = event.checkin_token
     ? rosterRows.filter(
         (row) =>
-          Boolean(row.checked_in_at) ||
+          (!timeSlots.length && Boolean(row.checked_in_at)) ||
           timeSlots.some((slot) =>
             slot.event_time_slot_officers.some(
               (assignment) =>
@@ -448,8 +450,10 @@ export default async function EventDetailPage({
     : 0;
   const absentOfficerCount = event.checkin_token
     ? rosterRows.filter((row) => {
-        if (row.checked_in_at) return false;
-        if (!timeSlots.length) return Boolean(row.attendance_absent_at) || past;
+        if (!timeSlots.length)
+          return (
+            !row.checked_in_at && (Boolean(row.attendance_absent_at) || past)
+          );
         const assignments = timeSlots.flatMap((slot) =>
           slot.event_time_slot_officers.filter(
             (assignment) => assignment.officer_id === row.officer_id,
@@ -459,7 +463,7 @@ export default async function EventDetailPage({
           return false;
         return (
           assignments.some((assignment) => assignment.attendance_absent_at) ||
-          (past && assignments.length > 0)
+          past
         );
       }).length
     : 0;
@@ -828,10 +832,17 @@ export default async function EventDetailPage({
             past &&
             !event.deleted_at &&
             (officersAvailableToAdd.length > 0 ? (
-              <Disclosure summary="Add attendees and award points">
+              <Disclosure
+                summary={
+                  event.checkin_token
+                    ? "Add attendees"
+                    : "Add attendees and award points"
+                }
+              >
                 <BulkAddOfficersForm
                   eventId={event.id}
                   past
+                  attendanceEnabled={Boolean(event.checkin_token)}
                   pointsPerOfficer={
                     event.participation_points_per_hour_at_end === null
                       ? undefined
@@ -855,7 +866,9 @@ export default async function EventDetailPage({
               <Disclosure
                 summary={
                   past
-                    ? "Add attendees and award slot Points"
+                    ? event.checkin_token
+                      ? "Add attendees to Time Slots"
+                      : "Add attendees and award slot Points"
                     : "Add officers to Time Slots"
                 }
               >
@@ -882,6 +895,7 @@ export default async function EventDetailPage({
                   )}
                   pointsPerHour={event.participation_points_per_hour_at_end}
                   past={past}
+                  attendanceEnabled={Boolean(event.checkin_token)}
                 />
               </Disclosure>
             )}
@@ -973,8 +987,7 @@ export default async function EventDetailPage({
                       ? "checked_in"
                       : assignedShifts.some(({ assignment }) =>
                             Boolean(assignment.attendance_absent_at),
-                          ) ||
-                          (past && assignedShifts.length > 0)
+                          ) || past
                         ? "absent"
                         : "pending"
                     : checked_in_at
@@ -1103,6 +1116,11 @@ export default async function EventDetailPage({
                         <td>
                           {timeSlots.length ? (
                             <div className="space-y-2">
+                              {assignedShifts.length === 0 && (
+                                <Badge tone={past ? "red" : "blue"}>
+                                  {past ? "Absent" : "Pending"} · No shifts
+                                </Badge>
+                              )}
                               {assignedShifts.length > 1 &&
                                 confirmedShiftCount > 0 && (
                                   <Badge tone="green">

@@ -292,7 +292,18 @@ export default function OfficerCheckInForm({
 
       {!registered && hasTimeSlots && slotSignupEditor}
 
-      {registered && (
+      {registered && hasTimeSlots && registeredSlots.length === 0 && (
+        <div className="space-y-3">
+          <p className="text-sm text-muted">
+            {ended ? "Absent · " : ""}You have no assigned shifts. Select a
+            shift to confirm attendance, or save an empty selection to cancel
+            your signup.
+          </p>
+          {slotSignupEditor}
+        </div>
+      )}
+
+      {registered && (!hasTimeSlots || registeredSlots.length > 0) && (
         <div className="space-y-4">
           <form className="space-y-4" onSubmit={handleConfirmSubmit}>
             {hasTimeSlots ? (

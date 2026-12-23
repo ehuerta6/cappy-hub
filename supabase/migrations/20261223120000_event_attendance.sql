@@ -733,7 +733,7 @@ begin
     from (select officer_id from reactivated union all select officer_id from inserted) changed;
   award_transaction_ids:=private.reconcile_event_participation(p_event_id,false);
   select coalesce(pg_catalog.array_agg(distinct p.officer_id order by p.officer_id),'{}'::bigint[]),
-    pg_catalog.min(p.points)
+    case when pg_catalog.min(p.points)=pg_catalog.max(p.points) then pg_catalog.min(p.points) end
     into awarded_ids,award_points from public.point_transactions p
     where p.id=any(award_transaction_ids) and p.award_type='participation';
   perform private.write_audit_log('event.officers_bulk_added','event',p_event_id::text,
