@@ -1,3 +1,6 @@
+-- cappy-hub: approve-destructive-migration
+-- reason: Private helpers are preserved under legacy names behind same-signature wrappers; public RPC contracts do not change.
+
 -- Issue #502: persistent attendance state for newly created Event occurrences.
 -- Existing Events retain signup-based participation. Their nullable QR token
 -- remains NULL while the insert default gives each new occurrence a token.
