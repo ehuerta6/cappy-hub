@@ -16,6 +16,13 @@ export function eventStatus(
   return "upcoming";
 }
 
+export function eventHasEnded(
+  event: Pick<Tables<"events">, "ends_at">,
+  now = Date.now(),
+) {
+  return now >= new Date(event.ends_at).getTime();
+}
+
 export function isSessionEventType(name: string) {
   return name.trim().toLowerCase() === "session";
 }

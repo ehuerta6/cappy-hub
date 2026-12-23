@@ -813,6 +813,7 @@ revoke all on function private.event_has_deferred_participation(bigint) from pub
 create or replace function private.process_finished_events() returns integer
 language plpgsql security invoker set search_path = '' as $$
 declare e public.events%rowtype; changed integer:=0; awards bigint[];
+  transaction_count_before bigint; transaction_count_after bigint;
 begin
   for e in select candidate.* from public.events candidate
     where candidate.status<>'cancelled' and candidate.deleted_at is null
@@ -821,9 +822,13 @@ begin
         or private.event_has_deferred_participation(candidate.id))
     order by candidate.id for update skip locked
   loop
+    select pg_catalog.count(*) into transaction_count_before
+      from public.point_transactions p where p.event_id=e.id and p.award_type='participation';
     awards:=private.reconcile_event_participation(e.id,false);
+    select pg_catalog.count(*) into transaction_count_after
+      from public.point_transactions p where p.event_id=e.id and p.award_type='participation';
     perform private.write_audit_log('event.participation_processed','event',e.id::text,
-      pg_catalog.jsonb_build_object('awards_created',cardinality(awards),
+      pg_catalog.jsonb_build_object('awards_created',greatest(transaction_count_after-transaction_count_before,0),
         'attendance_enabled',(e.checkin_token is not null),'event_date',e.event_date));
     changed:=changed+1;
   end loop;

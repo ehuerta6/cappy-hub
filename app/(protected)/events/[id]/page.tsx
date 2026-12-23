@@ -44,6 +44,7 @@ import {
 } from "@/lib/academic-periods";
 import { ResourceLinksList } from "@/components/forms/resource-links-list";
 import {
+  eventHasEnded,
   eventStatus,
   eventSignupOpen,
   isSessionEventType,
@@ -155,6 +156,7 @@ export default async function EventDetailPage({
   const status = eventStatus(event);
   const signupOpen = !event.deleted_at && eventSignupOpen(event);
   const past = status === "past";
+  const attendanceEnded = eventHasEnded(event);
   const eventBranches = event.event_branches.map(({ branch_id }) => branch_id);
   const eventPeriod = academicPeriodForDate(
     event.event_date,
@@ -452,7 +454,8 @@ export default async function EventDetailPage({
     ? rosterRows.filter((row) => {
         if (!timeSlots.length)
           return (
-            !row.checked_in_at && (Boolean(row.attendance_absent_at) || past)
+            !row.checked_in_at &&
+            (Boolean(row.attendance_absent_at) || attendanceEnded)
           );
         const assignments = timeSlots.flatMap((slot) =>
           slot.event_time_slot_officers.filter(
@@ -463,7 +466,7 @@ export default async function EventDetailPage({
           return false;
         return (
           assignments.some((assignment) => assignment.attendance_absent_at) ||
-          past
+          attendanceEnded
         );
       }).length
     : 0;
@@ -987,12 +990,12 @@ export default async function EventDetailPage({
                       ? "checked_in"
                       : assignedShifts.some(({ assignment }) =>
                             Boolean(assignment.attendance_absent_at),
-                          ) || past
+                          ) || attendanceEnded
                         ? "absent"
                         : "pending"
                     : checked_in_at
                       ? "checked_in"
-                      : attendance_absent_at || past
+                      : attendance_absent_at || attendanceEnded
                         ? "absent"
                         : "pending",
                   row: (

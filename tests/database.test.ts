@@ -1688,6 +1688,13 @@ it("reconciles a deferred Event once when processors run concurrently", async ()
     ).toBe("1");
     expect(
       runSql(`
+        select details->>'awards_created' from public.audit_logs
+        where action='event.participation_processed' and entity_id='${eventId}'
+        order by id desc limit 1;
+      `).trim(),
+    ).toBe("0");
+    expect(
+      runSql(`
         select count(*) from public.audit_logs
         where action='points.participation_reconciled' and entity_id in
           (select id::text from public.point_transactions where event_id=${eventId});
