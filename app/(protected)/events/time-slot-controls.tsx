@@ -520,10 +520,8 @@ export function CorrectHistoricalTimeSlotAssignmentsForm({
   const fieldError = state.fieldErrors?.slot_ids;
 
   return (
-    <details className="mt-2">
-      <summary className="cursor-pointer text-sm underline underline-offset-4">
-        Correct selected Time Slots
-      </summary>
+    <details className="event-roster-disclosure mt-2">
+      <summary>Correct selected Time Slots</summary>
       <form action={action} className="mt-2 space-y-2">
         <AcademicPeriodWriteContextField />
         <input type="hidden" name="event_id" value={eventId} />

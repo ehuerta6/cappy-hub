@@ -1,72 +1,38 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { FormMessage, fieldLabelClassName } from "@/components/ui";
 import { submitMemberCheckIn } from "./actions";
 
 export default function MemberCheckInForm({ token }: { token: string }) {
+  const router = useRouter();
   const nameId = useId();
   const emailId = useId();
-  const [saved, setSaved] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
+  const busy = isPending || redirecting;
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const formData = new FormData(event.currentTarget);
     setError("");
     startTransition(async () => {
       const result = await submitMemberCheckIn(formData);
       if (result.ok) {
-        setSaved(true);
+        setRedirecting(true);
+        router.replace(`/check-in/${token}/confirmed?role=member`);
       } else {
         setError("Check-in could not be saved. Please try again.");
       }
     });
   }
 
-  if (saved) {
-    return (
-      <section
-        role="status"
-        className="space-y-4 rounded-lg border border-success-border bg-surface p-5"
-      >
-        <div className="flex items-start gap-3">
-          <CheckCircle2
-            aria-hidden="true"
-            size={22}
-            className="mt-0.5 shrink-0 text-success"
-          />
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-foreground">
-              Check-in saved
-            </h2>
-            <p className="text-sm text-secondary">
-              Your attendance has been recorded for this Event. You can close
-              this page.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSaved(false);
-            setError("");
-          }}
-          className="button-secondary inline-flex min-h-11 w-full items-center justify-center rounded-md border px-3.5 py-2 text-sm font-medium sm:w-auto lg:min-h-0"
-        >
-          Check in another person
-        </button>
-      </section>
-    );
-  }
-
   return (
-    <section
-      aria-label="Member check-in"
-      className="space-y-4 rounded-lg border border-border bg-surface p-5"
-    >
+    <section aria-label="Member check-in" className="space-y-4">
       <div className="space-y-1">
         <h2 className="text-base font-semibold text-foreground">
           Member check-in
@@ -90,7 +56,7 @@ export default function MemberCheckInForm({ token }: { token: string }) {
             name="full_name"
             autoComplete="name"
             placeholder="Your full name"
-            disabled={isPending}
+            disabled={busy}
             className="min-h-11 w-full rounded-md border border-border bg-surface-muted/50 px-3 py-2 text-sm text-foreground placeholder:text-muted"
           />
         </div>
@@ -106,7 +72,7 @@ export default function MemberCheckInForm({ token }: { token: string }) {
             name="email"
             autoComplete="email"
             placeholder="you@example.com"
-            disabled={isPending}
+            disabled={busy}
             className="min-h-11 w-full rounded-md border border-border bg-surface-muted/50 px-3 py-2 text-sm text-foreground placeholder:text-muted"
           />
         </div>
@@ -116,10 +82,14 @@ export default function MemberCheckInForm({ token }: { token: string }) {
         <button
           className="button-primary min-h-11 w-full rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
           type="submit"
-          disabled={isPending}
-          aria-busy={isPending}
+          disabled={busy}
+          aria-busy={busy}
         >
-          {isPending ? "Saving check-in…" : "Check in"}
+          {redirecting
+            ? "Redirecting…"
+            : isPending
+              ? "Saving check-in…"
+              : "Check in"}
         </button>
       </form>
     </section>

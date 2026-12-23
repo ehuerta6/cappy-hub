@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import NextImage from "next/image";
 import {
   Check,
   Copy,
@@ -12,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import QRCode from "qrcode";
+import { CappyMascot } from "@/components/cappy-mascot";
 import { emitToast } from "@/components/toast-region";
 import {
   dialogContentClassName,
@@ -62,39 +64,89 @@ export default function EventQrCode({
       });
       setImage(qr);
 
+      const loadOptionalImage = (src: string) =>
+        new Promise<HTMLImageElement | null>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+
       const canvas = document.createElement("canvas");
       canvas.width = 720;
-      canvas.height = 760;
+      canvas.height = 830;
       const context = canvas.getContext("2d");
       if (!context) return;
 
       const qrImage = new Image();
       qrImage.src = qr;
-      await new Promise<void>((resolve, reject) => {
-        qrImage.onload = () => resolve();
-        qrImage.onerror = () => reject(new Error("Could not prepare Event QR"));
-      });
+      const [, cicLogo, cappySprite] = await Promise.all([
+        new Promise<void>((resolve, reject) => {
+          qrImage.onload = () => resolve();
+          qrImage.onerror = () =>
+            reject(new Error("Could not prepare Event QR"));
+        }),
+        loadOptionalImage("/icons/icon-192.png"),
+        loadOptionalImage("/mascot/cappy_ticket_events.png"),
+      ]);
 
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(qrImage, 80, 40, 560, 560);
+
+      // CIC brand header
+      const headerLabel = "CODING INTERVIEW CLUB · EVENT CHECK-IN";
+      context.font =
+        "700 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      const labelWidth = context.measureText(headerLabel).width;
+      const logoSize = cicLogo ? 28 : 0;
+      const logoGap = cicLogo ? 10 : 0;
+      const totalHeaderWidth = logoSize + logoGap + labelWidth;
+      const headerStartX = (canvas.width - totalHeaderWidth) / 2;
+      if (cicLogo) {
+        context.drawImage(cicLogo, headerStartX, 34, logoSize, logoSize);
+      }
+      context.fillStyle = "#2563eb";
+      context.textAlign = "left";
+      context.textBaseline = "middle";
+      context.fillText(headerLabel, headerStartX + logoSize + logoGap, 48);
+      context.textBaseline = "alphabetic";
+
+      // QR code (quiet zone untouched)
+      context.drawImage(qrImage, 80, 82, 560, 560);
 
       context.fillStyle = "#18181b";
       context.textAlign = "center";
       context.font =
         "600 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
       const displayName = name.length > 48 ? `${name.slice(0, 47)}…` : name;
-      context.fillText(displayName, 360, 650, 640);
+      context.fillText(displayName, 360, 694, 640);
 
       context.fillStyle = "#52525b";
       context.font =
         "500 20px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-      context.fillText(date, 360, 692, 640);
+      context.fillText(date, 360, 734, 640);
 
-      context.fillStyle = "#71717a";
+      const footerLabel = "Scan to check in · Cappy Hub";
       context.font =
         "500 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-      context.fillText("Scan to check in · Cappy Hub", 360, 728, 640);
+      const footerWidth = context.measureText(footerLabel).width;
+      const cappyH = cappySprite ? 34 : 0;
+      const cappyW = cappySprite
+        ? Math.round((cappySprite.width / cappySprite.height) * cappyH)
+        : 0;
+      const footerGap = cappySprite ? 8 : 0;
+      const footerStartX =
+        (canvas.width - (cappyW + footerGap + footerWidth)) / 2;
+      if (cappySprite) {
+        context.imageSmoothingEnabled = false;
+        context.drawImage(cappySprite, footerStartX, 756, cappyW, cappyH);
+        context.imageSmoothingEnabled = true;
+      }
+      context.fillStyle = "#71717a";
+      context.textAlign = "left";
+      context.textBaseline = "middle";
+      context.fillText(footerLabel, footerStartX + cappyW + footerGap, 775);
+      context.textBaseline = "alphabetic";
 
       setDownloadImage(canvas.toDataURL("image/png"));
     } catch {
@@ -222,6 +274,27 @@ export default function EventQrCode({
               ref={displayRef}
               className="flex flex-col items-center justify-center rounded-lg border border-border bg-white p-6 text-center text-zinc-950"
             >
+              <div className="mb-3 inline-flex items-center gap-2">
+                <NextImage
+                  src="/icons/icon-192.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={isFullscreen ? 28 : 22}
+                  height={isFullscreen ? 28 : 22}
+                  className={
+                    isFullscreen ? "size-7 rounded" : "size-5.5 rounded"
+                  }
+                />
+                <span
+                  className={
+                    isFullscreen
+                      ? "text-sm font-semibold uppercase tracking-wide text-blue-600"
+                      : "text-xs font-semibold uppercase tracking-wide text-blue-600"
+                  }
+                >
+                  Coding Interview Club · Event Check-in
+                </span>
+              </div>
               {loading || !image ? (
                 <div
                   aria-busy="true"
@@ -262,6 +335,16 @@ export default function EventQrCode({
                 >
                   {date}
                 </p>
+              </div>
+              <div className="mt-3 inline-flex items-center gap-2 text-zinc-500">
+                <CappyMascot scene="ticket" height={isFullscreen ? 38 : 28} />
+                <span
+                  className={
+                    isFullscreen ? "text-sm font-medium" : "text-xs font-medium"
+                  }
+                >
+                  Scan to check in · Cappy Hub
+                </span>
               </div>
               {isFullscreen && (
                 <button

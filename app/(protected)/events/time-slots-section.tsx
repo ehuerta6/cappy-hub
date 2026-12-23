@@ -206,7 +206,7 @@ export default function TimeSlotsSection({
                           />
                           <Link
                             href={`/officers/${officer.id}${period ? `?period=${period}` : ""}`}
-                            className="underline underline-offset-4"
+                            className="font-medium text-foreground hover:text-brand hover:underline underline-offset-3"
                           >
                             {officer.name}
                           </Link>

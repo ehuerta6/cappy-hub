@@ -11,6 +11,7 @@ Use one PageHeader per page. Use a consistent SectionHeading with clear text and
 - **Primary:** One strong filled action for create, save, catalog add/save, and submit operations.
 - **Secondary:** One outlined style for supporting or reversible actions.
 - **Danger:** Restrained red (`button-secondary button-danger`) for secondary destructive actions such as Remove and Delete, with the existing confirmation pattern where required.
+- **External & resource links:** Render external resource links (such as `ResourceLinksList`) as clean secondary link-buttons (`button-secondary rounded-md border`) with a subtle host hint rather than bare underlined text. Keep inline entity links (Officer/Event/Task names) clean with `hover:underline` instead of static underlines.
 - **Text/link:** Navigation and low-priority actions should read as links, not competing primary buttons.
 
 Give controls consistent height, padding, border, radius, hover, pending, disabled, and keyboard-focus states. Use specific action labels that state the result. Preserve distinctions between different product operations such as cancel, archive, remove, restore, and void.

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Pencil, Search, UserPlus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { formatDateTime } from "@/lib/presentation";
+import { CappyEmptyState } from "@/components/cappy-mascot";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { ExportCsvButton } from "@/components/export-csv-button";
 import { emitToast } from "@/components/toast-region";
@@ -248,20 +249,31 @@ export default function MembersAttendanceSection({
           )}
 
           {members.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border-strong bg-surface px-4 py-6 text-center text-sm text-muted">
-              No Members have checked in yet.
-            </p>
+            <CappyEmptyState
+              scene="ticket"
+              compact
+              title="No Members have checked in yet."
+              description={
+                canEdit
+                  ? "Share the Event QR code so Members can check in without an account, or add them manually above."
+                  : "Share the Event QR code so Members can check in without an account."
+              }
+            />
           ) : visibleMembers.length === 0 ? (
-            <div className="space-y-2 rounded-lg border border-dashed border-border-strong bg-surface px-4 py-6 text-center">
-              <p className="text-sm text-muted">No matching Members.</p>
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                className="button-secondary inline-flex !min-h-8 items-center rounded-md border px-3 py-1 text-xs font-medium"
-              >
-                Clear search
-              </button>
-            </div>
+            <CappyEmptyState
+              scene="detective"
+              compact
+              title="No matching Members."
+              action={
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="button-secondary inline-flex !min-h-8 items-center rounded-md border px-3 py-1 text-xs font-medium"
+                >
+                  Clear search
+                </button>
+              }
+            />
           ) : (
             <TableFrame compact label="Member check-ins">
               <table className="min-w-full">

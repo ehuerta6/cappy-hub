@@ -7,6 +7,14 @@ type ResourceLinkListItem = {
   url: string;
 };
 
+function formatResourceHost(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, "");
+  } catch {
+    return null;
+  }
+}
+
 export function ResourceLinksList({
   resources,
 }: {
@@ -15,22 +23,30 @@ export function ResourceLinksList({
   if (!resources.length) return null;
 
   return (
-    <section aria-label="Resource links" className="space-y-2">
+    <section aria-label="Resource links" className="space-y-2.5">
       <SectionHeading title="Resource links" />
-      <ul className="space-y-1">
-        {resources.map((resource) => (
-          <li key={resource.id}>
-            <a
-              href={resource.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-9 items-center underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              {resource.label}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </li>
-        ))}
+      <ul className="flex flex-wrap gap-2">
+        {resources.map((resource) => {
+          const host = formatResourceHost(resource.url);
+          return (
+            <li key={resource.id} className="max-w-full">
+              <a
+                href={resource.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="button-secondary inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium no-underline"
+              >
+                <span className="truncate">{resource.label}</span>
+                {host && (
+                  <span className="hidden text-xs font-normal text-muted sm:inline">
+                    · {host}
+                  </span>
+                )}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
       {resources.some((resource) => resource.kind === "signup_sheet") && (
         <p className="text-sm text-muted">

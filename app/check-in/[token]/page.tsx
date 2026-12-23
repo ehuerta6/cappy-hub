@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertCircle, Calendar, Clock, LogIn } from "lucide-react";
+import { Calendar, Clock, LogIn } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { eventStatus } from "@/lib/event-status";
 import { formatCalendarDate, formatEventSchedule } from "@/lib/presentation";
+import { CappyEmptyState } from "@/components/cappy-mascot";
+import { CappyPeek } from "@/components/cappy-peek";
 import MemberCheckInForm from "./member-check-in-form";
 import OfficerCheckInForm from "./officer-check-in-form";
 
@@ -95,90 +97,88 @@ export default async function CheckInPage({
   const eventScheduleLabel = formatEventSchedule(data.starts_at, data.ends_at);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
-      <div className="space-y-5">
-        <header className="flex items-center gap-3">
-          <div className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-brand-border bg-brand-bg">
-            <Image
-              src="/favicon.ico"
-              alt=""
-              aria-hidden="true"
-              width={22}
-              height={22}
-              className="size-5.5"
-            />
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-              Coding Interview Club
-            </p>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              Event check-in
-            </h1>
-          </div>
-        </header>
+    <main className="flex w-full flex-1 items-center justify-center px-4 py-12">
+      <div className="mt-10 w-full max-w-md space-y-3">
+        <div className="relative space-y-5 rounded-lg border border-border bg-surface p-6 shadow-sm sm:p-7">
+          <CappyPeek
+            height={64}
+            priority
+            className="absolute -top-[58px] right-5"
+          />
 
-        <section
-          aria-label="Event summary"
-          className="space-y-2.5 rounded-lg border border-border bg-surface p-5"
-        >
-          <h2 className="break-words text-lg font-semibold tracking-tight text-foreground">
-            {data.name}
-          </h2>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-secondary">
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar aria-hidden="true" size={14} className="text-muted" />
-              <span>{eventDateLabel}</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock aria-hidden="true" size={14} className="text-muted" />
-              <span>{eventScheduleLabel}</span>
-            </span>
-          </div>
-        </section>
+          <header className="flex items-center gap-3">
+            <div className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-bg shadow-xs">
+              <Image
+                src="/favicon.ico"
+                alt=""
+                aria-hidden="true"
+                width={24}
+                height={24}
+                className="size-6"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+                Coding Interview Club
+              </p>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                Event check-in
+              </h1>
+            </div>
+          </header>
 
-        {unavailable ? (
           <section
-            role="status"
-            className="flex items-start gap-3 rounded-lg border border-border bg-surface p-5 text-sm text-secondary"
+            aria-label="Event summary"
+            className="space-y-1.5 border-t border-border pt-4"
           >
-            <AlertCircle
-              aria-hidden="true"
-              size={18}
-              className="mt-0.5 shrink-0 text-muted"
-            />
-            <div className="space-y-1">
-              <p className="font-medium text-foreground">
-                Check-in is unavailable for this Event.
-              </p>
-              <p className="text-muted">
-                This Event may have been cancelled, removed, or belongs to a
-                read-only Academic Period.
-              </p>
+            <h2 className="break-words text-base font-semibold tracking-tight text-foreground">
+              {data.name}
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar aria-hidden="true" size={14} className="text-muted" />
+                <span>{eventDateLabel}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Clock aria-hidden="true" size={14} className="text-muted" />
+                <span>{eventScheduleLabel}</span>
+              </span>
             </div>
           </section>
-        ) : officer && officerFlow ? (
-          <OfficerCheckInForm
-            key={`${officerFlow.registered}:${officerFlow.participationType}:${officerFlow.slots.map((slot) => `${slot.id}-${slot.registered}-${slot.checkedInAt ?? ""}-${slot.absentAt ?? ""}`).join(",")}`}
-            eventId={data.event_id}
-            token={token}
-            eventSchedule={eventScheduleLabel}
-            {...officerFlow}
-          />
-        ) : (
-          <div className="space-y-4">
-            <MemberCheckInForm token={token} />
 
-            <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-border bg-surface-muted/40 px-4 py-3.5 sm:flex-row">
-              <p className="text-sm text-secondary">Are you a CIC Officer?</p>
-              <Link
-                className="button-secondary inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border px-3.5 py-2 text-sm font-medium sm:w-auto lg:min-h-0"
-                href={`/login?returnTo=${encodeURIComponent(`/check-in/${token}`)}`}
-              >
-                <LogIn aria-hidden="true" size={15} />
-                <span>Sign in as Officer</span>
-              </Link>
-            </div>
+          <div className="border-t border-border pt-5">
+            {unavailable ? (
+              <CappyEmptyState
+                scene="bouncer"
+                compact
+                role="status"
+                title="Check-in is unavailable for this Event."
+                description="This Event may have been cancelled, removed, or belongs to a read-only Academic Period."
+              />
+            ) : officer && officerFlow ? (
+              <OfficerCheckInForm
+                key={`${officerFlow.registered}:${officerFlow.participationType}:${officerFlow.slots.map((slot) => `${slot.id}-${slot.registered}-${slot.checkedInAt ?? ""}-${slot.absentAt ?? ""}`).join(",")}`}
+                eventId={data.event_id}
+                token={token}
+                eventSchedule={eventScheduleLabel}
+                {...officerFlow}
+              />
+            ) : (
+              <MemberCheckInForm token={token} />
+            )}
+          </div>
+        </div>
+
+        {!unavailable && (!officer || !officerFlow) && (
+          <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-border bg-surface px-6 py-3.5 shadow-xs sm:flex-row">
+            <p className="text-sm text-secondary">Are you a CIC Officer?</p>
+            <Link
+              className="button-secondary inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border px-3.5 py-2 text-sm font-medium sm:w-auto lg:min-h-0"
+              href={`/login?returnTo=${encodeURIComponent(`/check-in/${token}`)}`}
+            >
+              <LogIn aria-hidden="true" size={15} />
+              <span>Sign in as Officer</span>
+            </Link>
           </div>
         )}
       </div>

@@ -88,10 +88,12 @@ export default function OfficerCheckInForm({
   ended: boolean;
 }) {
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
   const [pendingAction, setPendingAction] = useState<string | null>(null);
+
+  const busy = isPending || redirecting;
 
   const registeredSlots = slots.filter((slot) => slot.registered);
   const singleRegisteredSlot =
@@ -109,8 +111,8 @@ export default function OfficerCheckInForm({
   const [noShiftsAttended, setNoShiftsAttended] = useState(false);
 
   function runSignup(type: string, remove = false) {
+    if (busy) return;
     setError("");
-    setSaved(false);
     setPendingAction(remove ? "cancel" : `signup-${type}`);
     const formData = new FormData();
     formData.set("token", token);
@@ -126,9 +128,9 @@ export default function OfficerCheckInForm({
 
   function handleSlotSignupSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const formData = new FormData(event.currentTarget);
     setError("");
-    setSaved(false);
     setPendingAction("slots");
     startTransition(async () => {
       const result = await changeOfficerSlots(formData);
@@ -142,16 +144,21 @@ export default function OfficerCheckInForm({
   }
 
   function runConfirmAttendance(formData: FormData, actionKey = "confirm") {
+    if (busy) return;
     setError("");
     setPendingAction(actionKey);
+    const isCleared =
+      actionKey === "clear" ||
+      (hasTimeSlots && !singleRegisteredSlot && noShiftsAttended);
     startTransition(async () => {
       const result = await confirmAttendance(formData);
-      setPendingAction(null);
       if (result.ok) {
-        setSaved(true);
-        router.refresh();
+        setRedirecting(true);
+        router.replace(
+          `/check-in/${token}/confirmed?role=officer${isCleared ? "&cleared=1" : ""}`,
+        );
       } else {
-        setSaved(false);
+        setPendingAction(null);
         setError(
           "Attendance could not be confirmed. Check your signup and try again.",
         );
@@ -186,7 +193,7 @@ export default function OfficerCheckInForm({
                 type="checkbox"
                 name="slot_ids"
                 value={slot.id}
-                disabled={isPending}
+                disabled={busy}
                 checked={checked}
                 onChange={(event) =>
                   setSelectedSlotIds((current) =>
@@ -215,7 +222,7 @@ export default function OfficerCheckInForm({
         <button
           className="button-secondary min-h-11 flex-1 rounded-md border px-3 py-2 text-sm font-medium sm:flex-initial lg:min-h-0"
           type="button"
-          disabled={isPending}
+          disabled={busy}
           onClick={() =>
             setSelectedSlotIds(
               selectedSlotIds.length === slots.length
@@ -231,7 +238,7 @@ export default function OfficerCheckInForm({
         <button
           className="button-primary min-h-11 flex-1 rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60 sm:flex-initial lg:min-h-0"
           type="submit"
-          disabled={isPending}
+          disabled={busy}
           aria-busy={pendingAction === "slots"}
         >
           {pendingAction === "slots" ? "Saving signup…" : "Save signup"}
@@ -241,10 +248,7 @@ export default function OfficerCheckInForm({
   );
 
   return (
-    <section
-      aria-label="Officer attendance"
-      className="space-y-4 rounded-lg border border-border bg-surface p-5"
-    >
+    <section aria-label="Officer attendance" className="space-y-4">
       <div className="space-y-1">
         <h2 className="text-base font-semibold text-foreground">
           Officer attendance
@@ -263,7 +267,7 @@ export default function OfficerCheckInForm({
           <button
             className="button-primary min-h-11 flex-1 rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
             type="button"
-            disabled={isPending}
+            disabled={busy}
             aria-busy={pendingAction === "signup-volunteer"}
             onClick={() => runSignup("volunteer")}
           >
@@ -274,7 +278,7 @@ export default function OfficerCheckInForm({
           <button
             className="button-secondary min-h-11 flex-1 rounded-md border px-4 py-2.5 text-sm font-medium disabled:opacity-60"
             type="button"
-            disabled={isPending}
+            disabled={busy}
             aria-busy={pendingAction === "signup-attendee"}
             onClick={() => runSignup("attendee")}
           >
@@ -311,17 +315,23 @@ export default function OfficerCheckInForm({
                     <button
                       className="button-primary min-h-11 flex-1 rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
                       type="submit"
-                      disabled={isPending}
+                      disabled={
+                        busy || Boolean(singleRegisteredSlot.checkedInAt)
+                      }
                       aria-busy={pendingAction === "confirm"}
                     >
-                      {pendingAction === "confirm"
-                        ? "Confirming…"
-                        : "Confirm attendance"}
+                      {redirecting && pendingAction === "confirm"
+                        ? "Redirecting…"
+                        : pendingAction === "confirm"
+                          ? "Confirming…"
+                          : singleRegisteredSlot.checkedInAt
+                            ? "Already checked in"
+                            : "Confirm attendance"}
                     </button>
                     <button
                       className="button-secondary min-h-11 rounded-md border px-3.5 py-2.5 text-sm font-medium disabled:opacity-60"
                       type="button"
-                      disabled={isPending}
+                      disabled={busy}
                       aria-busy={pendingAction === "clear"}
                       onClick={() => {
                         const clearData = new FormData();
@@ -329,9 +339,11 @@ export default function OfficerCheckInForm({
                         runConfirmAttendance(clearData, "clear");
                       }}
                     >
-                      {pendingAction === "clear"
-                        ? "Saving…"
-                        : "I did not attend this shift"}
+                      {redirecting && pendingAction === "clear"
+                        ? "Redirecting…"
+                        : pendingAction === "clear"
+                          ? "Saving…"
+                          : "I did not attend this shift"}
                     </button>
                   </div>
                 </div>
@@ -345,14 +357,13 @@ export default function OfficerCheckInForm({
                       <button
                         className="button-secondary !min-h-8 rounded-md border px-2.5 py-1 text-xs font-medium disabled:opacity-60"
                         type="button"
-                        disabled={isPending}
+                        disabled={busy}
                         onClick={() => {
                           const ids = registeredSlots.map((slot) => slot.id);
                           setAttendedSlotIds(
                             ids.length === attendedSlotIds.length ? [] : ids,
                           );
                           setNoShiftsAttended(false);
-                          setSaved(false);
                         }}
                       >
                         {attendedSlotIds.length === registeredSlots.length
@@ -375,11 +386,10 @@ export default function OfficerCheckInForm({
                             type="checkbox"
                             name="slot_ids"
                             value={slot.id}
-                            disabled={isPending}
+                            disabled={busy}
                             checked={checked}
                             onChange={(event) => {
                               setNoShiftsAttended(false);
-                              setSaved(false);
                               setAttendedSlotIds((current) =>
                                 event.target.checked
                                   ? [...current, slot.id]
@@ -406,11 +416,10 @@ export default function OfficerCheckInForm({
                   <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-1 text-sm text-secondary">
                     <input
                       type="checkbox"
-                      disabled={isPending}
+                      disabled={busy}
                       checked={noShiftsAttended}
                       onChange={(event) => {
                         setNoShiftsAttended(event.target.checked);
-                        setSaved(false);
                         if (event.target.checked) setAttendedSlotIds([]);
                       }}
                       className="size-4 shrink-0 accent-[var(--brand)]"
@@ -427,14 +436,16 @@ export default function OfficerCheckInForm({
                       className="button-primary min-h-11 w-full rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-50 sm:w-auto"
                       type="submit"
                       disabled={
-                        isPending ||
+                        busy ||
                         (attendedSlotIds.length === 0 && !noShiftsAttended)
                       }
                       aria-busy={pendingAction === "confirm"}
                     >
-                      {pendingAction === "confirm"
-                        ? "Confirming…"
-                        : "Confirm attendance"}
+                      {redirecting && pendingAction === "confirm"
+                        ? "Redirecting…"
+                        : pendingAction === "confirm"
+                          ? "Confirming…"
+                          : "Confirm attendance"}
                     </button>
                   </div>
                 </div>
@@ -460,18 +471,18 @@ export default function OfficerCheckInForm({
                 <button
                   className="button-primary min-h-11 w-full rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
                   type="submit"
-                  disabled={isPending}
+                  disabled={busy || Boolean(checkedInAt)}
                   aria-busy={pendingAction === "confirm"}
                 >
-                  {pendingAction === "confirm"
-                    ? "Confirming…"
-                    : "Confirm attendance"}
+                  {redirecting && pendingAction === "confirm"
+                    ? "Redirecting…"
+                    : pendingAction === "confirm"
+                      ? "Confirming…"
+                      : checkedInAt
+                        ? "Already checked in"
+                        : "Confirm attendance"}
                 </button>
               </div>
-            )}
-
-            {saved && (
-              <FormMessage kind="success">Attendance saved.</FormMessage>
             )}
           </form>
 
@@ -495,7 +506,7 @@ export default function OfficerCheckInForm({
                         <button
                           key={type}
                           type="button"
-                          disabled={isPending || isCurrent}
+                          disabled={busy || isCurrent}
                           aria-pressed={isCurrent}
                           aria-busy={pendingAction === `signup-${type}`}
                           onClick={() => runSignup(type)}
@@ -511,7 +522,7 @@ export default function OfficerCheckInForm({
                   </div>
                   <button
                     type="button"
-                    disabled={isPending}
+                    disabled={busy}
                     aria-busy={pendingAction === "cancel"}
                     onClick={() => runSignup(participationType, true)}
                     className="compact-action-button compact-action-button--remove"
