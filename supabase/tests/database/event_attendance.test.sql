@@ -156,9 +156,9 @@ reset role;
 -- Authorized managers can reset an upcoming Event attendance status back to Pending,
 -- while past Events reject Pending resets.
 insert into events(id,name,description,location,event_type_id,event_date,starts_at,ends_at)
- values(-5024,'Upcoming pending test','Synthetic','Campus',(select id from event_types where name='Meeting'),
-   (now() at time zone 'America/Denver' + interval '2 days')::date,
-   now() + interval '2 days', now() + interval '2 days 2 hours');
+ select -5024,'Upcoming pending test','Synthetic','Campus',(select id from event_types where name='Meeting'),
+   d,(d + time '09:00') at time zone 'America/Denver',(d + time '11:00') at time zone 'America/Denver'
+ from (select (now() at time zone 'America/Denver')::date + 2 as d) upcoming;
 insert into event_officers(event_id,officer_id) values(-5024,-5022);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005021',true);
 set local role authenticated;
@@ -175,6 +175,80 @@ select lives_ok($$select public.set_event_attendance(-5024,-5022,null,null)$$,
 select throws_ok($$select public.set_event_attendance(-5021,-5022,null,null)$$,
  'P0001','Pending is only available before the Event ends',
  'past Events reject resetting attendance to pending');
+reset role;
+
+-- A cleared selection is an explicit withdrawal, even if processing runs again.
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
+set local role authenticated;
+select lives_ok($$select public.confirm_event_attendance(-5023,array[-50231,-50232,-50233]::bigint[])$$,
+ 'Officer confirms all three registered shifts');
+select is((select sum(points) from point_transactions where event_id=-5023 and removed_at is null),6::numeric,
+ 'three confirmed shifts earn six Points');
+select lives_ok($$select public.confirm_event_attendance(-5023,'{}'::bigint[])$$,
+ 'Officer can clear the entire selection');
+reset role;
+select is((select count(*) from event_time_slot_officers where event_id=-5023 and officer_id=-5022
+ and checked_in_at is null and attendance_absent_at is null),3::bigint,
+ 'clearing all shifts preserves three signups without recording absence');
+select lives_ok($$select private.process_finished_events()$$,'finished Event processing can follow withdrawal');
+select is((select count(*) from point_history where event_id=-5023 and removed_at is not null
+ and participation_attendance_withdrawn and not participation_schedule_suspended),3::bigint,
+ 'withdrawn awards remain removed without schedule suspension');
+select is((select count(*) from point_transactions where event_id=-5023 and removed_at is null),0::bigint,
+ 'processing does not re-award withdrawn shifts');
+
+set local role authenticated;
+select lives_ok($$select public.confirm_event_attendance(-5023,array[-50231,-50232,-50233]::bigint[])$$,
+ 'Officer can reconfirm all three shifts');
+reset role;
+select lives_ok($$select private.process_finished_events()$$,'finished Event processing can follow reconfirmation');
+select is((select array_agg(event_time_slot_id order by event_time_slot_id) from point_transactions
+ where event_id=-5023 and removed_at is null),array[-50233,-50232,-50231]::bigint[],
+ 'reconfirmation and processing leave exactly one active award per shift');
+
+select is((select count(*) from point_history where event_id=-5023 and removed_at is null
+ and not participation_attendance_withdrawn and not participation_schedule_suspended),3::bigint,
+ 'reconfirmed awards have neither withdrawal nor schedule suspension flags');
+
+-- A signup can outlive its last shift when a manager changes the schedule.
+insert into event_officers(event_id,officer_id) values(-5023,-5025);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005025',true);
+set local role authenticated;
+select lives_ok($$select public.qr_set_event_time_slots(current_setting('event.attendance_slotted_token')::uuid,'{}'::bigint[])$$,
+ 'an Officer can withdraw a signup with no remaining shifts');
+reset role;
+select ok((select removed_at is not null from event_officers where event_id=-5023 and officer_id=-5025),
+ 'an empty QR selection removes the active signup even if no shifts remained');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
+
+-- Simulate stale forms whose Event became unavailable after loading.
+update events set status='cancelled' where id=-5024;
+update events set deleted_at=now(),deleted_by='00000000-0000-4000-8000-000000005021' where id=-5023;
+insert into academic_periods(name,starts_on,ends_on) values('Closed attendance period','2020-01-02','2020-01-03');
+create temporary table blocked_attendance as
+ select id,checkin_token,reason,
+   case when id=-5021 then 'Historical period is read-only' else 'Check-in is unavailable' end checkin_error,
+   case when id=-5021 then 'Historical period is read-only' else 'Attendance is unavailable' end manager_error
+ from events join (values (-5024,'cancelled'),(-5023,'deleted'),(-5021,'closed-period')) cases(id,reason) using(id);
+grant select on blocked_attendance to anon,authenticated;
+
+set local role anon;
+select throws_ok(format($$select public.submit_event_member_checkin(%L,'Late','late@example.test')$$,checkin_token),
+ 'P0001',checkin_error,reason || ' Event rejects public Member check-in') from blocked_attendance;
+reset role;
+set local role authenticated;
+select throws_ok(format($$select public.confirm_event_attendance(%s,'{}'::bigint[])$$,id),
+ 'P0001',checkin_error,reason || ' Event rejects Officer confirmation') from blocked_attendance;
+select throws_ok(format($$select public.qr_change_event_signup(%L,true,'volunteer')$$,checkin_token),
+ 'P0001',checkin_error,reason || ' Event rejects QR signup changes') from blocked_attendance;
+select throws_ok(format($$select public.qr_set_event_time_slots(%L,'{}'::bigint[])$$,checkin_token),
+ 'P0001',checkin_error,reason || ' Event rejects QR shift changes') from blocked_attendance;
+
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005021',true);
+select throws_ok(format($$select public.set_event_attendance(%s,-5022,false,null)$$,id),
+ 'P0001',manager_error,reason || ' Event rejects manager attendance corrections') from blocked_attendance;
+select throws_ok(format($$select public.save_event_member(%s,'Late','late@example.test')$$,id),
+ 'P0001',manager_error,reason || ' Event rejects manager Member additions') from blocked_attendance;
 reset role;
 
 select * from finish();

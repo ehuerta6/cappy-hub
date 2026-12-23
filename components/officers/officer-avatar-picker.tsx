@@ -13,8 +13,8 @@ import {
   type CapybaraAvatarCategory,
   type CapybaraAvatarId,
 } from "@/lib/capybara-avatars";
-import { emitToast } from "@/components/toast-region";
-import { CappyMascot } from "@/components/cappy-mascot";
+import { emitToast } from "@/components/ui/toast-region";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import { useOfficerAvatarPreference } from "./officer-avatar";
 import {
   clearLegacyOfficerAvatar,
@@ -170,7 +170,7 @@ export default function OfficerAvatarPicker({
       {open && (
         <fieldset
           disabled={pending}
-          className="relative grid min-w-0 gap-4 overflow-hidden rounded-xl border border-border bg-surface-muted/40 p-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]"
+          className="relative grid min-w-0 gap-4 overflow-hidden rounded-lg border border-border bg-surface-muted/40 p-4 lg:grid-cols-[15.5rem_minmax(0,1fr)]"
         >
           <span
             aria-hidden="true"
@@ -249,10 +249,10 @@ export default function OfficerAvatarPicker({
                         aria-label={swatch.name}
                         title={swatch.name}
                         onClick={() => selectDraftBg(swatch.hex)}
-                        className={`!size-7 !min-h-0 !w-7 !h-7 justify-self-center !rounded-full border !p-0 transition-transform ${
+                        className={`size-7 min-h-0 w-7 h-7 justify-self-center rounded-full border p-0 transition-transform ${
                           selected
-                            ? "scale-110 !border-brand ring-2 ring-brand ring-offset-2 ring-offset-surface"
-                            : "!border-border-strong hover:scale-105"
+                            ? "scale-110 border-brand ring-2 ring-brand ring-offset-2 ring-offset-surface"
+                            : "border-border-strong hover:scale-105"
                         }`}
                         style={{ backgroundColor: swatch.hex }}
                       />
@@ -267,7 +267,7 @@ export default function OfficerAvatarPicker({
                 type="button"
                 onClick={saveAvatar}
                 disabled={pending || !hasUnsavedChanges}
-                className="button-primary inline-flex !min-h-9 w-full items-center justify-center gap-1.5 !rounded-lg px-3 py-1.5 text-xs font-semibold"
+                className="button-primary inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold"
               >
                 <Check aria-hidden="true" size={13} />
                 {pending ? "Saving avatar…" : "Save avatar"}
@@ -276,7 +276,7 @@ export default function OfficerAvatarPicker({
                 <button
                   type="button"
                   onClick={resetDraftToDefault}
-                  className="button-secondary inline-flex !min-h-8 w-full items-center justify-center gap-1.5 !rounded-lg border px-2.5 py-1 text-xs font-medium"
+                  className="button-secondary inline-flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium"
                 >
                   <RotateCcw aria-hidden="true" size={12} />
                   Reset to default
@@ -299,10 +299,10 @@ export default function OfficerAvatarPicker({
                       type="button"
                       aria-pressed={activeCategory === "all"}
                       onClick={() => setActiveCategory("all")}
-                      className={`!min-h-0 !rounded-full border !px-3 !py-1 text-xs font-medium transition-colors ${
+                      className={`min-h-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                         activeCategory === "all"
-                          ? "!border-brand !bg-brand-bg !text-foreground"
-                          : "!border-border !bg-surface !text-secondary hover:!border-border-strong hover:!text-foreground"
+                          ? "border-brand bg-brand-bg text-foreground"
+                          : "border-border bg-surface text-secondary hover:border-border-strong hover:text-foreground"
                       }`}
                     >
                       All ({readyAvatars.length})
@@ -315,10 +315,10 @@ export default function OfficerAvatarPicker({
                           type="button"
                           aria-pressed={selected}
                           onClick={() => setActiveCategory(category.id)}
-                          className={`!min-h-0 !rounded-full border !px-3 !py-1 text-xs font-medium transition-colors ${
+                          className={`min-h-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                             selected
-                              ? "!border-brand !bg-brand-bg !text-foreground"
-                              : "!border-border !bg-surface !text-secondary hover:!border-border-strong hover:!text-foreground"
+                              ? "border-brand bg-brand-bg text-foreground"
+                              : "border-border bg-surface text-secondary hover:border-border-strong hover:text-foreground"
                           }`}
                         >
                           {category.label}
@@ -345,10 +345,10 @@ export default function OfficerAvatarPicker({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => selectDraftAvatar(item.id)}
-                      className={`group flex !min-h-0 flex-col items-center gap-1.5 !rounded-lg border !p-2 text-center transition-all ${
+                      className={`group flex min-h-0 flex-col items-center gap-1.5 rounded-lg border p-2 text-center transition-all ${
                         selected
-                          ? "!border-brand !bg-brand-bg !text-foreground ring-1 ring-brand"
-                          : "!border-border !bg-surface !text-secondary hover:!border-border-strong hover:!bg-surface-muted/40 hover:!text-foreground"
+                          ? "border-brand bg-brand-bg text-foreground ring-1 ring-brand"
+                          : "border-border bg-surface text-secondary hover:border-border-strong hover:bg-surface-muted/40 hover:text-foreground"
                       }`}
                     >
                       <span

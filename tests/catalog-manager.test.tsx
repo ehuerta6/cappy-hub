@@ -46,7 +46,7 @@ it("protects system Positions by machine identity and leaves deceptive custom la
   );
 
   expect(html).toContain("President display label");
-  expect(html).toContain("(required position)");
+  expect(html).toContain(">Required<");
   expect(html).toContain('name="id" value="2"');
   expect(html).not.toContain('name="id" value="1"');
 });

@@ -4,17 +4,17 @@ import {
   withReturnTo,
   type NavigationSearchParams,
 } from "@/lib/return-context";
-import ContextualBackLink from "@/components/contextual-back-link";
+import ContextualBackLink from "@/components/ui/contextual-back-link";
 import {
   CopyCanonicalLinkButton,
   CopyEmailsButton,
-} from "@/components/copy-button";
-import { ExportCsvButton } from "@/components/export-csv-button";
+} from "@/components/ui/copy-button";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import {
   eventEstimatedPoints,
   usesLegacyEventParticipationRate,
 } from "@/lib/participation";
-import { OfficerAvatar } from "@/components/officer-avatar";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import EventRosterTableClient from "../event-roster-client";
 import EventQrCode from "./event-qr-code";
 import EventAttendanceCell from "./event-attendance-cell";
@@ -42,7 +42,7 @@ import {
   getAcademicPeriodData,
   resolveAcademicPeriod,
 } from "@/lib/academic-periods";
-import { ResourceLinksList } from "@/components/resource-links-list";
+import { ResourceLinksList } from "@/components/forms/resource-links-list";
 import {
   eventStatus,
   eventSignupOpen,
@@ -76,11 +76,14 @@ import {
   Badge,
   BranchBadges,
   CatalogValueBadge,
+  Disclosure,
+  InlineEmpty,
   PageHeader,
   PointValue,
   SectionHeading,
   StatusBadge,
   SuccessNotice,
+  SummaryStatCard,
 } from "@/components/ui";
 
 function recurrenceSummary(rule: string) {
@@ -211,8 +214,9 @@ export default async function EventDetailPage({
     candidateOfficersResult,
     presenterSlotsResult,
     timeSlotOfficerCandidatesResult,
-    timeSlotsResult,
-    rosterResult,
+    slotRows,
+    slotAssignments,
+    rosterRows,
     tasksResult,
     transactionsResult,
   ] = await Promise.all([
@@ -274,23 +278,42 @@ export default async function EventDetailPage({
           .order("name")
       : Promise.resolve(undefined),
     showTimeSlots
-      ? supabase
-          .from("event_time_slots")
-          .select(
-            "id,starts_at,ends_at,capacity,event_time_slot_officers(officer_id,created_by,checked_in_at,attendance_absent_at,officers!event_time_slot_officers_officer_id_fkey(id,name),event_officers!event_time_slot_officers_signup_fkey(removed_at))",
-          )
-          .eq("event_id", event.id)
-          .order("starts_at")
-      : Promise.resolve(undefined),
-    supabase
-      .from("event_officers")
-      .select(
-        "officer_id,participation_type,checked_in_at,attendance_absent_at,officers!event_officers_officer_id_fkey(id,name,utep_email,personal_email)",
-      )
-      .eq("event_id", event.id)
-      .is("removed_at", null)
-      .order("officers(name)")
-      .order("officer_id"),
+      ? fetchAllPages((from, to) =>
+          supabase
+            .from("event_time_slots")
+            .select("id,starts_at,ends_at,capacity")
+            .eq("event_id", event.id)
+            .order("starts_at")
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve([]),
+    // Embedded registrations can hit the API row limit within a single slot.
+    showTimeSlots
+      ? fetchAllPages((from, to) =>
+          supabase
+            .from("event_time_slot_officers")
+            .select(
+              "slot_id,officer_id,created_by,checked_in_at,attendance_absent_at,officers!event_time_slot_officers_officer_id_fkey(id,name),event_officers!event_time_slot_officers_signup_fkey(removed_at)",
+            )
+            .eq("event_id", event.id)
+            .order("slot_id")
+            .order("officer_id")
+            .range(from, to),
+        )
+      : Promise.resolve([]),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("event_officers")
+        .select(
+          "officer_id,participation_type,checked_in_at,attendance_absent_at,officers!event_officers_officer_id_fkey(id,name,utep_email,personal_email)",
+        )
+        .eq("event_id", event.id)
+        .is("removed_at", null)
+        .order("officers(name)")
+        .order("officer_id")
+        .range(from, to),
+    ),
     supabase
       .from("task_events")
       .select(
@@ -315,8 +338,6 @@ export default async function EventDetailPage({
     candidateOfficersResult?.error ||
     presenterSlotsResult.error ||
     timeSlotOfficerCandidatesResult?.error ||
-    timeSlotsResult?.error ||
-    rosterResult.error ||
     tasksResult.error ||
     transactionsResult.error
   )
@@ -340,7 +361,6 @@ export default async function EventDetailPage({
     throw new Error("Failed to load Event attendance");
 
   const hasCalendarSyncFailure = Boolean(calendarSyncFailure?.data);
-  const rosterRows = rosterResult.data ?? [];
   const confirmedCount = rosterRows.length;
   const volunteerCount = rosterRows.filter(
     ({ participation_type }) => participation_type !== "attendee",
@@ -398,9 +418,15 @@ export default async function EventDetailPage({
   );
   const officersAvailableForSlots =
     timeSlotOfficerCandidatesResult?.data ?? officersAvailableToAdd;
-  const timeSlots = (timeSlotsResult?.data ?? []).map((slot) => ({
+  const assignmentsBySlot = new Map<number, typeof slotAssignments>();
+  for (const assignment of slotAssignments) {
+    const group = assignmentsBySlot.get(assignment.slot_id);
+    if (group) group.push(assignment);
+    else assignmentsBySlot.set(assignment.slot_id, [assignment]);
+  }
+  const timeSlots = slotRows.map((slot) => ({
     ...slot,
-    event_time_slot_officers: slot.event_time_slot_officers.map(
+    event_time_slot_officers: (assignmentsBySlot.get(slot.id) ?? []).map(
       ({ created_by, ...registration }) => ({
         ...registration,
         is_self_signup: isSelfTimeSlotSignup(created_by, actor.authUserId),
@@ -520,78 +546,73 @@ export default async function EventDetailPage({
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Schedule
-          </p>
-          <p className="mt-1 text-sm font-semibold text-foreground">
+        <SummaryStatCard
+          label="Schedule"
+          meta={
+            <>
+              {formatEventSchedule(event.starts_at, event.ends_at)}
+              {durationHours > 0 ? ` · ${durationLabel}` : ""}
+            </>
+          }
+        >
+          <p className="text-sm font-semibold text-foreground">
             {formatCalendarDate(event.event_date)}
           </p>
-          <p className="mt-0.5 text-xs text-muted">
-            {formatEventSchedule(event.starts_at, event.ends_at)}
-            {durationHours > 0 ? ` · ${durationLabel}` : ""}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Location
-          </p>
-          <p className="mt-1 break-words text-sm font-semibold text-foreground">
+        </SummaryStatCard>
+        <SummaryStatCard
+          label="Location"
+          meta={
+            seriesData
+              ? recurrenceSummary(seriesData.recurrence_rule)
+              : undefined
+          }
+        >
+          <p className="break-words text-sm font-semibold text-foreground">
             {event.location || "Not set"}
           </p>
-          {seriesData && (
-            <p className="mt-0.5 text-xs text-muted">
-              {recurrenceSummary(seriesData.recurrence_rule)}
-            </p>
-          )}
-        </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Status &amp; type
-          </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        </SummaryStatCard>
+        <SummaryStatCard label="Status & type">
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <StatusBadge status={statusDisplay} />
             <CatalogValueBadge color={event.event_types.color}>
               {event.event_types.name}
             </CatalogValueBadge>
           </div>
-        </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Attendance
-          </p>
-          {event.checkin_token ? (
-            <>
-              <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
-                {presentOfficerCount + (memberCountResult.data ?? 0)} present
-              </p>
-              <p className="mt-0.5 text-xs tabular-nums text-secondary">
-                {presentOfficerCount} Officer
-                {presentOfficerCount === 1 ? "" : "s"} ·{" "}
-                {memberCountResult.data ?? 0} Member
-                {(memberCountResult.data ?? 0) === 1 ? "" : "s"}
-              </p>
-              <p className="mt-0.5 text-xs tabular-nums text-muted">
-                {confirmedCount} registered · {absentOfficerCount} absent
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
-                {event.max_volunteers === null
-                  ? `${confirmedCount} confirmed`
-                  : `${confirmedCount} / ${event.max_volunteers} confirmed`}
-              </p>
-              <p className="mt-0.5 text-xs text-muted">
+        </SummaryStatCard>
+        <SummaryStatCard
+          label="Attendance"
+          meta={
+            event.checkin_token ? (
+              <div className="space-y-0.5 tabular-nums">
+                <p className="text-xs text-secondary">
+                  {presentOfficerCount} Officer
+                  {presentOfficerCount === 1 ? "" : "s"} ·{" "}
+                  {memberCountResult.data ?? 0} Member
+                  {(memberCountResult.data ?? 0) === 1 ? "" : "s"}
+                </p>
+                <p className="text-xs text-muted">
+                  {confirmedCount} registered · {absentOfficerCount} absent
+                </p>
+              </div>
+            ) : (
+              <>
                 {volunteerCount} Volunteer{volunteerCount === 1 ? "" : "s"} ·{" "}
                 {attendeeCount} Attendee{attendeeCount === 1 ? "" : "s"}
-              </p>
-            </>
-          )}
-        </div>
+              </>
+            )
+          }
+        >
+          <p className="text-sm font-semibold tabular-nums text-foreground">
+            {event.checkin_token
+              ? `${presentOfficerCount + (memberCountResult.data ?? 0)} present`
+              : event.max_volunteers === null
+                ? `${confirmedCount} confirmed`
+                : `${confirmedCount} / ${event.max_volunteers} confirmed`}
+          </p>
+        </SummaryStatCard>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(19.5rem,1fr)]">
         <section
           aria-label="Event details"
           className="min-w-0 space-y-4 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
@@ -606,7 +627,7 @@ export default async function EventDetailPage({
                 {event.description}
               </p>
             ) : (
-              <p className="text-sm text-muted">No description.</p>
+              <InlineEmpty>No description.</InlineEmpty>
             )}
           </div>
 
@@ -789,27 +810,25 @@ export default async function EventDetailPage({
             timeSlots.length === 0 &&
             signupOpen &&
             (officersAvailableToAdd.length > 0 ? (
-              <details className="event-roster-disclosure">
-                <summary>
-                  Add officers ({officersAvailableToAdd.length} available)
-                </summary>
+              <Disclosure
+                summary={`Add officers (${officersAvailableToAdd.length} available)`}
+              >
                 <BulkAddOfficersForm
                   eventId={event.id}
                   officers={officersAvailableToAdd}
                 />
-              </details>
+              </Disclosure>
             ) : (
-              <p className="text-sm text-muted">
+              <InlineEmpty>
                 No active officers are available to add.
-              </p>
+              </InlineEmpty>
             ))}
           {canManage &&
             timeSlots.length === 0 &&
             past &&
             !event.deleted_at &&
             (officersAvailableToAdd.length > 0 ? (
-              <details className="event-roster-disclosure">
-                <summary>Add attendees and award points</summary>
+              <Disclosure summary="Add attendees and award points">
                 <BulkAddOfficersForm
                   eventId={event.id}
                   past
@@ -823,22 +842,23 @@ export default async function EventDetailPage({
                   }
                   officers={officersAvailableToAdd}
                 />
-              </details>
+              </Disclosure>
             ) : (
-              <p className="text-sm text-muted">
+              <InlineEmpty>
                 No active officers are available to add.
-              </p>
+              </InlineEmpty>
             ))}
           {canManageCurrentRoster &&
             timeSlots.length > 0 &&
             (signupOpen || past) &&
             officersAvailableToAdd.length > 0 && (
-              <details className="event-roster-disclosure">
-                <summary>
-                  {past
+              <Disclosure
+                summary={
+                  past
                     ? "Add attendees and award slot Points"
-                    : "Add officers to Time Slots"}
-                </summary>
+                    : "Add officers to Time Slots"
+                }
+              >
                 <BulkAddOfficersForm
                   eventId={event.id}
                   officers={officersAvailableToAdd}
@@ -863,7 +883,7 @@ export default async function EventDetailPage({
                   pointsPerHour={event.participation_points_per_hour_at_end}
                   past={past}
                 />
-              </details>
+              </Disclosure>
             )}
         </section>
       </div>
@@ -1141,7 +1161,7 @@ export default async function EventDetailPage({
             )}
           />
         ) : (
-          <p className="text-sm text-muted">No officers signed up.</p>
+          <InlineEmpty>No officers signed up.</InlineEmpty>
         )}
       </section>
 

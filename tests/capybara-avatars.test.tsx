@@ -17,8 +17,8 @@ import {
 import {
   OfficerAvatar,
   OfficerAvatarProvider,
-} from "@/components/officer-avatar";
-import OfficerAvatarPicker from "@/components/officer-avatar-picker";
+} from "@/components/officers/officer-avatar";
+import OfficerAvatarPicker from "@/components/officers/officer-avatar-picker";
 
 const saveOfficerAvatar = vi.hoisted(() => vi.fn());
 vi.mock("@/app/(protected)/officers/avatar-actions", () => ({

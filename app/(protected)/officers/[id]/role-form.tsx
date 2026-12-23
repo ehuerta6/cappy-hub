@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect } from "react";
 import { ActionFeedback, FieldError } from "@/components/ui";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { emitToast } from "@/components/toast-region";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import { changeApplicationRole } from "../actions";
 

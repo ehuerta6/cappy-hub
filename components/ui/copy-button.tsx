@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, Link2, Mail } from "lucide-react";
-import { emitToast } from "@/components/toast-region";
+import { emitToast } from "@/components/ui/toast-region";
 
 export function CopyTextButton({
   value,
@@ -32,7 +32,7 @@ export function CopyTextButton({
       onClick={() => void handleCopy()}
       aria-label={label}
       title={label}
-      className="!min-h-6 !size-6 shrink-0 inline-flex items-center justify-center !rounded !border-0 !bg-transparent !p-0 text-subtle hover:!bg-hover hover:!text-foreground"
+      className="min-h-6 size-6 shrink-0 inline-flex items-center justify-center rounded border-0 bg-transparent p-0 text-subtle hover:bg-hover hover:text-foreground"
     >
       {copied ? (
         <Check aria-hidden="true" size={12} className="text-success" />

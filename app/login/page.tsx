@@ -2,8 +2,8 @@ import Image from "next/image";
 import { getCurrentOfficer } from "@/lib/current-officer";
 import { redirect } from "next/navigation";
 import GoogleSignIn from "./sign-in";
-import { RecoverySurface } from "@/components/recovery-surface";
-import { CappyPeek } from "@/components/cappy-peek";
+import { RecoverySurface } from "@/components/ui/recovery-surface";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
 import type { Route } from "next";
 
 export default async function LoginPage({

@@ -1,6 +1,6 @@
 import { Badge, PageHeader } from "@/components/ui";
-import { CappyMascot } from "@/components/cappy-mascot";
-import { CappyPeek } from "@/components/cappy-peek";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
 import { getAcademicPeriodData } from "@/lib/academic-periods";
 import { createClient } from "@/lib/supabase/server";
@@ -158,7 +158,7 @@ export default async function AdminPage({
                       <span className="inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface-muted text-brand">
                         <Icon aria-hidden="true" size={16} />
                       </span>
-                      <h2 className="font-semibold text-foreground group-hover:underline group-hover:underline-offset-4">
+                      <h2 className="font-semibold text-foreground">
                         {area.title}
                       </h2>
                     </div>
@@ -184,7 +184,7 @@ export default async function AdminPage({
                   </div>
                   <span className="text-sm text-muted">{area.description}</span>
                   <span className="text-sm font-medium text-brand">
-                    {area.link}
+                    {area.link} →
                   </span>
                 </Link>
               </li>

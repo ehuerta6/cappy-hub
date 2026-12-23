@@ -7,7 +7,7 @@ vi.mock("@/app/(protected)/events/actions", () => ({
   saveEvent: vi.fn(),
 }));
 
-import { EventLocationAutocomplete } from "@/components/event-location-autocomplete";
+import { EventLocationAutocomplete } from "@/components/forms/event-location-autocomplete";
 import EventForm from "@/app/(protected)/events/event-form";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

@@ -10,18 +10,15 @@ import {
 } from "react";
 import {
   ActionFeedback,
-  dialogContentClassName,
-  dialogDescriptionClassName,
+  buttonClassName,
   dialogFooterClassName,
-  dialogHeaderClassName,
-  dialogSurfaceClassName,
-  dialogTitleClassName,
   FieldError,
   FormMessage,
 } from "@/components/ui";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { SearchableOfficerChecklist } from "@/components/officer-checklist-filter";
-import { emitToast } from "@/components/toast-region";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { SearchableOfficerChecklist } from "@/components/forms/officer-checklist-filter";
+import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValues } from "@/lib/form-feedback";
 import {
   approveAllPendingTaskCompletions,
@@ -56,17 +53,6 @@ export function BulkTaskOfficersForm({
   }, []);
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      dialog.querySelector<HTMLElement>("input[type=checkbox]")?.focus();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  useEffect(() => {
     if (!state.success) return;
     emitToast(state.success, "success");
     dialogRef.current?.close();
@@ -83,7 +69,7 @@ export function BulkTaskOfficersForm({
       <button
         ref={triggerRef}
         type="button"
-        className="button-secondary min-h-11"
+        className={buttonClassName({ variant: "secondary" })}
         disabled={officers.length === 0}
         onClick={() => setOpen(true)}
       >
@@ -102,38 +88,25 @@ export function BulkTaskOfficersForm({
           No active officers are available to add.
         </p>
       )}
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="task-officers-title"
-        aria-describedby="task-officers-description"
-        onClose={() => {
-          setOpen(false);
-          restoreFocus();
-        }}
-        onCancel={(event) => {
-          if (pending) event.preventDefault();
-        }}
-        className={dialogSurfaceClassName}
+      <ModalDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Add officers to this task"
+        description="Choose one or more active officers. Each officer keeps an individual completion state."
+        titleId="task-officers-title"
+        descriptionId="task-officers-description"
+        dialogRef={dialogRef}
+        busy={pending}
+        initialFocusSelector="input[type=checkbox]"
+        onAfterClose={restoreFocus}
       >
         <form
           action={action}
           onReset={(event) => event.preventDefault()}
-          className={dialogContentClassName}
+          className="space-y-4"
         >
           <AcademicPeriodWriteContextField />
           <input type="hidden" name="task_id" value={taskId} />
-          <header className={dialogHeaderClassName}>
-            <h2 id="task-officers-title" className={dialogTitleClassName}>
-              Add officers to this task
-            </h2>
-            <p
-              id="task-officers-description"
-              className={dialogDescriptionClassName}
-            >
-              Choose one or more active officers. Each officer keeps an
-              individual completion state.
-            </p>
-          </header>
           <fieldset
             aria-invalid={Boolean(fieldErrors.officer_ids)}
             aria-describedby={
@@ -158,22 +131,22 @@ export function BulkTaskOfficersForm({
           <div className={dialogFooterClassName}>
             <button
               type="button"
-              className="button-secondary min-h-11"
+              className={buttonClassName({ variant: "secondary" })}
               disabled={pending}
-              onClick={() => dialogRef.current?.close()}
+              onClick={() => setOpen(false)}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-11"
+              className={buttonClassName({ variant: "primary" })}
               disabled={pending || officers.length === 0}
             >
               {pending ? "Adding…" : "Add selected officers"}
             </button>
           </div>
         </form>
-      </dialog>
+      </ModalDialog>
     </div>
   );
 }
@@ -313,7 +286,7 @@ export function ApproveAllPendingButton({
       <button
         type="submit"
         disabled={pending}
-        className="button-primary !min-h-8 whitespace-nowrap px-3 py-1 text-xs"
+        className="button-primary min-h-8 whitespace-nowrap px-3 py-1 text-xs"
       >
         {pending
           ? "Approving…"

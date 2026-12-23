@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { PointValue } from "@/components/ui";
-import { OfficerAvatar } from "@/components/officer-avatar";
+import { InlineEmpty, PointValue } from "@/components/ui";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import type { Tables } from "@/lib/database.types";
 import { formatDate, formatLabel } from "@/lib/presentation";
 
@@ -49,7 +49,7 @@ export default function PointTransactionTable({
   hideOfficer = false,
 }: PointTransactionTableProps) {
   if (!transactions.length)
-    return <p className="text-sm text-muted">No point transactions yet.</p>;
+    return <InlineEmpty>No point transactions yet.</InlineEmpty>;
   const showsRemoval = transactions.some(
     (transaction) => transaction.removed_at !== null,
   );

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { OfficerAvatar } from "@/components/officer-avatar";
-import { SectionHeading } from "@/components/ui";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
+import { InlineEmpty, SectionHeading } from "@/components/ui";
 import { denverParts } from "@/lib/event-time";
 import { formatTaskDueTime } from "@/lib/presentation";
 import type { Tables } from "@/lib/database.types";
@@ -118,7 +118,7 @@ export default function TimeSlotsSection({
         description="Choose one or more slots. Each selected slot is counted and awarded separately."
       />
       {activeSlots.length === 0 ? (
-        <p className="text-sm text-muted">No Time Slots are configured.</p>
+        <InlineEmpty>No Time Slots are configured.</InlineEmpty>
       ) : (
         <ol className="space-y-3">
           {activeSlots.map((slot, index) => {

@@ -3,7 +3,7 @@ import {
   withReturnTo,
   type NavigationSearchParams,
 } from "@/lib/return-context";
-import ContextualBackLink from "@/components/contextual-back-link";
+import ContextualBackLink from "@/components/ui/contextual-back-link";
 import {
   getAuthorizationContext,
   canEditEvent,

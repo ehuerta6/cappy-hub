@@ -2,8 +2,8 @@ import Link from "next/link";
 import {
   RecoverySurface,
   recoveryActionClassName,
-} from "@/components/recovery-surface";
-import { CappyMascot } from "@/components/cappy-mascot";
+} from "@/components/ui/recovery-surface";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
 
 export default function NotFound() {
   return (

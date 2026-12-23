@@ -26,7 +26,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/components/toast-region", () => ({
+vi.mock("@/components/ui/toast-region", () => ({
   emitToast: vi.fn(),
 }));
 

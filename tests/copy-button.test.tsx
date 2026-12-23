@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   CopyCanonicalLinkButton,
   CopyTextButton,
-} from "@/components/copy-button";
+} from "@/components/ui/copy-button";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;

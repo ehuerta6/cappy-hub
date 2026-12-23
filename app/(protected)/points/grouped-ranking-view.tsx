@@ -9,9 +9,10 @@ import {
   NegativePointValue,
   PointValue,
 } from "@/components/ui";
-import { OfficerAvatar } from "@/components/officer-avatar";
-import { TopRankPill } from "@/components/ranking-visuals";
-import { ExportCsvButton } from "@/components/export-csv-button";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
+import { TopRankPill } from "@/components/points/ranking-visuals";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import { getTopRankTier, type RankingGroup } from "@/lib/points-ranking";
 
 export default function GroupedPointsRankingClient({
@@ -144,9 +145,12 @@ export default function GroupedPointsRankingClient({
       </div>
 
       {visibleGroups.length === 0 ? (
-        <p className="points-ranking-empty" role="status">
-          No officers match &ldquo;{query.trim()}&rdquo;.
-        </p>
+        <CappyEmptyState
+          scene="detective"
+          compact
+          role="status"
+          title={`No officers match “${query.trim()}”.`}
+        />
       ) : (
         <div className="space-y-5">
           {visibleGroups.map((group) => (

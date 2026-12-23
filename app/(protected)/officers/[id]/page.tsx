@@ -1,18 +1,19 @@
-import ContextualBackLink from "@/components/contextual-back-link";
-import { CappyMascot } from "@/components/cappy-mascot";
-import { CappyPeek } from "@/components/cappy-peek";
-import { OfficerAvatar } from "@/components/officer-avatar";
-import OfficerAvatarPicker from "@/components/officer-avatar-picker";
+import ContextualBackLink from "@/components/ui/contextual-back-link";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
+import OfficerAvatarPicker from "@/components/officers/officer-avatar-picker";
 import {
   CopyCanonicalLinkButton,
   CopyTextButton,
-} from "@/components/copy-button";
-import PointTransactionTable from "@/components/point-transaction-table";
-import { ExportCsvButton } from "@/components/export-csv-button";
+} from "@/components/ui/copy-button";
+import PointTransactionTable from "@/components/points/point-transaction-table";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import {
   ActionLink,
   Badge,
   BranchBadges,
+  InlineEmpty,
   PointValue,
   SectionHeading,
   StatusBadge,
@@ -388,7 +389,7 @@ export default async function OfficerDetailPage({
       {/* Identity-first Profile Hero */}
       <section
         aria-label="Profile details"
-        className="relative space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6"
+        className="relative space-y-4 rounded-lg border border-border bg-surface p-5 sm:p-6"
       >
         <CappyPeek
           height={44}
@@ -514,7 +515,7 @@ export default async function OfficerDetailPage({
         approvedCount >= 3 && (
           <div
             role="status"
-            className="flex items-center gap-3 rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-sm font-medium text-foreground"
+            className="flex items-center gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-sm font-medium text-foreground"
           >
             <CappyMascot scene="megaphone" height={36} />
             <span>
@@ -528,7 +529,7 @@ export default async function OfficerDetailPage({
       <div
         className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${showWarnings ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
       >
-        <div className="rounded-xl border border-border bg-surface p-4">
+        <div className="rounded-lg border border-border bg-surface p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
               {selectedPeriod
@@ -566,7 +567,7 @@ export default async function OfficerDetailPage({
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-surface p-4">
+        <div className="rounded-lg border border-border bg-surface p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
               Recorded events
@@ -597,7 +598,7 @@ export default async function OfficerDetailPage({
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-surface p-4">
+        <div className="rounded-lg border border-border bg-surface p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
               Task completion
@@ -662,7 +663,7 @@ export default async function OfficerDetailPage({
 
         {showWarnings && (
           <div
-            className={`rounded-xl border p-4 ${
+            className={`rounded-lg border p-4 ${
               approvedCount >= 3
                 ? "border-warning-border bg-warning-bg/30"
                 : "border-border bg-surface"
@@ -695,7 +696,7 @@ export default async function OfficerDetailPage({
       {/* Point History (full-width for comfortable table reading) */}
       <section
         aria-label="Point history"
-        className="space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
+        className="space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
       >
         <SectionHeading
           title={`Point history (${officerTransactions.length})`}
@@ -745,7 +746,7 @@ export default async function OfficerDetailPage({
       <div className="grid gap-5 lg:grid-cols-2">
         <section
           aria-label="Associated tasks"
-          className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
+          className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
         >
           <SectionHeading
             title={`Associated tasks (${associatedTasks.length})`}
@@ -755,9 +756,7 @@ export default async function OfficerDetailPage({
               Tasks unavailable. Reload this page to retry.
             </p>
           ) : associatedTasks.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border bg-surface-muted/30 px-4 py-6 text-center text-sm text-muted">
-              No associated tasks in this period.
-            </p>
+            <InlineEmpty>No associated tasks in this period.</InlineEmpty>
           ) : (
             <TableFrame compact label="Officer tasks">
               <table>
@@ -823,7 +822,7 @@ export default async function OfficerDetailPage({
 
         <section
           aria-label="Associated events"
-          className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
+          className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
         >
           <SectionHeading
             title={`Associated events (${associatedEvents.length})`}
@@ -833,9 +832,7 @@ export default async function OfficerDetailPage({
               Associated events unavailable. Reload this page to retry.
             </p>
           ) : !associatedEvents.length ? (
-            <p className="rounded-lg border border-dashed border-border bg-surface-muted/30 px-4 py-6 text-center text-sm text-muted">
-              No associated events in this period.
-            </p>
+            <InlineEmpty>No associated events in this period.</InlineEmpty>
           ) : (
             <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-muted/20 text-sm">
               {associatedEvents.map(
@@ -888,12 +885,12 @@ export default async function OfficerDetailPage({
       {/* Governance & Access (only shown when relevant to the viewer) */}
       {(showWarnings || showAccessControl) && (
         <div
-          className={`grid gap-5 ${showWarnings && showAccessControl ? "lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,1fr)]" : ""}`}
+          className={`grid gap-5 ${showWarnings && showAccessControl ? "lg:grid-cols-[minmax(0,1.55fr)_minmax(19.5rem,1fr)]" : ""}`}
         >
           {showWarnings && (
             <section
               aria-label="Warnings"
-              className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
+              className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
             >
               <div className="flex items-center gap-2.5">
                 <CappyMascot scene="judge" height={34} />
@@ -916,7 +913,7 @@ export default async function OfficerDetailPage({
               {isAdmin(actor) && (
                 <nav
                   aria-label="Warning status"
-                  className="flex flex-wrap gap-1 border-b border-border text-xs"
+                  className="segmented-control segmented-control--wrap"
                 >
                   {[
                     ["Active", "active"],
@@ -929,7 +926,8 @@ export default async function OfficerDetailPage({
                         key={status}
                         href={warningStatusHref(status)}
                         aria-current={active ? "page" : undefined}
-                        className={`border-b-2 px-2.5 py-1.5 ${active ? "border-brand font-semibold text-brand" : "border-transparent text-muted hover:text-foreground"}`}
+                        className="segmented-control__item"
+                        data-tone="brand"
                       >
                         {label}
                       </Link>
@@ -948,7 +946,7 @@ export default async function OfficerDetailPage({
                 </p>
               )}
               {!warnings.error && visibleWarnings.length === 0 && (
-                <p className="text-sm text-muted">
+                <InlineEmpty>
                   {isAdmin(actor)
                     ? warningView === "deleted"
                       ? "No deleted warnings."
@@ -956,7 +954,7 @@ export default async function OfficerDetailPage({
                         ? "No warnings in history."
                         : "No active warnings."
                     : "No approved warnings."}
-                </p>
+                </InlineEmpty>
               )}
               {!warnings.error &&
                 visibleWarnings.map((warning) => (
@@ -1025,7 +1023,7 @@ export default async function OfficerDetailPage({
           {showAccessControl && (
             <section
               aria-label="Application access"
-              className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-5"
+              className="min-w-0 space-y-3 rounded-lg border border-border bg-surface p-5"
             >
               <div className="flex items-center gap-2">
                 <Shield aria-hidden="true" size={15} className="text-muted" />

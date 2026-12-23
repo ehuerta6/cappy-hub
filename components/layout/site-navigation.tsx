@@ -30,10 +30,10 @@ import {
   formatNotificationDestination,
   formatNotificationMessage,
 } from "@/lib/presentation";
-import ThemeToggle from "@/components/theme-toggle";
-import AcademicPeriodSelector from "@/components/academic-period-selector";
-import { emitToast } from "@/components/toast-region";
-import { CappyMascot } from "@/components/cappy-mascot";
+import ThemeToggle from "@/components/layout/theme-toggle";
+import AcademicPeriodSelector from "@/components/layout/academic-period-selector";
+import { emitToast } from "@/components/ui/toast-region";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
 import type { AcademicPeriodData } from "@/lib/academic-periods";
 import styles from "./site-navigation.module.css";
 import { withPeriodParam } from "@/lib/period-url";
@@ -423,7 +423,7 @@ export default function SiteNavigation({
                     {recentNotifications.length === 0 ? (
                       <div className="flex flex-col items-center gap-2 py-5 text-center">
                         <CappyMascot scene="nap" height={48} />
-                        <p className={`${styles.notificationEmpty} !py-0`}>
+                        <p className={`${styles.notificationEmpty} py-0`}>
                           You’re all caught up.
                         </p>
                       </div>

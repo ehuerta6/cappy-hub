@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 
@@ -12,13 +13,19 @@ export function ViewTabs({
   label,
   items,
   className = "",
+  trailing,
 }: {
   label: string;
   items: ViewTabItem[];
   className?: string;
+  trailing?: ReactNode;
 }) {
   return (
-    <nav aria-label={label} className={`flex flex-wrap gap-5 ${className}`}>
+    <nav
+      aria-label={label}
+      className={`relative flex flex-wrap gap-5 ${className}`.trim()}
+    >
+      {trailing}
       {items.map((item) => (
         <Link
           key={item.key}

@@ -5,7 +5,7 @@ import type { Route } from "next";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import type { AcademicPeriodData } from "@/lib/academic-periods";
-import { CappyMascot } from "@/components/cappy-mascot";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
 
 export default function HistoricalPeriodBanner({
   academicPeriods,

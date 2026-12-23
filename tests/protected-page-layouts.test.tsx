@@ -263,6 +263,7 @@ beforeEach(() => {
           return query;
         },
         limit: () => query,
+        range: () => query,
         or: () => query,
         single: async () => ({
           data:

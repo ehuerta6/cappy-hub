@@ -19,12 +19,18 @@ import {
   formatPointsAria,
 } from "@/lib/participation";
 import { eventSignupCountLabel } from "@/lib/event-list";
-import { Badge, PageHeader, PointValue, SectionHeading } from "@/components/ui";
-import { ExportCsvButton } from "@/components/export-csv-button";
-import { OfficerAvatar } from "@/components/officer-avatar";
-import { CappyEmptyState, CappyMascot } from "@/components/cappy-mascot";
-import { CappyPeek } from "@/components/cappy-peek";
-import { TopRankPill } from "@/components/ranking-visuals";
+import {
+  Badge,
+  PageHeader,
+  PointValue,
+  SectionHeading,
+  buttonClassName,
+} from "@/components/ui";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
+import { CappyEmptyState, CappyMascot } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
+import { TopRankPill } from "@/components/points/ranking-visuals";
 import { getTopRankTier } from "@/lib/points-ranking";
 import { SelfSignupForm } from "./events/event-controls";
 import { TaskSelfCompletionForm } from "./tasks/task-action-form";
@@ -785,7 +791,10 @@ export default async function DashboardPage({
                       ) : (
                         <Link
                           href={`/events/${event.id}${periodHref}` as Route}
-                          className={styles.statusNeutral}
+                          className={buttonClassName({
+                            variant: "secondary",
+                            size: "sm",
+                          })}
                         >
                           {hasTimeSlots ? "Choose slots" : "View"}
                         </Link>
@@ -812,9 +821,11 @@ export default async function DashboardPage({
               Recent point activity unavailable. Reload this page to retry.
             </div>
           ) : !transactions.data.length ? (
-            <div className={styles.emptyState}>
-              <p>No point transactions yet.</p>
-            </div>
+            <CappyEmptyState
+              scene="trophy"
+              title="No point transactions yet."
+              compact
+            />
           ) : (
             <ul className={styles.pointList}>
               {transactions.data.map((transaction) => (

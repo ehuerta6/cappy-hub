@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import ContextualBackLink from "@/components/contextual-back-link";
+import ContextualBackLink from "@/components/ui/contextual-back-link";
 import {
   listReturnUrl,
   safeReturnTo,

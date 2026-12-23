@@ -335,8 +335,8 @@ it("reports when there are no active Officers left to add", () => {
   );
 
   expect(html).toContain("No active officers are available to add.");
-  expect(html).toContain(
-    'button type="button" class="button-secondary min-h-11" disabled=""',
+  expect(html).toMatch(
+    /<button type="button" class="button-secondary [^"]*min-h-11[^"]*" disabled="">Add officers<\/button>/,
   );
 });
 

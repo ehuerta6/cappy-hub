@@ -1,14 +1,19 @@
 "use client";
-import { ActionFeedback, FieldError } from "@/components/ui";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { SearchableOfficerChecklist } from "@/components/officer-checklist-filter";
-import { emitToast } from "@/components/toast-region";
+import {
+  ActionFeedback,
+  buttonClassName,
+  FieldError,
+  InlineEmpty,
+} from "@/components/ui";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { SearchableOfficerChecklist } from "@/components/forms/officer-checklist-filter";
+import { emitToast } from "@/components/ui/toast-region";
 import {
   initialFormActionState,
   submittedValue,
   submittedValues,
 } from "@/lib/form-feedback";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useActionState, useEffect, useState } from "react";
 import type { Tables } from "@/lib/database.types";
 import {
@@ -50,7 +55,7 @@ export function RetryGoogleCalendarSyncForm({
         aria-label={
           compact ? `Retry Calendar sync for Event ${eventId}` : undefined
         }
-        className="button-secondary"
+        className={buttonClassName({ variant: "secondary" })}
       >
         {pending ? "Retrying…" : "Retry Calendar sync"}
       </button>
@@ -138,7 +143,7 @@ function SignupTypeButtons({
         aria-pressed={currentType === "volunteer"}
         aria-label={`${currentType === "volunteer" ? "Signed up as Volunteer for" : "Sign Up as Volunteer for"} ${eventName} (2 Points per hour)`}
         data-tone="brand"
-        className={`segmented-control__item${compact ? "" : " !h-9 !min-h-9 !px-3.5"}`}
+        className={`segmented-control__item${compact ? "" : " h-9 min-h-9 px-3.5"}`}
       >
         {pending
           ? "Saving…"
@@ -154,7 +159,7 @@ function SignupTypeButtons({
         aria-pressed={currentType === "attendee"}
         aria-label={`${currentType === "attendee" ? "Attending as an Attendee at" : "Attend as an Attendee at"} ${eventName} (1 Point per hour)`}
         data-tone="brand"
-        className={`segmented-control__item${compact ? "" : " !h-9 !min-h-9 !px-3.5"}`}
+        className={`segmented-control__item${compact ? "" : " h-9 min-h-9 px-3.5"}`}
       >
         {pending
           ? "Saving…"
@@ -409,7 +414,7 @@ export function BulkAddOfficersForm({
             />
           </div>
         ) : (
-          <p>No active officers are available to add.</p>
+          <InlineEmpty>No active officers are available to add.</InlineEmpty>
         )}
         <FieldError id="bulk-officers-error">
           {fieldErrors.officer_ids}
@@ -526,7 +531,11 @@ export function RestoreDeletedEventForm({
           <RecurrenceLifecycleScope />
         </ConfirmationDialog>
       ) : (
-        <button type="submit" disabled={pending} className="button-secondary">
+        <button
+          type="submit"
+          disabled={pending}
+          className={buttonClassName({ variant: "secondary" })}
+        >
           {pending ? "Restoring…" : "Restore Event"}
         </button>
       )}
@@ -546,7 +555,11 @@ export function RestoreCancelledEventForm({ eventId }: { eventId: number }) {
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="event_id" value={eventId} />
       <ActionFeedback state={state} />
-      <button type="submit" disabled={pending} className="button-secondary">
+      <button
+        type="submit"
+        disabled={pending}
+        className={buttonClassName({ variant: "secondary" })}
+      >
         {pending ? "Restoring…" : "Restore cancellation"}
       </button>
     </form>

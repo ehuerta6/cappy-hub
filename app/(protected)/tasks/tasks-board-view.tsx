@@ -1,17 +1,19 @@
 "use client";
 
-import { useCallback, useRef, useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { GripVertical, Lock, X } from "lucide-react";
+import { GripVertical, Lock } from "lucide-react";
 import {
   Badge,
   BranchBadges,
   CatalogValueBadge,
+  InlineEmpty,
   StatusBadge,
 } from "@/components/ui";
-import { emitToast } from "@/components/toast-region";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import { emitToast } from "@/components/ui/toast-region";
 import {
   formatLabel,
   formatRelativeDayCue,
@@ -147,12 +149,6 @@ export default function TasksBoardView({
     string | null
   >(null);
   const [, startRefreshTransition] = useTransition();
-
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const showRoster = useCallback((dialog: HTMLDialogElement | null) => {
-    dialogRef.current = dialog;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
 
   const officerMap = useMemo(() => {
     const map = new Map<number, BoardOfficerOption>();
@@ -590,7 +586,7 @@ export default function TasksBoardView({
               type="button"
               aria-pressed={active}
               onClick={() => setSelectedMobileColumn(column.id)}
-              className={`!min-h-8 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              className={`min-h-8 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                 active
                   ? "border-brand-border bg-brand-bg text-brand"
                   : "border-border bg-surface text-secondary hover:text-foreground"
@@ -810,10 +806,10 @@ export default function TasksBoardView({
                                             action,
                                           )
                                         }
-                                        className={`compact-action-button !h-7 !min-h-7 !px-2 text-xs ${
+                                        className={`compact-action-button h-7 min-h-7 px-2 text-xs ${
                                           index === 0
                                             ? "compact-action-button--primary"
-                                            : "!border !border-border !bg-surface-muted/60 hover:!border-border-strong hover:!bg-hover hover:!text-foreground"
+                                            : "border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
                                         }`}
                                       >
                                         {isBusy ? "Saving…" : action.label}
@@ -916,7 +912,7 @@ export default function TasksBoardView({
                                           setRosterError(null);
                                           setRosterTaskId(task.id);
                                         }}
-                                        className="!min-h-6 rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning transition-opacity hover:opacity-90"
+                                        className="min-h-6 rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning transition-opacity hover:opacity-90"
                                       >
                                         {summary.pendingReview} pending review
                                       </button>
@@ -968,7 +964,7 @@ export default function TasksBoardView({
                                         setRosterError(null);
                                         setRosterTaskId(task.id);
                                       }}
-                                      className="compact-action-button !border !border-border !bg-surface-muted/60 hover:!border-border-strong hover:!bg-hover hover:!text-foreground"
+                                      className="compact-action-button border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
                                     >
                                       {summary.pendingReview > 0 && canReview
                                         ? `Review (${summary.pendingReview})`
@@ -1085,48 +1081,17 @@ export default function TasksBoardView({
             .map((row) => row.assignment.officer_id);
 
           return (
-            <dialog
-              ref={showRoster}
-              aria-labelledby="board-roster-title"
-              className="cappy-dialog m-auto w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-lg border border-border-strong bg-surface p-0 text-foreground shadow-2xl backdrop:bg-black/55"
+            <ModalDialog
+              open={true}
               onClose={() => setRosterTaskId(null)}
-              onClick={(event) => {
-                if (event.target === event.currentTarget)
-                  event.currentTarget.close();
-              }}
+              title={rosterTask.title}
+              description={`${summary.approved}/${summary.total} approved${summary.pendingReview > 0 ? ` · ${summary.pendingReview} pending review` : ""} · ${formatTaskDeadline(rosterTask.due_date, rosterTask.due_time)}`}
+              titleId="board-roster-title"
+              closeLabel="Close roster"
+              className="max-w-xl"
             >
-              <div className="flex max-h-[85dvh] flex-col">
-                <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-                  <div className="min-w-0 space-y-1">
-                    <h3
-                      id="board-roster-title"
-                      className="text-base font-semibold leading-snug text-foreground"
-                    >
-                      {rosterTask.title}
-                    </h3>
-                    <p className="text-xs text-muted">
-                      {summary.approved}/{summary.total} approved
-                      {summary.pendingReview > 0
-                        ? ` · ${summary.pendingReview} pending review`
-                        : ""}
-                      {" · "}
-                      {formatTaskDeadline(
-                        rosterTask.due_date,
-                        rosterTask.due_time,
-                      )}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Close roster"
-                    onClick={() => dialogRef.current?.close()}
-                    className="!min-h-8 inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted p-0 text-secondary hover:bg-hover hover:text-foreground"
-                  >
-                    <X className="size-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+              <div className="flex max-h-[65dvh] flex-col gap-3">
+                <div className="flex-1 space-y-3 overflow-y-auto">
                   {rosterError && (
                     <div
                       role="alert"
@@ -1174,9 +1139,9 @@ export default function TasksBoardView({
                   )}
 
                   {active.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-muted">
+                    <InlineEmpty>
                       No officers assigned to this task yet.
-                    </p>
+                    </InlineEmpty>
                   ) : (
                     <ul className="divide-y divide-border rounded-md border border-border">
                       {active.map(
@@ -1273,7 +1238,7 @@ export default function TasksBoardView({
                                             },
                                           )
                                         }
-                                        className="compact-action-button !border !border-border !bg-surface-muted/60 hover:!border-border-strong hover:!bg-hover hover:!text-foreground"
+                                        className="compact-action-button border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
                                       >
                                         {rosterBusyKey === `reject-${rowKey}`
                                           ? "Rejecting…"
@@ -1310,7 +1275,7 @@ export default function TasksBoardView({
                                           },
                                         )
                                       }
-                                      className="compact-action-button !border !border-border !bg-surface-muted/60 hover:!border-border-strong hover:!bg-hover hover:!text-foreground"
+                                      className="compact-action-button border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
                                     >
                                       {rosterBusyKey === `uncomplete-${rowKey}`
                                         ? "Saving…"
@@ -1347,7 +1312,7 @@ export default function TasksBoardView({
                                           true,
                                         )
                                       }
-                                      className="compact-action-button !border !border-border !bg-surface-muted/60 hover:!border-border-strong hover:!bg-hover hover:!text-foreground"
+                                      className="compact-action-button border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
                                     >
                                       {rosterBusyKey === `complete-${rowKey}`
                                         ? "Saving…"
@@ -1364,7 +1329,7 @@ export default function TasksBoardView({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-border bg-surface-muted/40 px-5 py-3">
+                <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
                   <Link
                     href={withReturnTo(`/tasks/${rosterTask.id}`, returnTo)}
                     className="text-xs font-medium text-brand hover:underline"
@@ -1374,7 +1339,7 @@ export default function TasksBoardView({
                   <span className="text-[11px] text-muted">Esc to close</span>
                 </div>
               </div>
-            </dialog>
+            </ModalDialog>
           );
         })()}
     </div>

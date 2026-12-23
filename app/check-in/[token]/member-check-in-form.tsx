@@ -3,8 +3,12 @@
 import { useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
-import { CappyMascot } from "@/components/cappy-mascot";
-import { FormMessage, fieldLabelClassName } from "@/components/ui";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
+import {
+  FormMessage,
+  buttonClassName,
+  fieldLabelClassName,
+} from "@/components/ui";
 import { submitMemberCheckIn } from "./actions";
 
 export default function MemberCheckInForm({ token }: { token: string }) {
@@ -45,7 +49,7 @@ export default function MemberCheckInForm({ token }: { token: string }) {
         </p>
       </div>
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form method="post" className="space-y-4" onSubmit={handleSubmit}>
         <input type="hidden" name="token" value={token} />
 
         <div className="space-y-1.5">
@@ -59,7 +63,7 @@ export default function MemberCheckInForm({ token }: { token: string }) {
             autoComplete="name"
             placeholder="Your full name"
             disabled={busy}
-            className="min-h-11 w-full rounded-md border border-border bg-surface-muted/50 px-3 py-2 text-sm text-foreground placeholder:text-muted"
+            className="min-h-11 text-sm"
           />
         </div>
 
@@ -75,14 +79,18 @@ export default function MemberCheckInForm({ token }: { token: string }) {
             autoComplete="email"
             placeholder="you@example.com"
             disabled={busy}
-            className="min-h-11 w-full rounded-md border border-border bg-surface-muted/50 px-3 py-2 text-sm text-foreground placeholder:text-muted"
+            className="min-h-11 text-sm"
           />
         </div>
 
         {error && <FormMessage kind="error">{error}</FormMessage>}
 
         <button
-          className="button-primary min-h-11 w-full rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
+          className={buttonClassName({
+            variant: "primary",
+            size: "lg",
+            fullWidth: true,
+          })}
           type="submit"
           disabled={busy}
           aria-busy={busy}
@@ -132,8 +140,12 @@ export function CheckInConfirmation({
       <div className="flex flex-col gap-2 border-t border-border pt-4">
         {isOfficer && (
           <Link
-            href={`/events/${eventId}`}
-            className="button-primary inline-flex min-h-11 w-full items-center justify-center rounded-md px-4 py-2.5 text-sm font-medium"
+            href={`/events/${eventId}?period=none`}
+            className={buttonClassName({
+              variant: "primary",
+              size: "lg",
+              fullWidth: true,
+            })}
           >
             Open Event in Cappy Hub
           </Link>
@@ -141,7 +153,11 @@ export function CheckInConfirmation({
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="button-secondary inline-flex min-h-11 w-full items-center justify-center rounded-md border px-4 py-2.5 text-sm font-medium"
+          className={buttonClassName({
+            variant: "secondary",
+            size: "lg",
+            fullWidth: true,
+          })}
         >
           {isOfficer ? "Change shifts or signup" : "Check in another person"}
         </button>

@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { Pencil, Search, UserPlus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { formatDateTime } from "@/lib/presentation";
-import { CappyEmptyState } from "@/components/cappy-mascot";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
-import { ExportCsvButton } from "@/components/export-csv-button";
-import { emitToast } from "@/components/toast-region";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
+import { emitToast } from "@/components/ui/toast-region";
 import {
   FormMessage,
   SectionHeading,
   TableFrame,
+  buttonClassName,
   fieldLabelClassName,
 } from "@/components/ui";
 
@@ -202,7 +203,10 @@ export default function MembersAttendanceSection({
                 />
               </div>
               <button
-                className="button-primary inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-medium disabled:opacity-60"
+                className={buttonClassName({
+                  variant: "primary",
+                  className: "min-h-10 gap-1.5 px-3.5 disabled:opacity-60",
+                })}
                 type="submit"
                 disabled={creating}
                 aria-busy={creating}
@@ -227,14 +231,14 @@ export default function MembersAttendanceSection({
                   placeholder="Search Members by name or email"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  className="!min-h-9 w-full rounded-md border border-border bg-surface py-1.5 pl-8 pr-7 text-sm text-foreground placeholder:text-muted"
+                  className="min-h-9 w-full rounded-md border border-border bg-surface py-1.5 pl-8 pr-7 text-sm text-foreground placeholder:text-muted"
                 />
                 {search && (
                   <button
                     type="button"
                     aria-label="Clear Member search"
                     onClick={() => setSearch("")}
-                    className="absolute right-2 top-1/2 inline-flex !h-6 !min-h-0 !w-6 -translate-y-1/2 items-center justify-center rounded !border-0 !bg-transparent !p-0 text-muted hover:!bg-hover hover:text-foreground"
+                    className="absolute right-2 top-1/2 inline-flex h-6 min-h-0 w-6 -translate-y-1/2 items-center justify-center rounded border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-foreground"
                   >
                     <X aria-hidden="true" size={12} />
                   </button>
@@ -268,7 +272,10 @@ export default function MembersAttendanceSection({
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="button-secondary inline-flex !min-h-8 items-center rounded-md border px-3 py-1 text-xs font-medium"
+                  className={buttonClassName({
+                    variant: "secondary",
+                    className: "min-h-8 px-3 py-1 text-xs",
+                  })}
                 >
                   Clear search
                 </button>
@@ -312,7 +319,7 @@ export default function MembersAttendanceSection({
                                 onChange={(event) =>
                                   setEditName(event.target.value)
                                 }
-                                className="!min-h-9 w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-foreground"
+                                className="min-h-9 w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-foreground"
                               />
                               <input
                                 required
@@ -323,14 +330,18 @@ export default function MembersAttendanceSection({
                                 onChange={(event) =>
                                   setEditEmail(event.target.value)
                                 }
-                                className="!min-h-9 w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-foreground"
+                                className="min-h-9 w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-foreground"
                               />
                               <div className="flex flex-wrap items-center gap-2">
                                 <button
                                   type="submit"
                                   disabled={isSaving}
                                   aria-busy={isSaving}
-                                  className="button-primary !min-h-9 rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-60"
+                                  className={buttonClassName({
+                                    variant: "primary",
+                                    className:
+                                      "min-h-9 px-3 py-1.5 text-xs disabled:opacity-60",
+                                  })}
                                 >
                                   {isSaving ? "Saving…" : "Save"}
                                 </button>
@@ -338,7 +349,10 @@ export default function MembersAttendanceSection({
                                   type="button"
                                   disabled={isSaving}
                                   onClick={cancelEditing}
-                                  className="button-secondary !min-h-9 rounded-md border px-3 py-1.5 text-xs font-medium"
+                                  className={buttonClassName({
+                                    variant: "secondary",
+                                    className: "min-h-9 px-3 py-1.5 text-xs",
+                                  })}
                                 >
                                   Cancel
                                 </button>

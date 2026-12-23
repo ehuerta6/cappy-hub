@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { formatLabel } from "@/lib/presentation";
-import { OfficerAvatar } from "@/components/officer-avatar";
+import { InlineEmpty } from "@/components/ui";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
 
 export type OfficerOption = {
   id: number;
@@ -83,7 +84,7 @@ export function SearchableOfficerChecklist({
   };
 
   if (officers.length === 0) {
-    return <p className="text-sm text-muted">No active Officers available.</p>;
+    return <InlineEmpty>No active Officers available.</InlineEmpty>;
   }
 
   return (
@@ -127,7 +128,7 @@ export function SearchableOfficerChecklist({
               type="button"
               disabled={disabled}
               onClick={() => selectBranch(ids)}
-              className="!min-h-7 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-secondary transition-colors hover:border-brand-border hover:bg-brand-bg hover:text-brand"
+              className="min-h-7 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-secondary transition-colors hover:border-brand-border hover:bg-brand-bg hover:text-brand"
             >
               + {formatLabel(branchName)} ({ids.length})
             </button>

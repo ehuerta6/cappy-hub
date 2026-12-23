@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { SearchableSelect } from "@/components/searchable-select";
+import { SearchableSelect } from "@/components/forms/searchable-select";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;

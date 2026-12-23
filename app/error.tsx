@@ -3,8 +3,8 @@
 import {
   RecoverySurface,
   recoveryActionClassName,
-} from "@/components/recovery-surface";
-import { CappyMascot } from "@/components/cappy-mascot";
+} from "@/components/ui/recovery-surface";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (

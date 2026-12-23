@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUpRight, CheckCircle2, Clock, Info } from "lucide-react";
-import { Badge, BranchBadges, StatusBadge } from "@/components/ui";
-import { OfficerAvatar } from "@/components/officer-avatar";
-import { CopyEmailsButton } from "@/components/copy-button";
+import { Badge, BranchBadges, InlineEmpty, StatusBadge } from "@/components/ui";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
+import { CopyEmailsButton } from "@/components/ui/copy-button";
 import {
   formatTaskCompletionLabel,
   type OfficerActivitySummary,
@@ -277,13 +277,8 @@ export default function OfficerActivityTable({
       </p>
 
       {sortedRows.length === 0 ? (
-        <div
-          role="status"
-          className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center"
-        >
-          <p className="text-sm text-muted">
-            No officers match this activity filter.
-          </p>
+        <div role="status">
+          <InlineEmpty>No officers match this activity filter.</InlineEmpty>
         </div>
       ) : (
         <div

@@ -7,15 +7,15 @@ import {
   useState,
 } from "react";
 import { ActionFeedback, FieldError } from "@/components/ui";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import {
   editPointTransaction,
   removePointTransaction,
   confirmPrematureParticipation,
 } from "./actions";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { emitToast } from "@/components/toast-region";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { emitToast } from "@/components/ui/toast-region";
 import {
   usePointHistoryAmount,
   useSetPointHistoryAmount,

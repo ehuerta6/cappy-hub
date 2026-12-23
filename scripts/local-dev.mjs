@@ -43,22 +43,32 @@ function getSupabaseEnv() {
 }
 
 async function isLocalSeedReady(env) {
-  try {
-    const admin = createClient(env.apiUrl, env.serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { data, error } = await admin
-      .from("officers")
-      .select("id,auth_user_id")
-      .eq("id", -1001)
-      .maybeSingle();
-    return !error && Boolean(data?.auth_user_id);
-  } catch {
-    return false;
+  const admin = createClient(env.apiUrl, env.serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data, error } = await admin
+    .from("officers")
+    .select("id,auth_user_id")
+    .eq("id", -1001)
+    .maybeSingle();
+  if (error)
+    throw new Error("Could not verify the local Admin. Retry local:dev.");
+  if (data?.auth_user_id) return true;
+
+  const { count, error: countError } = await admin
+    .from("officers")
+    .select("id", { count: "exact", head: true });
+  if (countError || count === null) {
+    throw new Error("Could not verify local Officers. Retry local:dev.");
   }
+  if (count !== 0) {
+    throw new Error(
+      "The local Admin is missing or unlinked. Use npm run local:dev -- --reset only if you want to discard local data.",
+    );
+  }
+  return false;
 }
 
-let startedFresh = false;
 let env = getSupabaseEnv();
 
 if (!env) {
@@ -70,7 +80,6 @@ if (!env) {
     : ["supabase", "start", "-x", UNUSED_SERVICES];
   const started = runSync("npx", startArgs);
   if (started.status !== 0) process.exit(started.status ?? 1);
-  startedFresh = true;
   env = getSupabaseEnv();
   if (!env) {
     throw new Error(
@@ -84,7 +93,7 @@ if (!env) {
 const needsSetup = forceReset || !(await isLocalSeedReady(env));
 if (needsSetup) {
   const setupArgs = ["scripts/setup-local-dev.mjs"];
-  if (startedFresh && !forceReset) setupArgs.push("--skip-reset");
+  if (!forceReset) setupArgs.push("--skip-reset");
   const setup = runSync("node", setupArgs);
   if (setup.status !== 0) process.exit(setup.status ?? 1);
 } else {

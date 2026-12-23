@@ -19,9 +19,9 @@ import {
   SectionHeading,
   TableFrame,
 } from "@/components/ui";
-import { ExportCsvButton } from "@/components/export-csv-button";
-import { CappyEmptyState } from "@/components/cappy-mascot";
-import { ViewTabs } from "@/components/view-tabs";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { ViewTabs } from "@/components/ui/view-tabs";
 import {
   getAcademicPeriodData,
   resolveAcademicPeriod,
@@ -429,7 +429,7 @@ export default async function PointsPage({
       />
       <ViewTabs
         label="Points views"
-        className="points-view-tabs border-b border-border"
+        className="border-b border-border"
         items={[
           {
             key: "overview",

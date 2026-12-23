@@ -5,7 +5,7 @@ import { CheckInConfirmation } from "./member-check-in-form";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { formatDateTime } from "@/lib/presentation";
-import { Badge, FormMessage } from "@/components/ui";
+import { Badge, Disclosure, FormMessage } from "@/components/ui";
 import {
   changeOfficerSignup,
   changeOfficerSlots,
@@ -353,7 +353,7 @@ export default function OfficerCheckInForm({
                         Select the shifts you attended
                       </legend>
                       <button
-                        className="button-secondary !min-h-8 rounded-md border px-2.5 py-1 text-xs font-medium disabled:opacity-60"
+                        className="button-secondary min-h-8 rounded-md border px-2.5 py-1 text-xs font-medium disabled:opacity-60"
                         type="button"
                         disabled={busy}
                         onClick={() => {
@@ -480,55 +480,49 @@ export default function OfficerCheckInForm({
             )}
           </form>
 
-          <details className="event-roster-disclosure">
-            <summary>Manage signup</summary>
-            <div className="mt-3 space-y-3">
-              {hasTimeSlots ? (
-                slotSignupEditor
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <div
-                    role="group"
-                    aria-label="Signup type"
-                    className="segmented-control"
-                  >
-                    {(["volunteer", "attendee"] as const).map((type) => {
-                      const isCurrent = participationType === type;
-                      const label =
-                        type === "volunteer" ? "Volunteer" : "Attend";
-                      return (
-                        <button
-                          key={type}
-                          type="button"
-                          disabled={busy || isCurrent}
-                          aria-pressed={isCurrent}
-                          aria-busy={pendingAction === `signup-${type}`}
-                          onClick={() => runSignup(type)}
-                          className="segmented-control__item"
-                          data-tone="brand"
-                        >
-                          {pendingAction === `signup-${type}`
-                            ? "Updating…"
-                            : label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-busy={pendingAction === "cancel"}
-                    onClick={() => runSignup(participationType, true)}
-                    className="compact-action-button compact-action-button--remove"
-                  >
-                    {pendingAction === "cancel"
-                      ? "Cancelling…"
-                      : "Cancel signup"}
-                  </button>
+          <Disclosure summary="Manage signup" contentClassName="mt-3 space-y-3">
+            {hasTimeSlots ? (
+              slotSignupEditor
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Signup type"
+                  className="segmented-control"
+                >
+                  {(["volunteer", "attendee"] as const).map((type) => {
+                    const isCurrent = participationType === type;
+                    const label = type === "volunteer" ? "Volunteer" : "Attend";
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        disabled={busy || isCurrent}
+                        aria-pressed={isCurrent}
+                        aria-busy={pendingAction === `signup-${type}`}
+                        onClick={() => runSignup(type)}
+                        className="segmented-control__item"
+                        data-tone="brand"
+                      >
+                        {pendingAction === `signup-${type}`
+                          ? "Updating…"
+                          : label}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
-          </details>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-busy={pendingAction === "cancel"}
+                  onClick={() => runSignup(participationType, true)}
+                  className="compact-action-button compact-action-button--remove"
+                >
+                  {pendingAction === "cancel" ? "Cancelling…" : "Cancel signup"}
+                </button>
+              </div>
+            )}
+          </Disclosure>
         </div>
       )}
 

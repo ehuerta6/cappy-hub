@@ -5,8 +5,8 @@ import { Calendar, Clock, LogIn } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { eventStatus } from "@/lib/event-status";
 import { formatCalendarDate, formatEventSchedule } from "@/lib/presentation";
-import { CappyEmptyState } from "@/components/cappy-mascot";
-import { CappyPeek } from "@/components/cappy-peek";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
 import MemberCheckInForm from "./member-check-in-form";
 import OfficerCheckInForm from "./officer-check-in-form";
 

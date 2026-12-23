@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import NotificationList from "./notification-list";
 import { getAuthorizationContext } from "@/lib/authorization";
 import { enrichOfficerNotifications } from "@/lib/notification-enrichment";
@@ -37,9 +38,12 @@ export default async function NotificationsPage() {
         description="Your in-app notification history, with read status."
       />
       {total === 0 ? (
-        <section className={styles.empty} aria-live="polite">
-          <h2>You’re all caught up</h2>
-          <p>New notifications will appear here.</p>
+        <section aria-live="polite">
+          <CappyEmptyState
+            scene="nap"
+            title="You’re all caught up"
+            description="New notifications will appear here."
+          />
         </section>
       ) : (
         <>

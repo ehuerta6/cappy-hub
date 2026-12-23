@@ -1,10 +1,10 @@
 "use client";
 
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useActionState, useEffect } from "react";
 import { ActionFeedback } from "@/components/ui";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { emitToast } from "@/components/toast-region";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState } from "@/lib/form-feedback";
 import { removeTask, restoreTask, setTaskNeedStatus } from "./actions";
 

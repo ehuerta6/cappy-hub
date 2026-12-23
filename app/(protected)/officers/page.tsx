@@ -9,11 +9,12 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUpRight, GraduationCap, Mail, Pencil } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { CopyEmailsButton, CopyTextButton } from "@/components/copy-button";
-import { OfficerAvatar } from "@/components/officer-avatar";
-import { ExportCsvButton } from "@/components/export-csv-button";
-import { CappyEmptyState } from "@/components/cappy-mascot";
-import { CappyPeek } from "@/components/cappy-peek";
+import { CopyEmailsButton, CopyTextButton } from "@/components/ui/copy-button";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
+import { ViewTabs } from "@/components/ui/view-tabs";
 import {
   ActionLink,
   Badge,
@@ -278,85 +279,59 @@ export default async function OfficersPage({
         }
       />
 
-      <nav
-        aria-label="Officer quick views"
-        className="relative flex flex-wrap gap-5 border-b border-border"
-      >
-        <CappyPeek
-          scene="directory"
-          height={42}
-          className="absolute -bottom-px right-2 hidden md:block"
-        />
-        <Link
-          href={quickViewHref("all", undefined, "directory")}
-          aria-current={
-            view === "directory" &&
-            effectiveScope === "all" &&
-            !effectiveWarningFilter
-              ? "page"
-              : undefined
-          }
-          className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-            view === "directory" &&
-            effectiveScope === "all" &&
-            !effectiveWarningFilter
-              ? "border-brand text-brand"
-              : "border-transparent text-secondary hover:text-foreground"
-          }`}
-        >
-          All officers
-        </Link>
-        <Link
-          href={quickViewHref("all", undefined, "activity")}
-          aria-current={view === "activity" ? "page" : undefined}
-          className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-            view === "activity"
-              ? "border-brand text-brand"
-              : "border-transparent text-secondary hover:text-foreground"
-          }`}
-        >
-          Activity
-        </Link>
-        {showBranchScope && (
-          <Link
-            href={quickViewHref("branch", undefined, "directory")}
-            aria-current={
+      <ViewTabs
+        label="Officer quick views"
+        className="border-b border-border"
+        trailing={
+          <CappyPeek
+            scene="directory"
+            height={42}
+            className="absolute -bottom-px right-2 hidden md:block"
+          />
+        }
+        items={[
+          {
+            key: "all",
+            label: "All officers",
+            href: quickViewHref("all", undefined, "directory"),
+            active:
               view === "directory" &&
-              effectiveScope === "branch" &&
-              !effectiveWarningFilter
-                ? "page"
-                : undefined
-            }
-            className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-              view === "directory" &&
-              effectiveScope === "branch" &&
-              !effectiveWarningFilter
-                ? "border-brand text-brand"
-                : "border-transparent text-secondary hover:text-foreground"
-            }`}
-          >
-            {actor.branchIds.length === 1 ? "My branch" : "My branches"}
-          </Link>
-        )}
-        {admin && (
-          <Link
-            href={quickViewHref("all", "review", "directory")}
-            aria-current={
-              view === "directory" && effectiveWarningFilter === "review"
-                ? "page"
-                : undefined
-            }
-            className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-              view === "directory" && effectiveWarningFilter === "review"
-                ? "border-brand text-brand"
-                : "border-transparent text-secondary hover:text-foreground"
-            }`}
-          >
-            3+ warnings
-            {reviewOfficerCount > 0 ? ` (${reviewOfficerCount})` : ""}
-          </Link>
-        )}
-      </nav>
+              effectiveScope === "all" &&
+              !effectiveWarningFilter,
+          },
+          {
+            key: "activity",
+            label: "Activity",
+            href: quickViewHref("all", undefined, "activity"),
+            active: view === "activity",
+          },
+          ...(showBranchScope
+            ? [
+                {
+                  key: "branch",
+                  label:
+                    actor.branchIds.length === 1 ? "My branch" : "My branches",
+                  href: quickViewHref("branch", undefined, "directory"),
+                  active:
+                    view === "directory" &&
+                    effectiveScope === "branch" &&
+                    !effectiveWarningFilter,
+                },
+              ]
+            : []),
+          ...(admin
+            ? [
+                {
+                  key: "review",
+                  label: `3+ warnings${reviewOfficerCount > 0 ? ` (${reviewOfficerCount})` : ""}`,
+                  href: quickViewHref("all", "review", "directory"),
+                  active:
+                    view === "directory" && effectiveWarningFilter === "review",
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <ListFilterBar
         key={JSON.stringify(filters)}

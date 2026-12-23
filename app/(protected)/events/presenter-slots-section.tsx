@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Tables } from "@/lib/database.types";
-import { OfficerAvatar } from "@/components/officer-avatar";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import { SectionHeading } from "@/components/ui";
 
 export type PresenterSlot = Pick<
@@ -66,7 +66,7 @@ export default function PresenterSlotsSection({
                 href={slot.resource_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="button-secondary inline-flex !min-h-8 items-center rounded-md border px-2.5 py-1 text-xs font-medium no-underline"
+                className="button-secondary inline-flex min-h-8 items-center rounded-md border px-2.5 py-1 text-xs font-medium no-underline"
               >
                 <span>Resource link</span>
                 <span className="sr-only"> (opens in a new tab)</span>

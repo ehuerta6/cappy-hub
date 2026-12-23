@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { Badge, NegativePointValue, PointValue } from "@/components/ui";
-import { OfficerAvatar } from "@/components/officer-avatar";
-import { CappyPeek } from "@/components/cappy-peek";
-import { TopRankPill } from "@/components/ranking-visuals";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
+import { TopRankPill } from "@/components/points/ranking-visuals";
 import { getTopRankTier } from "@/lib/points-ranking";
 
 export type RankingRow = {
@@ -89,7 +90,7 @@ export default function PointsRankingTableClient({
                   <Link
                     href={officerHref(officer.id)}
                     data-podium-rank={tier}
-                    className={`group flex flex-col items-center gap-2.5 rounded-xl border px-4 py-4 text-center transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${style.card}`}
+                    className={`group flex flex-col items-center gap-2.5 rounded-lg border px-4 py-4 text-center transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${style.card}`}
                   >
                     <TopRankPill tier={tier} />
                     <OfficerAvatar
@@ -100,7 +101,7 @@ export default function PointsRankingTableClient({
                     />
                     <div className="min-w-0 max-w-full space-y-1">
                       <div className="flex items-center justify-center gap-1.5">
-                        <span className="truncate text-sm font-semibold text-foreground group-hover:underline group-hover:underline-offset-3">
+                        <span className="truncate text-sm font-semibold text-foreground">
                           {officer.name}
                         </span>
                         {isMe && <Badge tone="blue">You</Badge>}
@@ -148,9 +149,12 @@ export default function PointsRankingTableClient({
         </div>
       )}
       {filteredRows.length === 0 ? (
-        <p className="points-ranking-empty" role="status">
-          No officers match &ldquo;{query.trim()}&rdquo;.
-        </p>
+        <CappyEmptyState
+          scene="detective"
+          compact
+          role="status"
+          title={`No officers match “${query.trim()}”.`}
+        />
       ) : (
         <>
           <ul

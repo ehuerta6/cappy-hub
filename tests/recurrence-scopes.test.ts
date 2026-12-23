@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { recurrenceMutation } from "@/lib/recurrence-mutation";
 import { recurrenceFromRule, expandRecurrenceDates } from "@/lib/recurrence";
 import { denverTimestamp, denverParts } from "@/lib/event-time";
-import { RecurrenceScope } from "@/components/recurrence-scope";
+import { RecurrenceScope } from "@/components/forms/recurrence-scope";
 
 const form = () => {
   const data = new FormData();

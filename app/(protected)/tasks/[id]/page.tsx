@@ -18,18 +18,20 @@ import {
   resolveAcademicPeriod,
 } from "@/lib/academic-periods";
 import { notFound } from "next/navigation";
-import ContextualBackLink from "@/components/contextual-back-link";
-import { CopyCanonicalLinkButton } from "@/components/copy-button";
-import { OfficerAvatar } from "@/components/officer-avatar";
+import ContextualBackLink from "@/components/ui/contextual-back-link";
+import { CopyCanonicalLinkButton } from "@/components/ui/copy-button";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import {
   ActionLink,
   BranchBadges,
   CatalogValueBadge,
+  InlineEmpty,
   PageHeader,
   PointValue,
   SectionHeading,
   StatusBadge,
   SuccessNotice,
+  SummaryStatCard,
   TableFrame,
 } from "@/components/ui";
 import {
@@ -47,7 +49,7 @@ import {
   TaskRestoreForm,
 } from "../task-remove-form";
 import { currentDenverWeek } from "@/lib/current-denver-week";
-import { ResourceLinksList } from "@/components/resource-links-list";
+import { ResourceLinksList } from "@/components/forms/resource-links-list";
 import TaskSelfAssignForm, {
   TaskSelfCompletionForm,
 } from "../task-action-form";
@@ -270,27 +272,18 @@ export default async function TaskDetailPage({
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Due
-          </p>
-          <p className="mt-1 text-sm font-semibold text-foreground">
+        <SummaryStatCard label="Due">
+          <p className="text-sm font-semibold text-foreground">
             {formatTaskDeadline(task.due_date, task.due_time)}
           </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Points
-          </p>
-          <p className="mt-1 text-sm font-semibold text-foreground">
+        </SummaryStatCard>
+        <SummaryStatCard label="Points">
+          <p className="text-sm font-semibold text-foreground">
             <PointValue value={task.points} />
           </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Status &amp; progress
-          </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        </SummaryStatCard>
+        <SummaryStatCard label="Status & progress">
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             {task.no_longer_needed_at && (
               <StatusBadge status="No longer needed" />
             )}
@@ -301,21 +294,18 @@ export default async function TaskDetailPage({
               </span>
             )}
           </div>
-        </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-            Category
-          </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        </SummaryStatCard>
+        <SummaryStatCard label="Category">
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <CatalogValueBadge color={task.task_types?.color}>
               {formatLabel(task.task_type)}
             </CatalogValueBadge>
             <BranchBadges branches={[task.branches]} />
           </div>
-        </div>
+        </SummaryStatCard>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(19rem,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(19.5rem,1fr)]">
         <div className="min-w-0 space-y-5">
           <section
             aria-label="Task overview"
@@ -370,9 +360,7 @@ export default async function TaskDetailPage({
               }
             />
             {assignmentCount === 0 ? (
-              <p className="text-sm text-muted">
-                No Officers are assigned to this task.
-              </p>
+              <InlineEmpty>No Officers are assigned to this task.</InlineEmpty>
             ) : (
               <TableFrame compact label="Task assignment progress">
                 <table>
@@ -590,7 +578,7 @@ export default async function TaskDetailPage({
                 })}
               </ul>
             ) : (
-              <p className="text-sm text-muted">No linked Events.</p>
+              <InlineEmpty>No linked Events.</InlineEmpty>
             )}
           </section>
         </div>

@@ -1,4 +1,4 @@
-import { DetailPageSkeleton } from "@/components/route-skeleton";
+import { DetailPageSkeleton } from "@/components/ui/route-skeleton";
 
 export default function TaskDetailLoading() {
   return <DetailPageSkeleton label="Loading Task details" />;

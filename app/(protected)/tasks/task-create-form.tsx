@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { emitToast } from "@/components/ui/toast-region";
 import type { Tables } from "@/lib/database.types";
 import { formatLabel } from "@/lib/presentation";
 import {
@@ -10,10 +11,11 @@ import {
 } from "@/lib/form-feedback";
 import {
   ActionFeedback,
+  Disclosure,
   FieldError,
   fieldLabelClassName,
 } from "@/components/ui";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   recurrencePointsImpact,
   type RecurrencePointsImpactOccurrence,
@@ -24,14 +26,14 @@ import {
   RecurrenceScope,
   changedFormFields,
   type RecurrenceSeries,
-} from "@/components/recurrence-scope";
+} from "@/components/forms/recurrence-scope";
 import { createTask, editRecurringTask, editStandaloneTask } from "./actions";
-import { RecurrenceFields } from "@/components/recurrence-fields";
-import { TaskEventCombobox } from "@/components/task-event-combobox";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { SearchableOfficerChecklist } from "@/components/officer-checklist-filter";
-import NotificationSettingsFields from "@/components/notification-settings-fields";
-import ResourceLinksEditor from "@/components/resource-links-editor";
+import { RecurrenceFields } from "@/components/forms/recurrence-fields";
+import { TaskEventCombobox } from "@/components/forms/task-event-combobox";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { SearchableOfficerChecklist } from "@/components/forms/officer-checklist-filter";
+import NotificationSettingsFields from "@/components/forms/notification-settings-fields";
+import ResourceLinksEditor from "@/components/forms/resource-links-editor";
 import {
   resourceLinksForForm,
   type ResourceLinkView,
@@ -172,10 +174,15 @@ export default function TaskCreateForm({
       ? "Save task"
       : "Create task";
 
+  useEffect(() => {
+    if (state.error) emitToast(state.error, "error");
+  }, [state]);
+
   return (
     <form
       ref={formRef}
       action={action}
+      aria-busy={pending}
       className="event-form task-form"
       onChange={(event) => {
         updateEditedFields();
@@ -421,57 +428,58 @@ export default function TaskCreateForm({
       {!task && (
         <fieldset className="event-form-section lg:col-span-2">
           <legend>Assign Officers (optional)</legend>
-          <details
-            className="group"
+          <Disclosure
+            variant="row"
             open={
               initialOfficerIds.size > 0 ||
               Boolean(fieldErrors.officer_ids || fieldErrors.assignment_scope)
             }
+            contentClassName="mt-3 space-y-3 border-t border-border pt-3"
+            summary={
+              <>
+                <span className="text-sm text-muted group-hover:text-foreground">
+                  Pre-assign Officers when this Task is created
+                  {initialOfficerIds.size > 0
+                    ? ` (${initialOfficerIds.size} selected)`
+                    : ""}
+                </span>
+                <span className="rounded border border-border-strong bg-surface-muted px-2.5 py-1 text-xs font-medium text-secondary">
+                  Configure
+                </span>
+              </>
+            }
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-sm text-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
-              <span>
-                Pre-assign Officers when this Task is created
-                {initialOfficerIds.size > 0
-                  ? ` (${initialOfficerIds.size} selected)`
-                  : ""}
-              </span>
-              <span className="rounded border border-border-strong bg-surface-muted px-2.5 py-1 text-xs font-medium text-secondary">
-                Configure
-              </span>
-            </summary>
-            <div className="mt-3 space-y-3 border-t border-border pt-3">
-              <p className="event-form-section-description">
-                Selected Officers will be assigned when this Task is created.
-                For a recurring Task, choose whether to assign them to this
-                occurrence or every occurrence in the series.
-              </p>
-              <SearchableOfficerChecklist
-                officers={officers}
-                initialSelectedIds={[...initialOfficerIds]}
-                disabled={pending}
-              />
-              <FieldError id="task-officers-error">
-                {fieldErrors.officer_ids}
+            <p className="event-form-section-description">
+              Selected Officers will be assigned when this Task is created. For
+              a recurring Task, choose whether to assign them to this occurrence
+              or every occurrence in the series.
+            </p>
+            <SearchableOfficerChecklist
+              officers={officers}
+              initialSelectedIds={[...initialOfficerIds]}
+              disabled={pending}
+            />
+            <FieldError id="task-officers-error">
+              {fieldErrors.officer_ids}
+            </FieldError>
+            <label className={`max-w-xs ${fieldLabelClassName}`}>
+              Apply assignments to
+              <select
+                name="assignment_scope"
+                defaultValue={submittedValue(
+                  state.values,
+                  "assignment_scope",
+                  "occurrence",
+                )}
+              >
+                <option value="occurrence">This occurrence only</option>
+                <option value="series">All occurrences in the series</option>
+              </select>
+              <FieldError id="task-assignment-scope-error">
+                {fieldErrors.assignment_scope}
               </FieldError>
-              <label className={`max-w-xs ${fieldLabelClassName}`}>
-                Apply assignments to
-                <select
-                  name="assignment_scope"
-                  defaultValue={submittedValue(
-                    state.values,
-                    "assignment_scope",
-                    "occurrence",
-                  )}
-                >
-                  <option value="occurrence">This occurrence only</option>
-                  <option value="series">All occurrences in the series</option>
-                </select>
-                <FieldError id="task-assignment-scope-error">
-                  {fieldErrors.assignment_scope}
-                </FieldError>
-              </label>
-            </div>
-          </details>
+            </label>
+          </Disclosure>
         </fieldset>
       )}
       <NotificationSettingsFields

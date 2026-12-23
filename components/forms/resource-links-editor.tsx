@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { buttonClassName } from "@/components/ui";
 import {
   resourceLinkKinds,
   resourceLinkLabel,
@@ -158,14 +159,20 @@ export default function ResourceLinksEditor({
                 key={kind}
                 type="button"
                 onClick={() => addRow(kind)}
-                className="button-secondary !min-h-8 px-2.5 py-1 text-xs"
+                className={buttonClassName({
+                  variant: "secondary",
+                  size: "sm",
+                })}
               >
                 + {kindNames[kind]}
               </button>
             ))}
             <button
               ref={addButtonRef}
-              className="button-secondary shrink-0"
+              className={buttonClassName({
+                variant: "secondary",
+                className: "shrink-0",
+              })}
               type="button"
               onClick={() => addRow("custom")}
             >
@@ -269,7 +276,10 @@ export default function ResourceLinksEditor({
                   />
                 </label>
                 <button
-                  className="button-secondary button-danger min-h-11 sm:col-start-3 sm:row-span-2 sm:row-start-1"
+                  className={buttonClassName({
+                    variant: "danger",
+                    className: "sm:col-start-3 sm:row-span-2 sm:row-start-1",
+                  })}
                   type="button"
                   aria-label={`Remove link ${index + 1}`}
                   onClick={() => removeRow(resource.rowId)}
@@ -282,7 +292,7 @@ export default function ResourceLinksEditor({
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               ref={addButtonRef}
-              className="button-secondary min-h-11"
+              className={buttonClassName({ variant: "secondary" })}
               type="button"
               onClick={() => addRow("custom")}
             >
@@ -293,7 +303,10 @@ export default function ResourceLinksEditor({
                 key={kind}
                 type="button"
                 onClick={() => addRow(kind)}
-                className="button-secondary !min-h-9 px-2.5 py-1 text-xs"
+                className={buttonClassName({
+                  variant: "secondary",
+                  className: "min-h-9 px-2.5 py-1 text-xs",
+                })}
               >
                 + {kindNames[kind]}
               </button>

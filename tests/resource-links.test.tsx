@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ResourceLinksList } from "@/components/resource-links-list";
+import { ResourceLinksList } from "@/components/forms/resource-links-list";
 import {
   eventResourceLinksInputSchema,
   taskResourceLinksInputSchema,

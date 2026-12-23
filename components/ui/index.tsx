@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Route } from "next";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { displayPoints } from "@/lib/participation";
 import { formatLabel } from "@/lib/presentation";
 import type { FormActionState } from "@/lib/form-feedback";
@@ -8,7 +9,7 @@ import { successNotice } from "@/lib/mutation-feedback";
 import {
   AutoSubmitFilterForm,
   FilterSubmitButton,
-} from "@/components/list-filter-auto-submit";
+} from "@/components/ui/list-filter-auto-submit";
 
 export const fieldLabelClassName = "block text-sm font-medium text-secondary";
 export const fieldDescriptionClassName = "text-sm text-muted";
@@ -26,6 +27,133 @@ export const popupSurfaceClassName =
 export const popupListClassName = "max-h-72 overflow-y-auto";
 export const popupOptionClassName =
   "flex cursor-default items-start gap-2 rounded-md px-2 py-2 text-sm text-secondary outline-none data-[highlighted]:bg-hover data-[selected]:bg-hover data-[selected]:font-medium data-[selected]:text-foreground";
+
+export type ButtonVariant = "primary" | "secondary" | "danger";
+export type ButtonSize = "sm" | "md" | "lg";
+
+const buttonVariantClasses: Record<ButtonVariant, string> = {
+  primary: "button-primary",
+  secondary: "button-secondary border",
+  danger: "button-secondary button-danger border",
+};
+
+const buttonSizeClasses: Record<ButtonSize, string> = {
+  sm: "min-h-8 px-2.5 py-1 text-xs",
+  md: "min-h-11 px-3 py-2 text-sm lg:min-h-0",
+  lg: "min-h-11 px-4 py-2.5 text-sm",
+};
+
+export function buttonClassName({
+  variant = "secondary",
+  size = "md",
+  fullWidth = false,
+  className = "",
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  className?: string;
+} = {}) {
+  return [
+    buttonVariantClasses[variant],
+    "inline-flex items-center justify-center gap-1.5 rounded-md font-medium disabled:opacity-60",
+    buttonSizeClasses[size],
+    fullWidth ? "w-full" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+export function Disclosure({
+  summary,
+  children,
+  variant = "button",
+  open,
+  className = "",
+  summaryClassName = "",
+  contentClassName = "mt-3",
+}: {
+  summary: ReactNode;
+  children: ReactNode;
+  variant?: "button" | "row";
+  open?: boolean;
+  className?: string;
+  summaryClassName?: string;
+  contentClassName?: string;
+}) {
+  return (
+    <details
+      open={open}
+      className={`cappy-disclosure cappy-disclosure--${variant} group ${className}`.trim()}
+    >
+      <summary className={summaryClassName || undefined}>
+        {variant === "button" ? (
+          <>
+            <ChevronRight
+              aria-hidden="true"
+              size={14}
+              className="cappy-disclosure__chevron"
+            />
+            <span>{summary}</span>
+          </>
+        ) : (
+          <>
+            <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+              {summary}
+            </span>
+            <ChevronRight
+              aria-hidden="true"
+              size={15}
+              className="cappy-disclosure__chevron"
+            />
+          </>
+        )}
+      </summary>
+      <div className={contentClassName}>{children}</div>
+    </details>
+  );
+}
+
+export function InlineEmpty({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <p
+      className={`rounded-md border border-dashed border-border bg-surface-muted/30 px-3 py-2.5 text-sm text-muted ${className}`.trim()}
+    >
+      {children}
+    </p>
+  );
+}
+
+export function SummaryStatCard({
+  label,
+  children,
+  meta,
+  className = "",
+}: {
+  label: string;
+  children: ReactNode;
+  meta?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-lg border border-border bg-surface px-4 py-3 ${className}`.trim()}
+    >
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+        {label}
+      </p>
+      <div className="mt-1">{children}</div>
+      {meta ? <div className="mt-1 text-xs text-muted">{meta}</div> : null}
+    </div>
+  );
+}
 
 export function FormMessage({
   kind,
@@ -138,14 +266,20 @@ export function SectionHeading({
 export function ActionLink<T extends string>({
   href,
   children,
+  variant = "primary",
 }: {
   href: Route<T>;
   children: ReactNode;
+  variant?: ButtonVariant;
 }) {
   return (
     <Link
       href={href}
-      className="button-primary inline-flex min-h-11 w-fit max-w-full items-center justify-center break-words rounded-md px-3 py-2 text-sm font-medium lg:min-h-0"
+      className={buttonClassName({
+        variant,
+        size: "md",
+        className: "w-fit max-w-full break-words",
+      })}
     >
       {children}
     </Link>
@@ -321,7 +455,7 @@ export function ListFilterBar({
       <AutoSubmitFilterForm
         action={action}
         label={label}
-        className="!flex w-full !max-w-none flex-wrap items-end gap-2.5"
+        className="flex w-full max-w-none flex-wrap items-end gap-2.5"
       >
         {children}
         <div className="flex w-full min-h-10 flex-wrap items-center gap-3 sm:w-auto">
@@ -330,7 +464,7 @@ export function ListFilterBar({
             <Link
               href={clearHref}
               aria-label={`Clear current ${label.toLowerCase()}`}
-              className="inline-flex min-h-11 items-center rounded-md border border-border-strong px-3 py-2 text-sm font-medium text-secondary underline-offset-4 hover:bg-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:min-h-0"
+              className={buttonClassName({ variant: "secondary", size: "md" })}
             >
               Clear filters
             </Link>

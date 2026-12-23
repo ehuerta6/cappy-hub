@@ -9,7 +9,7 @@ vi.mock("@/app/(protected)/admin/periods/actions", () => ({
   saveAcademicPeriodAction: vi.fn(),
 }));
 
-vi.mock("@/components/academic-period-selector", () => ({
+vi.mock("@/components/layout/academic-period-selector", () => ({
   AcademicPeriodWriteContextField: () => null,
 }));
 

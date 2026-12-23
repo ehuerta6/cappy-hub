@@ -16,7 +16,7 @@ import {
   dialogSurfaceClassName,
   dialogTitleClassName,
 } from "@/components/ui";
-import { CappyMascot } from "@/components/cappy-mascot";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
 
 export type ConfirmationContext = {
   label: string;

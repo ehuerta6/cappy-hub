@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CappyMascot } from "./cappy-mascot";
-import { emitToast } from "./toast-region";
+import { emitToast } from "@/components/ui/toast-region";
 
 const KONAMI_SEQUENCE = [
   "arrowup",

@@ -6,7 +6,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, History, Link2, MapPin, Search, X } from "lucide-react";
 import { Badge, CatalogValueBadge } from "@/components/ui";
-import { emitToast } from "@/components/toast-region";
+import { emitToast } from "@/components/ui/toast-region";
 import {
   formatEventPointsSummary,
   formatPoints,

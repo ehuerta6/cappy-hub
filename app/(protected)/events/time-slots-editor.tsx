@@ -285,7 +285,7 @@ export default function TimeSlotsEditor({
                           key={divisor}
                           type="button"
                           onClick={() => applyEqualCount(divisor)}
-                          className="!min-h-6 rounded border border-border-strong bg-surface px-2 py-0.5 text-xs font-medium text-secondary hover:border-brand-border hover:bg-brand-bg hover:text-brand"
+                          className="min-h-6 rounded border border-border-strong bg-surface px-2 py-0.5 text-xs font-medium text-secondary hover:border-brand-border hover:bg-brand-bg hover:text-brand"
                         >
                           {divisor} slots
                         </button>

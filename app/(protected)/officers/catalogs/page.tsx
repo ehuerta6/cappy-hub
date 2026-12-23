@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import ContextualBackLink from "@/components/contextual-back-link";
+import ContextualBackLink from "@/components/ui/contextual-back-link";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import { PageHeader } from "@/components/ui";
+import { ViewTabs } from "@/components/ui/view-tabs";
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -175,46 +177,53 @@ export default async function OfficerCatalogsPage({
         title="Officer catalogs"
         description="Manage Positions, Branches, Event Types, Task Types, reusable Event locations and Cappy Phrases."
       />
-      <p className="text-sm text-muted">
+      <p className="max-w-3xl text-sm text-muted">
         Required system Positions are protected. Deleted values stay readable on
         existing records and can be restored. Existing retired or unavailable
         values appear in Deleted without changing their history.
       </p>
-      <nav aria-label="Catalog categories" className="catalog-category-nav">
-        {CATALOG_CATEGORIES.map((item) => {
+      <ViewTabs
+        label="Catalog categories"
+        className="border-b border-border"
+        items={CATALOG_CATEGORIES.map((item) => {
           const count = countsByCatalog[item.catalog];
-          return (
-            <Link
-              key={item.value}
-              href={contextHref(catalogUrl(item.value, status))}
-              aria-current={item.value === category ? "page" : undefined}
-              className={
-                item.value === category
-                  ? "catalog-category-link catalog-category-link-active"
-                  : "catalog-category-link"
-              }
-            >
-              {item.label}
-              {count !== null && count !== undefined ? ` (${count})` : ""}
-            </Link>
-          );
+          return {
+            key: item.value,
+            label:
+              count !== null && count !== undefined
+                ? `${item.label} (${count})`
+                : item.label,
+            href: contextHref(catalogUrl(item.value, status)),
+            active: item.value === category,
+          };
         })}
-      </nav>
-      <nav aria-label="Catalog status" className="flex gap-4 text-sm">
+      />
+      <nav aria-label="Catalog status" className="segmented-control">
         <Link
           href={contextHref(catalogUrl(category))}
           aria-current={status === "active" ? "page" : undefined}
+          className="segmented-control__item"
+          data-tone="brand"
         >
           Active values
         </Link>
         <Link
           href={contextHref(catalogUrl(category, "deleted"))}
           aria-current={status === "deleted" ? "page" : undefined}
+          className="segmented-control__item"
+          data-tone="brand"
         >
           Deleted values
         </Link>
       </nav>
-      <section aria-labelledby="catalog-category-heading" className="space-y-3">
+      <section
+        aria-labelledby="catalog-category-heading"
+        className={
+          isCappyPhrases
+            ? "space-y-3"
+            : "space-y-4 rounded-lg border border-border bg-surface p-5"
+        }
+      >
         {isCappyPhrases ? (
           <CappyPhrasesManager
             key={status}
@@ -233,10 +242,11 @@ export default async function OfficerCatalogsPage({
               readOnly={periodSelection.isHistorical}
             />
             {records.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-8 text-center text-sm text-muted">
-                No {status === "deleted" ? "deleted " : ""}
-                {categoryDefinition.label.toLowerCase()} yet.
-              </p>
+              <CappyEmptyState
+                scene="archive"
+                title={`No ${status === "deleted" ? "deleted " : ""}${categoryDefinition.label.toLowerCase()} yet.`}
+                compact
+              />
             ) : null}
           </>
         )}

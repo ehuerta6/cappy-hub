@@ -16,7 +16,7 @@ vi.mock("@/app/(protected)/tasks/actions", () => ({
 import EventForm from "@/app/(protected)/events/event-form";
 import { saveEvent } from "@/app/(protected)/events/actions";
 import TaskCreateForm from "@/app/(protected)/tasks/task-create-form";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   eventPointsImpactMessage,
   recurrencePointsImpact,

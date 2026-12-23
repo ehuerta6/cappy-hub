@@ -968,6 +968,7 @@ export type Database = {
           event_time_slot_id: number | null;
           id: number;
           officer_id: number;
+          participation_attendance_withdrawn: boolean;
           participation_schedule_suspended: boolean;
           participation_superseded_at: string | null;
           points: number;
@@ -992,6 +993,7 @@ export type Database = {
           event_time_slot_id?: number | null;
           id?: number;
           officer_id: number;
+          participation_attendance_withdrawn?: boolean;
           participation_schedule_suspended?: boolean;
           participation_superseded_at?: string | null;
           points: number;
@@ -1016,6 +1018,7 @@ export type Database = {
           event_time_slot_id?: number | null;
           id?: number;
           officer_id?: number;
+          participation_attendance_withdrawn?: boolean;
           participation_schedule_suspended?: boolean;
           participation_superseded_at?: string | null;
           points?: number;
@@ -1742,6 +1745,7 @@ export type Database = {
           id: number | null;
           officer_id: number | null;
           officer_name: string | null;
+          participation_attendance_withdrawn: boolean | null;
           participation_schedule_suspended: boolean | null;
           participation_superseded_at: string | null;
           points: number | null;

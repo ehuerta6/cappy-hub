@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/browser";
 import { formatDateTime } from "@/lib/presentation";
-import { emitToast } from "@/components/toast-region";
+import { emitToast } from "@/components/ui/toast-region";
 import { Badge } from "@/components/ui";
 
 type AttendanceTarget = "checked_in" | "absent" | "pending";

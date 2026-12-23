@@ -250,8 +250,11 @@ begin
     from public.event_time_slot_officers x join public.event_officers eo
       on eo.event_id=x.event_id and eo.officer_id=x.officer_id and eo.removed_at is null
     where x.event_id=e.id and x.officer_id=actor;
-  if exists(select 1 from public.event_officers eo where eo.event_id=e.id
-      and eo.officer_id=actor and eo.removed_at is null) and current_slots=selected then return; end if;
+  -- A historical correction can leave an active signup with no shifts.
+  -- Empty QR selections unregister the Officer even in that state.
+  if current_slots=selected and exists(select 1 from public.event_officers eo
+      where eo.event_id=e.id and eo.officer_id=actor and eo.removed_at is null)
+      = (cardinality(selected)>0) then return; end if;
   perform 1 from public.officers where id=actor and status='active' for share;
   if not found then raise exception 'Officer is not active'; end if;
   if cardinality(selected)>0 then
@@ -451,6 +454,57 @@ revoke all on function public.delete_event_member(bigint,bigint) from public,ano
 grant execute on function public.delete_event_member(bigint,bigint) to authenticated;
 
 
+-- Reconfirmation can restore this automatic credit. A corrected end time
+-- alone cannot, and an intentional removal must remain independent.
+alter table public.point_transactions
+  add column participation_attendance_withdrawn boolean not null default false,
+  drop constraint point_transactions_removed_pair_check;
+alter table public.point_transactions
+  add constraint point_transactions_removed_pair_check check (
+    (removed_at is null and removed_by is null) or
+    (removed_at is not null and removed_by is not null) or
+    (removed_at is not null and removed_by is null and award_type='participation'
+      and (participation_schedule_suspended or participation_attendance_withdrawn))
+  ),
+  add constraint point_transactions_attendance_withdrawal_shape check (
+    not participation_attendance_withdrawn or (
+      award_type='participation' and removed_at is not null and removed_by is null
+      and removed_by_officer_id is null and participation_superseded_at is null
+      and not participation_schedule_suspended and not slot_selection_removed
+      and not event_delete_suspended and not task_reconciliation_suspended)
+  );
+
+create or replace view public.point_history with (security_invoker=true) as
+  select p.id,p.officer_id,p.event_id,p.points,p.reason,p.award_type,
+    p.created_by,p.created_at,p.removed_at,p.removed_by,p.updated_at,p.updated_by,p.task_id,
+    o.name as officer_name,e.name as event_name,
+    creator.name as created_by_name,remover.name as removed_by_name,
+    t.title as task_title,
+    pg_catalog.concat_ws(' ',o.name,p.reason,e.name,t.title) as search_text,
+    e.event_date as event_date,
+    case
+      when e.id is not null then e.event_date
+      when t.id is not null then t.due_date
+      else (p.created_at at time zone 'America/Denver')::date
+    end as activity_date,
+    p.created_by_officer_id,p.updated_by_officer_id,p.removed_by_officer_id,
+    updater.name as updated_by_name,p.participation_superseded_at,
+    p.participation_schedule_suspended,
+    (p.removed_at is not null and not p.slot_selection_removed and p.award_type='participation'
+      and p.participation_superseded_at is null
+      and (p.removed_by is not null or p.removed_by_officer_id is not null)) as premature_confirmation_available,
+    p.participation_attendance_withdrawn
+  from public.point_transactions p
+  join public.officers o on o.id=p.officer_id
+  left join public.events e on e.id=p.event_id
+  left join public.tasks t on t.id=p.task_id
+  left join public.officers creator on creator.id=p.created_by_officer_id
+    or (p.created_by_officer_id is null and creator.auth_user_id=p.created_by)
+  left join public.officers remover on remover.id=p.removed_by_officer_id
+    or (p.removed_by_officer_id is null and remover.auth_user_id=p.removed_by)
+  left join public.officers updater on updater.id=p.updated_by_officer_id
+    or (p.updated_by_officer_id is null and updater.auth_user_id=p.updated_by);
+
 -- Attendance-enabled occurrences earn automatic participation only for confirmed records.
 create function private.reconcile_event_participation(
   p_event_id bigint,p_source_changed boolean,p_reprice_officer_id bigint
@@ -462,6 +516,30 @@ declare e public.events%rowtype; target record; award public.point_transactions%
 begin
   select * into e from public.events where id=p_event_id for update;
   if not found or e.deleted_at is not null or e.status='cancelled' then return changed; end if;
+  if (e.checkin_token is not null) then
+    for award in select p.* from public.point_transactions p where p.event_id=e.id
+      and p.award_type='participation' and (p.removed_at is null or p.participation_schedule_suspended)
+      and p.participation_superseded_at is null
+      and not exists(select 1 from public.event_officers eo where eo.event_id=e.id
+        and eo.officer_id=p.officer_id and eo.removed_at is null and (
+          (p.event_time_slot_id is null and eo.checked_in_at is not null) or
+          (p.event_time_slot_id is not null and exists(select 1 from public.event_time_slot_officers x
+            where x.event_id=e.id and x.officer_id=p.officer_id and x.slot_id=p.event_time_slot_id
+              and x.checked_in_at is not null))))
+      order by p.id for update
+    loop
+      if award.participation_schedule_suspended then
+        update private.event_participation_basis set schedule_suspended=false where transaction_id=award.id;
+      end if;
+      update public.point_transactions set removed_at=pg_catalog.clock_timestamp(),removed_by=null,
+        removed_by_officer_id=null,participation_schedule_suspended=false,
+        participation_attendance_withdrawn=true where id=award.id;
+      perform private.write_audit_log('points.participation_attendance_withdrawn','point_transaction',award.id::text,
+        pg_catalog.jsonb_build_object('transaction_id',award.id,'event_id',e.id,
+          'officer_id',award.officer_id,'slot_id',award.event_time_slot_id,
+          'withdrawal_source','attendance','before',pg_catalog.to_jsonb(award)));
+    end loop;
+  end if;
   if e.ends_at>pg_catalog.now() then
     for award in select p.* from public.point_transactions p where p.event_id=p_event_id
       and p.award_type='participation' and p.removed_at is null and p.participation_superseded_at is null
@@ -487,25 +565,6 @@ begin
       then 'volunteer_attendee' else participation_rate_version end
     where id=e.id and participation_points_per_hour_at_end is null;
   if e.participation_points_per_hour_at_end is null then e.participation_rate_version:='volunteer_attendee'; end if;
-  if (e.checkin_token is not null) then
-    for award in select p.* from public.point_transactions p where p.event_id=e.id
-      and p.award_type='participation' and p.removed_at is null and p.participation_superseded_at is null
-      and not exists(select 1 from public.event_officers eo where eo.event_id=e.id
-        and eo.officer_id=p.officer_id and eo.removed_at is null and (
-          (p.event_time_slot_id is null and eo.checked_in_at is not null) or
-          (p.event_time_slot_id is not null and exists(select 1 from public.event_time_slot_officers x
-            where x.event_id=e.id and x.officer_id=p.officer_id and x.slot_id=p.event_time_slot_id
-              and x.checked_in_at is not null))))
-      order by p.id for update
-    loop
-      update private.event_participation_basis set schedule_suspended=true where transaction_id=award.id;
-      update public.point_transactions set removed_at=pg_catalog.clock_timestamp(),removed_by=null,
-        removed_by_officer_id=null,participation_schedule_suspended=true where id=award.id;
-      perform private.write_audit_log('points.participation_attendance_withdrawn','point_transaction',award.id::text,
-        pg_catalog.jsonb_build_object('transaction_id',award.id,'event_id',e.id,
-          'officer_id',award.officer_id,'slot_id',award.event_time_slot_id,'before',pg_catalog.to_jsonb(award)));
-    end loop;
-  end if;
   for target in
     select eo.officer_id,null::bigint slot_id,e.starts_at,e.ends_at,eo.participation_type
       from public.event_officers eo where eo.event_id=e.id and eo.removed_at is null
@@ -542,12 +601,14 @@ begin
       select * into basis from private.event_participation_basis where transaction_id=award.id;
       basis_missing:=not found;
       if award.removed_at is not null and not coalesce(basis.schedule_suspended,false)
-          and not award.slot_selection_removed then continue; end if;
+          and not award.participation_attendance_withdrawn and not award.slot_selection_removed then continue; end if;
       if p_source_changed or target.officer_id=p_reprice_officer_id
-          or coalesce(basis.schedule_suspended,false) or award.slot_selection_removed then
+          or coalesce(basis.schedule_suspended,false) or award.participation_attendance_withdrawn
+          or award.slot_selection_removed then
         prior_points:=award.points; was_removed:=award.removed_at is not null;
         update public.point_transactions set points=amount,removed_at=null,removed_by=null,removed_by_officer_id=null,
-          participation_schedule_suspended=false,slot_selection_removed=false where id=award.id;
+          participation_schedule_suspended=false,participation_attendance_withdrawn=false,
+          slot_selection_removed=false where id=award.id;
         insert into private.event_participation_basis(transaction_id,starts_at,ends_at,schedule_suspended)
           values(award.id,target.starts_at,target.ends_at,false)
           on conflict(transaction_id) do update set starts_at=excluded.starts_at,ends_at=excluded.ends_at,schedule_suspended=false;
@@ -558,7 +619,8 @@ begin
               'previous_basis_known',not basis_missing,
               'previous_basis',case when basis_missing then null else pg_catalog.to_jsonb(basis) end,
               'basis_starts_at',target.starts_at,'basis_ends_at',target.ends_at,'rate',rate,
-              'participation_type',target.participation_type,'reactivated',was_removed));
+              'participation_type',target.participation_type,'reactivated',was_removed,
+              'attendance_reconfirmed',award.participation_attendance_withdrawn));
           changed:=pg_catalog.array_append(changed,award.id);
         end if;
       end if;
@@ -735,7 +797,7 @@ returns boolean language sql stable security invoker set search_path = '' as $$
     and (exists(select 1 from public.point_transactions p where p.event_id=p_event_id
           and p.officer_id=t.officer_id and p.event_time_slot_id is not distinct from t.slot_id
           and p.award_type='participation' and p.participation_superseded_at is null
-          and p.removed_at is not null and p.participation_schedule_suspended)
+          and p.removed_at is not null and (p.participation_schedule_suspended or p.participation_attendance_withdrawn))
     or (not exists(select 1 from public.point_transactions p where p.event_id=p_event_id
           and p.officer_id=t.officer_id and p.event_time_slot_id is not distinct from t.slot_id
           and p.award_type='participation' and p.participation_superseded_at is null
@@ -743,7 +805,8 @@ returns boolean language sql stable security invoker set search_path = '' as $$
         and not exists(select 1 from public.point_transactions p where p.event_id=p_event_id
           and p.officer_id=t.officer_id and p.event_time_slot_id is not distinct from t.slot_id
           and p.award_type='participation' and p.participation_superseded_at is null
-          and p.removed_at is not null and not p.participation_schedule_suspended)))))
+          and p.removed_at is not null and not p.participation_schedule_suspended
+          and not p.participation_attendance_withdrawn)))))
 $$;
 revoke all on function private.event_has_deferred_participation(bigint) from public,anon,authenticated;
 

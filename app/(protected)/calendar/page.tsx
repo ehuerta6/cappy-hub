@@ -1,9 +1,14 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { ActionLink, Badge, PageHeader } from "@/components/ui";
-import { CappyEmptyState } from "@/components/cappy-mascot";
-import { CappyPeek } from "@/components/cappy-peek";
-import { ViewTabs } from "@/components/view-tabs";
+import {
+  ActionLink,
+  Badge,
+  PageHeader,
+  buttonClassName,
+} from "@/components/ui";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
+import { ViewTabs } from "@/components/ui/view-tabs";
 import CalendarMobileDefault from "./calendar-mobile-default";
 import CalendarTimelineView from "./calendar-timeline-view";
 import CalendarView from "./calendar-view";
@@ -253,12 +258,12 @@ export default async function CalendarPage({
           canCreateEvent || canCreateTask ? (
             <div className="flex flex-wrap items-center gap-2">
               {canCreateTask && (
-                <Link
+                <ActionLink
+                  variant="secondary"
                   href={withPeriodParam("/tasks/new", periodQuery)}
-                  className="button-secondary inline-flex min-h-11 items-center justify-center rounded-md border px-3 py-2 text-sm font-medium lg:min-h-0"
                 >
                   + New task
-                </Link>
+                </ActionLink>
               )}
               {canCreateEvent && (
                 <ActionLink href={withPeriodParam("/events/new", periodQuery)}>
@@ -376,14 +381,20 @@ export default async function CalendarPage({
                     href={calendarHref(scope, "agenda", {
                       anchor: addDaysIso(agendaAnchor, -60),
                     })}
-                    className="button-secondary inline-flex min-h-7 items-center rounded-md border px-2 py-0.5 text-xs"
+                    className={buttonClassName({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
                   >
                     Prev 60d
                   </Link>
                   {agendaAnchor !== initialDate && (
                     <Link
                       href={calendarHref(scope, "agenda", { anchor: null })}
-                      className="button-secondary inline-flex min-h-7 items-center rounded-md border px-2 py-0.5 text-xs"
+                      className={buttonClassName({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
                     >
                       Today
                     </Link>
@@ -392,7 +403,10 @@ export default async function CalendarPage({
                     href={calendarHref(scope, "agenda", {
                       anchor: addDaysIso(agendaAnchor, 60),
                     })}
-                    className="button-secondary inline-flex min-h-7 items-center rounded-md border px-2 py-0.5 text-xs"
+                    className={buttonClassName({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
                   >
                     Next 60d
                   </Link>
@@ -411,7 +425,10 @@ export default async function CalendarPage({
               </span>
               <Link
                 href={calendarHref(scope, "agenda")}
-                className="button-secondary inline-flex min-h-8 items-center rounded-md border px-3 py-1 text-xs"
+                className={buttonClassName({
+                  variant: "secondary",
+                  size: "sm",
+                })}
               >
                 Retry
               </Link>
@@ -509,7 +526,10 @@ export default async function CalendarPage({
             </span>
             <Link
               href={calendarHref(scope, "timeline")}
-              className="button-secondary inline-flex min-h-8 items-center rounded-md border px-3 py-1 text-xs"
+              className={buttonClassName({
+                variant: "secondary",
+                size: "sm",
+              })}
             >
               Retry
             </Link>

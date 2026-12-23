@@ -103,7 +103,7 @@ export function SearchableSelect({
           <Combobox.Clear
             aria-label={`Clear ${label.toLowerCase()} search or selection`}
             disabled={disabled}
-            className="mr-1 flex !min-h-8 size-8 shrink-0 items-center justify-center rounded-md !border-0 !bg-transparent !p-0 text-secondary hover:!bg-hover hover:!text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="mr-1 flex min-h-8 size-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-secondary hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <X aria-hidden="true" size={16} />
           </Combobox.Clear>

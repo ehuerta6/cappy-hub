@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { emitToast } from "@/components/ui/toast-region";
 import type { Tables } from "@/lib/database.types";
 import { formatLabel } from "@/lib/presentation";
 import {
@@ -14,7 +15,7 @@ import {
   fieldLabelClassName,
 } from "@/components/ui";
 import { saveOfficer } from "../actions";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 
 type OfficerFormProps = {
   returnTo?: string;
@@ -40,8 +41,12 @@ export default function OfficerForm({
   );
   const fieldErrors = state.fieldErrors ?? {};
 
+  useEffect(() => {
+    if (state.error) emitToast(state.error, "error");
+  }, [state]);
+
   return (
-    <form action={action} className="event-form">
+    <form action={action} aria-busy={pending} className="event-form">
       <AcademicPeriodWriteContextField />
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       {officer && <input type="hidden" name="id" value={officer.id} />}

@@ -9,20 +9,17 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { emitToast } from "@/components/toast-region";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { emitToast } from "@/components/ui/toast-region";
 import {
   ActionFeedback,
-  dialogContentClassName,
-  dialogDescriptionClassName,
+  buttonClassName,
   dialogFooterClassName,
-  dialogHeaderClassName,
-  dialogSurfaceClassName,
-  dialogTitleClassName,
   FieldError,
   FormMessage,
 } from "@/components/ui";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { ModalDialog } from "@/components/ui/modal-dialog";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import {
   createWarning,
@@ -83,25 +80,18 @@ function WarningForm({
   const router = useRouter();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const wasOpen = useRef(false);
   const [open, setOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [success, setSuccess] = useState("");
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      requestAnimationFrame(() =>
-        dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus(),
-      );
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-    if (!open && wasOpen.current) triggerRef.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
+  const restoreFocus = useCallback(() => {
+    triggerRef.current?.focus();
+  }, []);
+
+  const isFormPending = useCallback(
+    () => dialogRef.current?.querySelector("form")?.dataset.pending === "true",
+    [],
+  );
 
   const handleSuccess = useCallback(
     (message: string) => {
@@ -119,7 +109,7 @@ function WarningForm({
       <button
         ref={triggerRef}
         type="button"
-        className="button-secondary min-h-11"
+        className={buttonClassName({ variant: "secondary" })}
         onClick={() => {
           setSuccess("");
           setOpen(true);
@@ -128,59 +118,50 @@ function WarningForm({
         {title}
       </button>
       {success && <FormMessage kind="success">{success}</FormMessage>}
-      <dialog
-        ref={dialogRef}
-        aria-labelledby={`${formId}-title`}
-        aria-describedby={`${formId}-description`}
+      <ModalDialog
+        open={open}
         onClose={() => setOpen(false)}
-        onCancel={(event) => {
-          if (
-            dialogRef.current?.querySelector("form")?.dataset.pending === "true"
-          )
-            event.preventDefault();
-        }}
-        className={dialogSurfaceClassName}
-      >
-        <div className={dialogContentClassName}>
-          <header className={dialogHeaderClassName}>
-            <h2 id={`${formId}-title`} className={dialogTitleClassName}>
-              {title}
-            </h2>
+        title={title}
+        description={
+          warning
+            ? "Corrections are recorded in the audit history. Historical status and approval history are preserved."
+            : "This warning takes effect immediately. Admins can correct its reason later, with a record in the audit history."
+        }
+        headerExtra={
+          !warning && approvedWarningCount !== undefined ? (
             <p
-              id={`${formId}-description`}
-              className={dialogDescriptionClassName}
+              className={`mt-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                approvedWarningCount >= 2
+                  ? "border-warning-border bg-warning-bg text-warning"
+                  : "border-border bg-surface-muted text-secondary"
+              }`}
             >
-              {warning
-                ? "Corrections are recorded in the audit history. Historical status and approval history are preserved."
-                : "This warning takes effect immediately. Admins can correct its reason later, with a record in the audit history."}
+              Currently {approvedWarningCount} approved warning
+              {approvedWarningCount === 1 ? "" : "s"}
+              {approvedWarningCount === 2
+                ? " — adding this warning will reach the 3-warning Admin Review threshold."
+                : approvedWarningCount >= 3
+                  ? " — already at or above the 3-warning Admin Review threshold."
+                  : "."}
             </p>
-            {!warning && approvedWarningCount !== undefined && (
-              <p
-                className={`mt-2 rounded-md border px-3 py-2 text-xs font-medium ${
-                  approvedWarningCount >= 2
-                    ? "border-warning-border bg-warning-bg text-warning"
-                    : "border-border bg-surface-muted text-secondary"
-                }`}
-              >
-                Currently {approvedWarningCount} approved warning
-                {approvedWarningCount === 1 ? "" : "s"}
-                {approvedWarningCount === 2
-                  ? " — adding this warning will reach the 3-warning Admin Review threshold."
-                  : approvedWarningCount >= 3
-                    ? " — already at or above the 3-warning Admin Review threshold."
-                    : "."}
-              </p>
-            )}
-          </header>
-          <WarningFields
-            key={formKey}
-            officerId={officerId}
-            onSuccess={handleSuccess}
-            warning={warning}
-            formId={formId}
-          />
-        </div>
-      </dialog>
+          ) : undefined
+        }
+        titleId={`${formId}-title`}
+        descriptionId={`${formId}-description`}
+        dialogRef={dialogRef}
+        isBusy={isFormPending}
+        initialFocusSelector="[data-initial-focus]"
+        onAfterClose={restoreFocus}
+      >
+        <WarningFields
+          key={formKey}
+          officerId={officerId}
+          onSuccess={handleSuccess}
+          onCancel={() => setOpen(false)}
+          warning={warning}
+          formId={formId}
+        />
+      </ModalDialog>
     </div>
   );
 }
@@ -188,11 +169,13 @@ function WarningForm({
 function WarningFields({
   officerId,
   onSuccess,
+  onCancel,
   warning,
   formId,
 }: {
   officerId: number;
   onSuccess: (message: string) => void;
+  onCancel: () => void;
   warning?: { id: number; reason: string };
   formId: string;
 }) {
@@ -235,7 +218,7 @@ function WarningFields({
                   textareaRef.current.focus();
                 }
               }}
-              className="!min-h-7 rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-secondary hover:border-brand-border hover:bg-brand-bg hover:text-brand"
+              className="min-h-7 rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-secondary hover:border-brand-border hover:bg-brand-bg hover:text-brand"
             >
               {preset}
             </button>
@@ -269,13 +252,17 @@ function WarningFields({
       <div className={dialogFooterClassName}>
         <button
           type="button"
-          className="button-secondary"
+          className={buttonClassName({ variant: "secondary" })}
           disabled={pending}
-          onClick={(event) => event.currentTarget.closest("dialog")?.close()}
+          onClick={onCancel}
         >
           Cancel
         </button>
-        <button type="submit" disabled={pending}>
+        <button
+          type="submit"
+          className={buttonClassName({ variant: "primary" })}
+          disabled={pending}
+        >
           {pending ? "Saving…" : warning ? "Save changes" : "Create warning"}
         </button>
       </div>

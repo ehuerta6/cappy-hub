@@ -9,16 +9,16 @@ import {
   useTransition,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
-import { ExportCsvButton } from "@/components/export-csv-button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import {
   ActionFeedback,
   Badge,
   FieldError,
   SectionHeading,
 } from "@/components/ui";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { emitToast } from "@/components/toast-region";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import {
   CAPPY_PHRASE_GROUP_LABELS,

@@ -89,7 +89,14 @@ export default function AcademicPeriodSelector({
       <span
         id="academic-period-state"
         aria-live="polite"
-        className="text-xs text-muted"
+        className={
+          !isPending &&
+          !selectedPeriod &&
+          requested !== "none" &&
+          currentPeriodId === null
+            ? "sr-only"
+            : "text-xs text-muted"
+        }
       >
         {isPending
           ? "Loading period…"

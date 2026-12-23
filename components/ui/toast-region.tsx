@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, X } from "lucide-react";
-import { CappyMascot, type CappyMascotScene } from "@/components/cappy-mascot";
+import {
+  CappyMascot,
+  type CappyMascotScene,
+} from "@/components/mascot/cappy-mascot";
 
 type ToastItem = {
   id: number;

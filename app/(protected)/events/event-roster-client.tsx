@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { Check, Copy, Search, X } from "lucide-react";
-import { emitToast } from "@/components/toast-region";
+import { buttonClassName, InlineEmpty } from "@/components/ui";
+import { emitToast } from "@/components/ui/toast-region";
 
 export type RosterRowItem = {
   id: number;
@@ -124,7 +125,7 @@ export default function EventRosterTableClient({
                     onChange={(event) =>
                       setAttendanceFilter(event.target.value)
                     }
-                    className="!h-9 !min-h-9 w-auto rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-foreground"
+                    className="h-9 min-h-9 w-auto rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-foreground"
                   >
                     <option value="all">All</option>
                     <option value="pending">Pending</option>
@@ -146,14 +147,14 @@ export default function EventRosterTableClient({
                   placeholder="Search officers"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  className="!h-9 !min-h-9 w-full rounded-md border border-border bg-surface py-1 pl-8 pr-8 text-xs text-foreground placeholder:text-muted"
+                  className="h-9 min-h-9 w-full rounded-md border border-border bg-surface py-1 pl-8 pr-8 text-xs text-foreground placeholder:text-muted"
                 />
                 {search && (
                   <button
                     type="button"
                     aria-label="Clear officer search"
                     onClick={() => setSearch("")}
-                    className="absolute right-1.5 top-1/2 inline-flex !h-6 !min-h-0 !w-6 -translate-y-1/2 items-center justify-center rounded !border-0 !bg-transparent !p-0 text-muted hover:!bg-hover hover:text-foreground"
+                    className="absolute right-1.5 top-1/2 inline-flex h-6 min-h-0 w-6 -translate-y-1/2 items-center justify-center rounded border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-foreground"
                   >
                     <X aria-hidden="true" size={12} />
                   </button>
@@ -176,7 +177,10 @@ export default function EventRosterTableClient({
             <button
               type="button"
               onClick={() => void copyEmails()}
-              className="button-secondary inline-flex !h-9 !min-h-9 items-center justify-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium"
+              className={buttonClassName({
+                variant: "secondary",
+                className: "h-9 min-h-9 gap-1.5 px-2.5 py-1 text-xs",
+              })}
             >
               {copied ? (
                 <Check aria-hidden="true" size={13} className="text-success" />
@@ -194,16 +198,21 @@ export default function EventRosterTableClient({
       )}
 
       {filteredRows.length === 0 ? (
-        <div className="space-y-2 rounded-lg border border-dashed border-border-strong bg-surface px-4 py-6 text-center">
-          <p className="text-sm text-muted">No matching Officers.</p>
+        <div className="space-y-2">
+          <InlineEmpty>No matching Officers.</InlineEmpty>
           {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="button-secondary inline-flex !min-h-8 items-center rounded-md border px-3 py-1 text-xs font-medium"
-            >
-              Clear filters
-            </button>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={clearFilters}
+                className={buttonClassName({
+                  variant: "secondary",
+                  className: "min-h-8 px-3 py-1 text-xs",
+                })}
+              >
+                Clear filters
+              </button>
+            </div>
           )}
         </div>
       ) : (

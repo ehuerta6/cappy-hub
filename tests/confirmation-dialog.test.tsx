@@ -29,7 +29,7 @@ import {
   ConfirmationDialog,
   confirmationContextValue,
   focusTriggerWhenReady,
-} from "@/components/confirmation-dialog";
+} from "@/components/ui/confirmation-dialog";
 import {
   ActionFeedback,
   dialogContentClassName,
@@ -39,7 +39,7 @@ import {
   dialogSurfaceClassName,
   dialogTitleClassName,
 } from "@/components/ui";
-import { recurrenceScopeLabels } from "@/components/recurrence-scope";
+import { recurrenceScopeLabels } from "@/components/forms/recurrence-scope";
 import {
   DeleteEventForm,
   RestoreDeletedEventForm,
