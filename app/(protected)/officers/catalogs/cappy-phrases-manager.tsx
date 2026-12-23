@@ -367,7 +367,7 @@ export default function CappyPhrasesManager({
         <div
           role="group"
           aria-label="Cappy phrase groups"
-          className="inline-flex rounded-md border border-border bg-surface-muted/60 p-0.5"
+          className="segmented-control"
         >
           {(["regular", "dizzy"] as const).map((group) => {
             const active = selectedGroup === group;
@@ -382,11 +382,8 @@ export default function CappyPhrasesManager({
                   setSelectedGroup(group);
                   setFilterQuery("");
                 }}
-                className={`!min-h-8 rounded px-3 py-1 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-surface text-foreground shadow-xs ring-1 ring-border"
-                    : "text-muted hover:text-foreground"
-                }`}
+                className="segmented-control__item"
+                data-tone="surface"
               >
                 {CAPPY_PHRASE_GROUP_LABELS[group]} ({count})
               </button>

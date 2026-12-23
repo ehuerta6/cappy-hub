@@ -29,6 +29,8 @@ Officers may manage their own Event signup and Task self-assignment where those 
 
 ## Trusted database/server invariants
 
+Issue #502 adds the following Event attendance permissions: active Officers can display/download an occurrence QR, manage their own QR-flow signup/attendance, and view Officer attendance and headcounts. Active Leads, either Vice President, the President, and Admins can correct any Officer attendance, manage Member check-in records, and export attendance/roster CSVs across Branches, including global Events. Ordinary Officers may see Member counts only. All Member record access, attendance corrections, and exports are enforced through trusted database/server boundaries; public Member submission never reveals whether an email is registered or exposes roster data. Admin remains the only role that manages manual Points.
+
 The following rules are enforced, or must be enforced where indicated, at a trusted database/server boundary. Hiding or disabling UI controls alone is not authorization or integrity enforcement.
 
 | Invariant                          | Status and rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |

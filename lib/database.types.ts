@@ -264,6 +264,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      event_members: {
+        Row: {
+          checked_in_at: string;
+          created_at: string;
+          email: string;
+          event_id: number;
+          full_name: string;
+          id: number;
+          normalized_email: string | null;
+        };
+        Insert: {
+          checked_in_at?: string;
+          created_at?: string;
+          email: string;
+          event_id: number;
+          full_name: string;
+          id?: number;
+          normalized_email?: never;
+        };
+        Update: {
+          checked_in_at?: string;
+          created_at?: string;
+          email?: string;
+          event_id?: number;
+          full_name?: string;
+          id?: number;
+          normalized_email?: never;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_members_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       event_notification_targets: {
         Row: {
           all_active: boolean;
@@ -312,18 +350,24 @@ export type Database = {
       };
       event_officers: {
         Row: {
+          attendance_absent_at: string | null;
+          checked_in_at: string | null;
           event_id: number;
           officer_id: number;
           participation_type: string;
           removed_at: string | null;
         };
         Insert: {
+          attendance_absent_at?: string | null;
+          checked_in_at?: string | null;
           event_id: number;
           officer_id: number;
           participation_type?: string;
           removed_at?: string | null;
         };
         Update: {
+          attendance_absent_at?: string | null;
+          checked_in_at?: string | null;
           event_id?: number;
           officer_id?: number;
           participation_type?: string;
@@ -442,6 +486,8 @@ export type Database = {
       };
       event_time_slot_officers: {
         Row: {
+          attendance_absent_at: string | null;
+          checked_in_at: string | null;
           created_at: string;
           created_by: string | null;
           event_id: number;
@@ -449,6 +495,8 @@ export type Database = {
           slot_id: number;
         };
         Insert: {
+          attendance_absent_at?: string | null;
+          checked_in_at?: string | null;
           created_at?: string;
           created_by?: string | null;
           event_id: number;
@@ -456,6 +504,8 @@ export type Database = {
           slot_id: number;
         };
         Update: {
+          attendance_absent_at?: string | null;
+          checked_in_at?: string | null;
           created_at?: string;
           created_by?: string | null;
           event_id?: number;
@@ -557,6 +607,7 @@ export type Database = {
       };
       events: {
         Row: {
+          checkin_token: string | null;
           created_at: string;
           delete_points_suspended: boolean;
           deleted_at: string | null;
@@ -582,6 +633,7 @@ export type Database = {
           status: string;
         };
         Insert: {
+          checkin_token?: string | null;
           created_at?: string;
           delete_points_suspended?: boolean;
           deleted_at?: string | null;
@@ -607,6 +659,7 @@ export type Database = {
           status?: string;
         };
         Update: {
+          checkin_token?: string | null;
           created_at?: string;
           delete_points_suspended?: boolean;
           deleted_at?: string | null;
@@ -1910,6 +1963,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      confirm_event_attendance: {
+        Args: { p_event_id: number; p_slot_ids?: number[] };
+        Returns: undefined;
+      };
       confirm_premature_participation: {
         Args: { p_reason: string; p_transaction_id: number };
         Returns: boolean;
@@ -2163,6 +2220,10 @@ export type Database = {
         Args: { p_officer_id: number; p_reason: string };
         Returns: number;
       };
+      current_linked_active_officer_id: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       decide_warning: {
         Args: { p_decision: string; p_warning_id: number };
         Returns: undefined;
@@ -2170,6 +2231,10 @@ export type Database = {
       delete_branch: { Args: { p_id: number }; Returns: undefined };
       delete_event: { Args: { p_event_id: number }; Returns: boolean };
       delete_event_location: { Args: { p_id: number }; Returns: undefined };
+      delete_event_member: {
+        Args: { p_event_id: number; p_member_id: number };
+        Returns: undefined;
+      };
       delete_event_type: { Args: { p_id: number }; Returns: undefined };
       delete_position: { Args: { p_id: number }; Returns: undefined };
       delete_task_type: { Args: { p_id: number }; Returns: undefined };
@@ -2194,6 +2259,31 @@ export type Database = {
           phrase_group: string;
           phrases: Json;
           revision: number;
+        }[];
+      };
+      get_event_checkin: {
+        Args: { p_token: string };
+        Returns: {
+          attendance_enabled: boolean;
+          cancelled: boolean;
+          deleted: boolean;
+          ends_at: string;
+          event_date: string;
+          event_id: number;
+          has_time_slots: boolean;
+          name: string;
+          period_writable: boolean;
+          starts_at: string;
+        }[];
+      };
+      get_event_member_count: { Args: { p_event_id: number }; Returns: number };
+      get_event_members: {
+        Args: { p_event_id: number };
+        Returns: {
+          checked_in_at: string;
+          email: string;
+          full_name: string;
+          id: number;
         }[];
       };
       get_google_calendar_sync_event: {
@@ -2393,6 +2483,18 @@ export type Database = {
         };
         Returns: number;
       };
+      qr_change_event_signup: {
+        Args: {
+          p_participation_type: string;
+          p_remove: boolean;
+          p_token: string;
+        };
+        Returns: boolean;
+      };
+      qr_set_event_time_slots: {
+        Args: { p_slot_ids: number[]; p_token: string };
+        Returns: undefined;
+      };
       record_google_calendar_sync_results: {
         Args: {
           p_event_ids: number[];
@@ -2487,6 +2589,15 @@ export type Database = {
           added: number;
           removed: number;
         }[];
+      };
+      save_event_member: {
+        Args: {
+          p_email: string;
+          p_event_id: number;
+          p_full_name: string;
+          p_member_id?: number;
+        };
+        Returns: number;
       };
       save_event_with_capacity: {
         Args: {
@@ -2728,6 +2839,15 @@ export type Database = {
         Args: { p_catalog: string; p_color: string; p_id: number };
         Returns: undefined;
       };
+      set_event_attendance: {
+        Args: {
+          p_checked_in?: boolean;
+          p_event_id: number;
+          p_officer_id: number;
+          p_slot_id?: number;
+        };
+        Returns: undefined;
+      };
       set_event_notification_settings: {
         Args: {
           p_all_active: boolean;
@@ -2813,6 +2933,10 @@ export type Database = {
           p_series_revision?: number;
           p_task_id: number;
         };
+        Returns: undefined;
+      };
+      submit_event_member_checkin: {
+        Args: { p_email: string; p_full_name: string; p_token: string };
         Returns: undefined;
       };
       update_point_transaction: {

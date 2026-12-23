@@ -762,10 +762,10 @@ it("serializes concurrent historical Time Slot corrections for one signup", asyn
       values (${targetOfficerId},'Historical slot race target','historical-slot-target@example.test',
         (select id from public.positions where name='Officer'),'active');
     insert into public.events(id,name,description,location,event_type_id,event_date,starts_at,ends_at,status,
-      participation_points_per_hour_at_end)
+      participation_points_per_hour_at_end,checkin_token)
       values (${eventId},'Historical slot race','Synthetic','TBA',
         (select id from public.event_types where name='Meeting'),'2020-01-01',
-        '2020-01-01 09:00-07','2020-01-01 11:00-07','past',1);
+        '2020-01-01 09:00-07','2020-01-01 11:00-07','past',1,null);
     insert into public.event_officers(event_id,officer_id) values (${eventId},${targetOfficerId});
     insert into public.event_time_slots(id,event_id,starts_at,ends_at) values
       (${firstSlotId},${eventId},'2020-01-01 09:00-07','2020-01-01 10:00-07'),
@@ -845,9 +845,9 @@ it("preserves independent manual credit during concurrent processing and intenti
     insert into public.officers(id,name,utep_email,position_id,status,application_role,auth_user_id)
       values(${id},'Manual concurrency Admin','manual-concurrency@example.test',
         (select id from public.positions where name='Officer'),'active','admin','${admin}');
-    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at)
+    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at,checkin_token)
       values(${id},'Manual concurrency','Synthetic','TBA',
-        (select id from public.event_types where name='Meeting'),'2020-01-01 09:00-07','2020-01-01 11:00-07');
+        (select id from public.event_types where name='Meeting'),'2020-01-01 09:00-07','2020-01-01 11:00-07',null);
     insert into public.event_officers(event_id,officer_id) values(${id},${id});
   `);
   try {
@@ -944,9 +944,9 @@ it("serializes schedule corrections with processing and retries without duplicat
     insert into public.officers(id,name,utep_email,position_id,status,application_role,auth_user_id)
       values(${id},'Schedule concurrency','schedule-concurrency@example.test',
       (select id from public.positions where code='officer'),'active','admin','${actor}');
-    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at)
+    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at,checkin_token)
       values(${id},'Schedule concurrency','Synthetic','Campus',
-      (select id from public.event_types where name='Meeting'),'2020-01-01 09:00-07','2020-01-01 11:00-07');
+      (select id from public.event_types where name='Meeting'),'2020-01-01 09:00-07','2020-01-01 11:00-07',null);
     insert into public.event_officers(event_id,officer_id) values(${id},${id});
   `);
   try {
@@ -1630,10 +1630,10 @@ it("reconciles a deferred Event once when processors run concurrently", async ()
     insert into public.officers(id,name,utep_email,position_id,status)
       values (${officerId},'Deferred concurrency Officer','deferred-concurrency@example.test',
         (select id from public.positions where name='Officer'),'active');
-    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at,status)
+    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at,status,checkin_token)
       values (${eventId},'Deferred concurrency','Test event','TBA',
         (select id from public.event_types where name='Meeting'),
-        '2020-05-01 09:00-06','2020-05-01 11:00-06','past');
+        '2020-05-01 09:00-06','2020-05-01 11:00-06','past',null);
     insert into public.event_officers(event_id,officer_id,participation_type)
       values (${eventId},${officerId},'volunteer');
     select private.process_finished_events();

@@ -657,7 +657,8 @@ it("shows the selected participation type in the compact Event actions", () => {
     }),
   );
   expect(volunteerHtml).toContain(">Signed up</button>");
-  expect(volunteerHtml).toContain("compact-action-button--primary");
+  expect(volunteerHtml).toContain('class="segmented-control"');
+  expect(volunteerHtml).toContain('class="segmented-control__item"');
   expect(volunteerHtml).toContain('class="compact-signup-form"');
   expect(volunteerHtml).toContain('disabled="" aria-pressed="true"');
   expect(volunteerHtml).toContain(">Attend</button>");
@@ -671,7 +672,8 @@ it("shows the selected participation type in the compact Event actions", () => {
     }),
   );
   expect(attendeeHtml).toContain(">Attending</button>");
-  expect(attendeeHtml).toContain("compact-action-button--primary");
+  expect(attendeeHtml).toContain('class="segmented-control"');
+  expect(attendeeHtml).toContain('class="segmented-control__item"');
   expect(attendeeHtml).toContain('class="compact-signup-form"');
   expect(attendeeHtml).toContain('disabled="" aria-pressed="true"');
   expect(attendeeHtml).toContain(">Sign Up</button>");

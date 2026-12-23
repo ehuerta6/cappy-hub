@@ -43,6 +43,8 @@ it("filters roster by participation type and copies deduplicated visible emails"
             id: 1,
             participationType: "volunteer",
             email: "ada@utep.edu",
+            searchText: "Ada Lovelace ada@utep.edu",
+            attendanceStatus: "pending",
             row: (
               <tr key={1}>
                 <td>Ada Lovelace</td>
@@ -54,6 +56,8 @@ it("filters roster by participation type and copies deduplicated visible emails"
             id: 2,
             participationType: "attendee",
             email: "alan@utep.edu",
+            searchText: "Alan Turing alan@utep.edu",
+            attendanceStatus: "pending",
             row: (
               <tr key={2}>
                 <td>Alan Turing</td>
@@ -85,4 +89,64 @@ it("filters roster by participation type and copies deduplicated visible emails"
     copyBtn.click();
   });
   expect(writeText).toHaveBeenCalledWith("ada@utep.edu");
+});
+
+it("filters the roster by attendance and officer search", async () => {
+  await act(async () => {
+    root.render(
+      <EventRosterTableClient
+        showTimeSlots
+        showAttendance
+        canCopyEmails={false}
+        rows={[
+          {
+            id: 1,
+            participationType: "volunteer",
+            email: "ada@utep.edu",
+            searchText: "Ada Lovelace ada@utep.edu",
+            attendanceStatus: "checked_in",
+            row: (
+              <tr key={1}>
+                <td>Ada Lovelace</td>
+              </tr>
+            ),
+          },
+          {
+            id: 2,
+            participationType: "attendee",
+            email: "alan@utep.edu",
+            searchText: "Alan Turing alan@utep.edu",
+            attendanceStatus: "absent",
+            row: (
+              <tr key={2}>
+                <td>Alan Turing</td>
+              </tr>
+            ),
+          },
+        ]}
+      />,
+    );
+  });
+
+  const attendance = host.querySelector<HTMLSelectElement>(
+    '[aria-label="Filter roster by attendance status"]',
+  )!;
+  await act(async () => {
+    attendance.value = "absent";
+    attendance.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(host.querySelectorAll("tbody tr")).toHaveLength(1);
+  expect(host.textContent).toContain("Alan Turing");
+
+  const search = host.querySelector<HTMLInputElement>(
+    '[aria-label="Search roster"]',
+  )!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(search, "ada");
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(host.querySelectorAll("tbody tr")).toHaveLength(0);
 });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
 import { recoveryActionClassName } from "@/components/recovery-surface";
+import type { Route } from "next";
 
 const LOCAL_PASSWORD = "CappyLocal123!";
 const LOCAL_ACCOUNTS = [
@@ -15,7 +16,7 @@ const LOCAL_ACCOUNTS = [
   { label: "Inactive Officer", email: "inactive@cappy.test" },
 ] as const;
 
-export default function GoogleSignIn() {
+export default function GoogleSignIn({ returnTo }: { returnTo?: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -28,7 +29,9 @@ export default function GoogleSignIn() {
     setError("");
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`,
+      },
     });
     if (error) {
       setError("Google sign-in could not start. Please try again.");
@@ -51,7 +54,7 @@ export default function GoogleSignIn() {
       return;
     }
 
-    router.push("/");
+    router.push((returnTo ?? "/") as Route);
     router.refresh();
   }
 

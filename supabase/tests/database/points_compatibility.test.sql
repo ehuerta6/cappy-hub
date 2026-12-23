@@ -2,6 +2,7 @@
 -- and corrected eligibility, without guessing the intent of legacy removals.
 -- No production IDs/data; all rows, snapshots and test constraints roll back.
 begin;
+alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();

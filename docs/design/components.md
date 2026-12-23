@@ -15,6 +15,24 @@ Use one PageHeader per page. Use a consistent SectionHeading with clear text and
 
 Give controls consistent height, padding, border, radius, hover, pending, disabled, and keyboard-focus states. Use specific action labels that state the result. Preserve distinctions between different product operations such as cancel, archive, remove, restore, and void.
 
+### Segmented controls (state and view switchers)
+
+Use the shared `.segmented-control` track and `.segmented-control__item` segments (defined in `app/globals.css`) whenever a user picks **one mutually exclusive option from 2 to 4 fixed choices**—including inline state selectors (Event attendance `Checked in / Pending / Absent`, signup participation `Volunteer / Attend`, Task completion `Not completed / Completed`), compact layout switchers (`List / Board`, `Month / Agenda / Timeline`), and short single-select filter/sort switchers (`All / Volunteers / Attendees`, `All / Unread`, `Name / Task % / Recorded events`).
+
+- **Track and geometry:** One `rounded-lg` (`0.5rem`) muted container (`--surface-muted`, `1px solid var(--border)`, `2px` padding) holding `rounded-md` (`0.375rem`) segments with `2px` gap. Add `.segmented-control--wrap` when 3–4 items may wrap on narrow viewports.
+- **Semantic active tones (`data-tone`):**
+  - `brand` (default): primary/selection state (`--brand-bg`, `--brand-border`, `--brand`) — use for participation choices, filters, sorts, and `Pending` attendance.
+  - `surface`: neutral elevated pill (`--surface`, `--border-strong`, `--foreground`) — use for view/layout/group switchers (`List / Board`, `Month / Agenda / Timeline`, `Regular / Dizzy`).
+  - `success`: positive terminal state (`--success-bg`, `--success-border`, `--success`) — use for `Checked in` and `Completed`.
+  - `danger`: negative terminal state (`--danger-bg`, `--danger-border`, `--danger`) — use for `Absent`.
+  - `pending`: amber review state (`--warning-bg`, `--warning-border`, `--warning`) — use when a state is awaiting approval.
+- **Semantics and accessibility:**
+  - Button groups: wrap in `role="group"` with an `aria-label`, set `aria-pressed={active}` on each `<button>`, and disable the active segment when re-selecting is a no-op (`.segmented-control__item:disabled` keeps full visual contrast on the active item).
+  - Link switchers: wrap in `role="group"` with an `aria-label` and set `aria-current="page"` on the active `<Link>`.
+  - Tab filters: use `role="tablist"` on the track and `role="tab"` + `aria-selected={active}` on each button (for example, Notification inbox `All / Unread`).
+  - Radio form controls: use `<fieldset className="segmented-control">` with `<legend className="sr-only">` and visually hidden `<input type="radio" className="sr-only">` inside `<label className="segmented-control__item" data-active={...}>` so native form submission and keyboard arrow navigation keep working.
+- **When NOT to use a segmented control:** Do not use it for destructive actions (keep `Remove signup`, `Cancel signup`, or `Remove` as separate `compact-action-button--remove` / `button-danger` buttons next to the track), sequential workflow buttons (such as Kanban Start/Approve/Reject transitions), or dynamic/5+ filter chip lists (such as branch chips or category pills).
+
 ### Tabs, filters, and list scrolling
 
 Use compact underlined tabs with a clear blue selected state and `aria-current` where applicable. Keep filters grouped horizontally above their results (`ListFilterBar`) with visible labels, aligned controls, automatic submission on filter changes (`ListFilterAutoSubmit`), removable active filter chips, and a `Clear` control when filters are active. Preserve URL-backed filters and return context.

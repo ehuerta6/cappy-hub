@@ -236,36 +236,35 @@ export default function OfficerActivityTable({
           )}
         </div>
 
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          role="group"
-          aria-label="Sort officer activity"
-        >
-          <span className="mr-1 text-xs text-muted">Sort by:</span>
-          {(
-            [
-              ["name", "Name"],
-              ["completion", "Task %"],
-              ["events", "Recorded events"],
-            ] as const
-          ).map(([key, label]) => {
-            const active = sortBy === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setSortBy(key)}
-                aria-pressed={active}
-                className={`min-h-8 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
-                  active
-                    ? "border-brand-border bg-brand-bg text-brand"
-                    : "border-border bg-surface text-secondary hover:border-border-strong hover:text-foreground"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted">Sort by:</span>
+          <div
+            className="segmented-control segmented-control--wrap"
+            role="group"
+            aria-label="Sort officer activity"
+          >
+            {(
+              [
+                ["name", "Name"],
+                ["completion", "Task %"],
+                ["events", "Recorded events"],
+              ] as const
+            ).map(([key, label]) => {
+              const active = sortBy === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSortBy(key)}
+                  aria-pressed={active}
+                  className="segmented-control__item"
+                  data-tone="brand"
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

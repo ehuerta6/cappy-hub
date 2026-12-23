@@ -312,7 +312,7 @@ export default async function CalendarPage({
         <div
           role="group"
           aria-label="Calendar layout"
-          className="mb-1.5 inline-flex items-center rounded-md border border-border bg-surface-muted p-0.5 text-xs font-medium"
+          className="segmented-control mb-1.5"
         >
           {(
             [
@@ -325,11 +325,8 @@ export default async function CalendarPage({
               key={item.value}
               href={calendarHref(scope, item.value, { explicitLayout: true })}
               aria-current={layout === item.value ? "page" : undefined}
-              className={`rounded px-2.5 py-1 transition-colors ${
-                layout === item.value
-                  ? "bg-surface text-foreground shadow-xs"
-                  : "text-muted hover:text-foreground"
-              }`}
+              className="segmented-control__item"
+              data-tone="surface"
             >
               {item.label}
             </Link>
@@ -343,7 +340,7 @@ export default async function CalendarPage({
             <div
               role="group"
               aria-label="Filter Agenda entries"
-              className="inline-flex items-center gap-1 text-xs font-medium"
+              className="segmented-control segmented-control--wrap"
             >
               {(
                 [
@@ -359,11 +356,8 @@ export default async function CalendarPage({
                   aria-current={
                     selectedKind === item.value ? "page" : undefined
                   }
-                  className={`rounded-md border px-2.5 py-1 transition-colors ${
-                    selectedKind === item.value
-                      ? "border-brand-border bg-brand-bg text-brand"
-                      : "border-transparent text-secondary hover:bg-hover hover:text-foreground"
-                  }`}
+                  className="segmented-control__item"
+                  data-tone="brand"
                 >
                   {item.label}
                 </Link>

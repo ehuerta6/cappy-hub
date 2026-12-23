@@ -460,7 +460,7 @@ export default function CalendarTimelineView({
             <div
               role="group"
               aria-label="Filter Timeline entries"
-              className={styles.segmentedGroup}
+              className="segmented-control"
             >
               {(
                 [
@@ -474,7 +474,8 @@ export default function CalendarTimelineView({
                   type="button"
                   aria-pressed={kind === item.value}
                   onClick={() => setKind(item.value)}
-                  className={`${styles.segmentedBtn} ${kind === item.value ? styles.segmentedBtnActive : ""}`}
+                  className="segmented-control__item"
+                  data-tone="surface"
                 >
                   {item.label}
                 </button>

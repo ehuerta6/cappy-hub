@@ -22,7 +22,7 @@ Open accepted decisions, when present, are summarized in [Approved decisions and
 - The Event Signup sheet is an optional external resource URL. There is no Google Sheets OAuth, row synchronization, import, export, or roster reconciliation.
 - Additional Officer profile fields have no approved allowlist; Issue [#140](https://github.com/ehuerta6/cappy-hub/issues/140) remains blocked pending field-specific purpose, visibility, editing, retention, and audit decisions. Candidate onboarding fields are not requirements.
 - The internal Calendar is read-only and is not a second source of scheduling truth. The accepted Google Calendar mirror in [#29](https://github.com/ehuerta6/cappy-hub/issues/29) is separate, one-way Event synchronization; it does not include Task deadlines or calendar administration.
-- Cappy Hub has no separate attendance/check-in subsystem. Confirmed native Event signups are the participation roster under current behavior.
+- Issue #502 adds attendance state to Event occurrences and extends the native roster. It is not an independent attendance directory: Officer signups and occurrence-scoped Member check-ins remain attached to the Event, and confirmed eligible participation is the source of new automatic Event credit.
 - The Dashboard does not introduce speculative analytics, metrics, or duplicated workflows.
 - Audit history is not a second mutation interface; ordinary reads and navigation are not logged.
 - Do not resurrect the retired single-assignee Task compatibility model or legacy Task completion/approval RPC workflow.

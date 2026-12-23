@@ -183,7 +183,7 @@ export default function NotificationList({
         {(remainingUnread > 0 || filter === "unread") && (
           <div className={styles.toolbar}>
             <div
-              className={styles.filterGroup}
+              className="segmented-control"
               role="tablist"
               aria-label="Filter notifications"
             >
@@ -191,9 +191,8 @@ export default function NotificationList({
                 type="button"
                 role="tab"
                 aria-selected={filter === "all"}
-                className={
-                  filter === "all" ? styles.filterTabActive : styles.filterTab
-                }
+                className="segmented-control__item"
+                data-tone="brand"
                 onClick={() => setFilter("all")}
               >
                 All ({notifications.length})
@@ -202,11 +201,8 @@ export default function NotificationList({
                 type="button"
                 role="tab"
                 aria-selected={filter === "unread"}
-                className={
-                  filter === "unread"
-                    ? styles.filterTabActive
-                    : styles.filterTab
-                }
+                className="segmented-control__item"
+                data-tone="brand"
                 onClick={() => setFilter("unread")}
               >
                 Unread ({remainingUnread})

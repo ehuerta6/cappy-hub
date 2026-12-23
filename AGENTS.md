@@ -10,12 +10,12 @@
 - When authoritative sources materially conflict, surface the conflict instead of silently inventing or choosing a requirement.
 - Read surrounding implementation before editing.
 
-## Implementation
+## Product decisions and implementation
 
 - The active GitHub Issue is the implementation scope boundary.
-- Prefer the smallest correct change that satisfies the documented requirement.
+- **Choose the simplest approach that meets the current need well. Do not add features, restrictions, or infrastructure based on assumed needs. If an assumption affects the design, state it explicitly and confirm it with the user before relying on it.**
 - Reuse established project patterns before introducing new abstractions.
-- Avoid speculative features, unrelated refactors, unnecessary infrastructure, architecture changes, and dependencies without a concrete need.
+- Avoid unrelated refactors. Only change architecture or add dependencies when there is a concrete need.
 - Update meaningful tests when behavior changes.
 - Do not silently include additional work discovered while implementing an Issue. Surface it separately.
 - The frontend uses Next.js, React, TypeScript, and Tailwind CSS. The backend uses Supabase/PostgreSQL.

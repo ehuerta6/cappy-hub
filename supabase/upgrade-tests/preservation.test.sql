@@ -3,7 +3,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();
 
-select results_eq($$select e.id,to_jsonb(e)-'delete_points_suspended'-'participation_rate_version'
+select results_eq($$select e.id,to_jsonb(e)-'delete_points_suspended'-'participation_rate_version'-'checkin_token'
   from public.events e join upgrade_fixture.pre_event_delete_events old using(id) order by e.id$$,
   $$select id,original from upgrade_fixture.pre_event_delete_events order by id$$,
   'Event Delete migration preserves legacy cancelled and archived Event fields');
@@ -93,13 +93,13 @@ select results_eq($$select p.id,to_jsonb(p)-'participation_superseded_at'-'parti
 select results_eq($$select id,to_jsonb(a) from audit_logs a order by id$$,
  $$select id,original from upgrade_fixture.pre_independent_manual_audit order by id$$,
  'independent manual migration preserves every audit row and actor');
-select results_eq($$select id,to_jsonb(e)-'delete_points_suspended'-'participation_rate_version' from events e order by id$$,
+select results_eq($$select id,to_jsonb(e)-'delete_points_suspended'-'participation_rate_version'-'checkin_token' from events e order by id$$,
  $$select id,original from upgrade_fixture.pre_independent_manual_events order by id$$,
  'independent manual migration preserves rates, processing markers and lifecycle combinations');
-select results_eq($$select to_jsonb(eo)-'participation_type' from event_officers eo order by event_id,officer_id$$,
+select results_eq($$select to_jsonb(eo)-'participation_type'-'checked_in_at'-'attendance_absent_at' from event_officers eo order by event_id,officer_id$$,
  $$select original || jsonb_build_object('removed_at',null) from upgrade_fixture.pre_independent_manual_signups order by (original->>'event_id')::bigint,(original->>'officer_id')::bigint$$,
  'independent manual migration preserves canonical signups');
-select results_eq($$select to_jsonb(s) from event_time_slot_officers s order by slot_id,officer_id$$,
+select results_eq($$select to_jsonb(s)-'checked_in_at'-'attendance_absent_at' from event_time_slot_officers s order by slot_id,officer_id$$,
  $$select original from upgrade_fixture.pre_independent_manual_slots order by (original->>'slot_id')::bigint,(original->>'officer_id')::bigint$$,
  'independent manual migration preserves slot selections');
 
@@ -311,7 +311,7 @@ select results_eq(
   $$select e.id,e.event_type_id,t.name from events e join event_types t on t.id=e.event_type_id where e.id between 90004 and 90006 order by e.id$$,
   $$select (e.row->>'id')::bigint,(e.row->>'event_type_id')::bigint,t.row->>'name' from upgrade_fixture.pre_hardening_events e join upgrade_fixture.pre_hardening_event_types t on (t.row->>'id')::bigint=(e.row->>'event_type_id')::bigint where (e.row->>'id')::bigint between 90004 and 90006 order by (e.row->>'id')::bigint$$,
   'historical Events retain their exact type IDs and labels');
-select is((select jsonb_agg(to_jsonb(e)-'deleted_by_officer_id'-'signup_sheet_url'-'max_volunteers'-'delete_points_suspended'-'participation_rate_version' order by id)
+select is((select jsonb_agg(to_jsonb(e)-'deleted_by_officer_id'-'signup_sheet_url'-'max_volunteers'-'delete_points_suspended'-'participation_rate_version'-'checkin_token' order by id)
   from events e where exists(select 1 from upgrade_fixture.pre_hardening_events f
     where (f.row->>'id')::bigint=e.id)),
   (select jsonb_agg(row order by (row->>'id')::bigint) from upgrade_fixture.pre_hardening_events),
@@ -435,8 +435,10 @@ select throws_ok($$insert into officers(name,position_id,personal_email) values
 select hasnt_column('positions','can_manage_branch_events','obsolete capability flag is gone');
 select hasnt_column('events','flyer_status','flyer event column is gone');
 select hasnt_column('application_config','flyer_completion_points','flyer configuration is gone');
-select is((select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'),33::bigint,
-  'final schema adds Cappy phrases without the retired Waitlist table');
+select is((select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'),34::bigint,
+  'final schema adds Cappy phrases and Event attendance without the retired Waitlist table');
+select is((select count(*) from public.events where id in (90001,90002,90003,90004,90005,90006,90680,90681,92201,93301,93302) and checkin_token is not null),0::bigint,
+  'upgraded historical Events retain signup-based participation without a QR token');
 select results_eq($$select phrase_group,count(*) from public.cappy_phrases where is_active group by phrase_group order by phrase_group$$,
   $$values ('dizzy',3::bigint),('regular',158::bigint)$$,
   'upgrade preserves both original Cappy phrase groups without seed data');
@@ -451,7 +453,7 @@ select has_column('tasks','no_longer_needed_at','Task need status timestamp is a
 select has_column('tasks','no_longer_needed_by','Task need status actor is additive');
 select is((select count(*) from tasks where no_longer_needed_at is null and no_longer_needed_by is null),
   (select count(*) from tasks), 'existing Tasks default to Needed without changing historical lifecycle');
-select is((select jsonb_agg(to_jsonb(e)-'deleted_by_officer_id'-'signup_sheet_url'-'max_volunteers'-'delete_points_suspended'-'participation_rate_version' order by id) from events e where id in (90680,90681)),
+select is((select jsonb_agg(to_jsonb(e)-'deleted_by_officer_id'-'signup_sheet_url'-'max_volunteers'-'delete_points_suspended'-'participation_rate_version'-'checkin_token' order by id) from events e where id in (90680,90681)),
  (select jsonb_agg(row order by (row->>'id')::bigint) from upgrade_fixture.recurring_events),'scope migration preserves existing recurring Event rows including cancellation');
 select is((select jsonb_agg(to_jsonb(t)-'due_time'-'no_longer_needed_at'-'no_longer_needed_by' order by id) from tasks t where id in (90680,90681)),
  (select jsonb_agg(row order by (row->>'id')::bigint) from upgrade_fixture.recurring_tasks),'scope migration preserves existing recurring Task rows');

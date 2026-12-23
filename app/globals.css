@@ -2884,6 +2884,189 @@ button.cappy-peek-trigger:hover .cappy-thought-cloud {
   font-size: 0.78rem;
 }
 
+/* Unified segmented control for mutually exclusive state, participation, and view switchers */
+.segmented-control,
+fieldset.segmented-control {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface-muted);
+  padding: 0.1875rem;
+}
+
+.segmented-control--wrap,
+fieldset.segmented-control.segmented-control--wrap {
+  flex-wrap: wrap;
+}
+
+.segmented-control__item,
+button.segmented-control__item,
+a.segmented-control__item,
+label.segmented-control__item {
+  display: inline-flex;
+  width: auto;
+  height: 1.95rem;
+  min-height: 1.95rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: transparent;
+  padding: 0 0.65rem;
+  color: var(--muted);
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: 0.8rem;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.segmented-control__item:hover:not(:disabled),
+button.segmented-control__item:hover:not(:disabled),
+a.segmented-control__item:hover,
+label.segmented-control__item:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--hover) 70%, transparent);
+  color: var(--foreground);
+}
+
+.segmented-control__item:focus-visible,
+button.segmented-control__item:focus-visible,
+a.segmented-control__item:focus-visible,
+label.segmented-control__item:has(:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+button.segmented-control__item:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--subtle);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+fieldset.segmented-control:disabled label.segmented-control__item {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Active segment — default / brand tone */
+.segmented-control__item[data-active="true"],
+.segmented-control__item[aria-pressed="true"],
+.segmented-control__item[aria-selected="true"],
+.segmented-control__item[aria-current="page"],
+button.segmented-control__item[data-active="true"]:disabled,
+button.segmented-control__item[aria-pressed="true"]:disabled,
+button.segmented-control__item[aria-selected="true"]:disabled,
+.segmented-control__item[data-active="true"]:hover:not(:disabled),
+.segmented-control__item[aria-pressed="true"]:hover:not(:disabled),
+.segmented-control__item[aria-selected="true"]:hover:not(:disabled),
+a.segmented-control__item[aria-current="page"]:hover {
+  border-color: var(--brand-border);
+  background: var(--brand-bg);
+  color: var(--brand);
+  font-weight: 600;
+  opacity: 1;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+/* Active segment — neutral elevated surface tone (view/layout switchers) */
+.segmented-control__item[data-tone="surface"][data-active="true"],
+.segmented-control__item[data-tone="surface"][aria-pressed="true"],
+.segmented-control__item[data-tone="surface"][aria-selected="true"],
+.segmented-control__item[data-tone="surface"][aria-current="page"],
+button.segmented-control__item[data-tone="surface"][data-active="true"]:disabled,
+button.segmented-control__item[data-tone="surface"][aria-pressed="true"]:disabled,
+.segmented-control__item[data-tone="surface"][data-active="true"]:hover:not(
+    :disabled
+  ),
+.segmented-control__item[data-tone="surface"][aria-pressed="true"]:hover:not(
+    :disabled
+  ),
+a.segmented-control__item[data-tone="surface"][aria-current="page"]:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+}
+
+/* Active segment — semantic success tone (Checked in, Completed) */
+.segmented-control__item[data-tone="success"][data-active="true"],
+.segmented-control__item[data-tone="success"][aria-pressed="true"],
+button.segmented-control__item[data-tone="success"][data-active="true"]:disabled,
+button.segmented-control__item[data-tone="success"][aria-pressed="true"]:disabled,
+.segmented-control__item[data-tone="success"][data-active="true"]:hover:not(
+    :disabled
+  ),
+.segmented-control__item[data-tone="success"][aria-pressed="true"]:hover:not(
+    :disabled
+  ) {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+/* Active segment — semantic danger tone (Absent) */
+.segmented-control__item[data-tone="danger"][data-active="true"],
+.segmented-control__item[data-tone="danger"][aria-pressed="true"],
+button.segmented-control__item[data-tone="danger"][data-active="true"]:disabled,
+button.segmented-control__item[data-tone="danger"][aria-pressed="true"]:disabled,
+.segmented-control__item[data-tone="danger"][data-active="true"]:hover:not(
+    :disabled
+  ),
+.segmented-control__item[data-tone="danger"][aria-pressed="true"]:hover:not(
+    :disabled
+  ) {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* Soft cue for pending-approval completion option */
+.segmented-control__item[data-tone="pending"] {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.segmented-control__item[data-tone="pending"]:hover:not(:disabled) {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+[data-nav-page="events"] .segmented-control__item {
+  padding-inline: 0.55rem;
+  font-size: 0.78rem;
+}
+
+@media (pointer: coarse) {
+  .segmented-control__item,
+  button.segmented-control__item,
+  a.segmented-control__item,
+  label.segmented-control__item {
+    height: auto;
+    min-height: 2.35rem;
+    padding-block: 0.35rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   button,
   a,

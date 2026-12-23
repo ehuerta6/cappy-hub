@@ -1,4 +1,5 @@
 begin;
+alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();
@@ -44,11 +45,16 @@ select ok((select 'security_invoker=true'=any(c.reloptions) from pg_catalog.pg_c
 select ok(not exists(select 1 from pg_catalog.pg_proc p
   join pg_catalog.pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and has_function_privilege('anon',p.oid,'EXECUTE')
-    and p.oid <> 'public.get_active_cappy_phrases()'::regprocedure),
+    and p.oid not in (
+      'public.get_active_cappy_phrases()'::regprocedure,
+      'public.get_event_checkin(uuid)'::regprocedure,
+      'public.submit_event_member_checkin(uuid,text,text)'::regprocedure
+    )),
   'anon cannot execute any public application function except the Cappy display reader');
 -- One reviewed allowlist catches newly exposed RPCs without a brittle count.
 -- Required entry points are checked separately; private processing stays closed.
 select ok(not has_function_privilege('authenticated','private.process_finished_events()','EXECUTE')
+  and not has_function_privilege('authenticated','private.bulk_add_event_officers_legacy(bigint,bigint[],text)','EXECUTE')
   and not has_function_privilege('authenticated','private.process_due_tasks()','EXECUTE')
   and has_function_privilege('authenticated','public.claim_current_officer_identity()','EXECUTE')
   and has_function_privilege('authenticated','public.save_event_with_links(text,text,bigint,text,date,timestamptz,timestamptz,bigint[],bigint,text,text)','EXECUTE')
@@ -210,6 +216,17 @@ select ok(not exists(select 1 from pg_catalog.pg_proc p
       ,'public.record_google_calendar_sync_results(bigint[],bigint[],jsonb)'::regprocedure
       ,'public.apply_google_calendar_sync_results(bigint[],bigint[],jsonb)'::regprocedure
       ,'public.get_google_calendar_sync_event(bigint)'::regprocedure
+      ,'public.current_linked_active_officer_id()'::regprocedure
+      ,'public.get_event_checkin(uuid)'::regprocedure
+      ,'public.submit_event_member_checkin(uuid,text,text)'::regprocedure
+      ,'public.confirm_event_attendance(bigint,bigint[])'::regprocedure
+      ,'public.qr_change_event_signup(uuid,boolean,text)'::regprocedure
+      ,'public.qr_set_event_time_slots(uuid,bigint[])'::regprocedure
+      ,'public.set_event_attendance(bigint,bigint,boolean,bigint)'::regprocedure
+      ,'public.get_event_members(bigint)'::regprocedure
+      ,'public.get_event_member_count(bigint)'::regprocedure
+      ,'public.save_event_member(bigint,text,text,bigint)'::regprocedure
+      ,'public.delete_event_member(bigint,bigint)'::regprocedure
       ,'public.save_academic_period(text,date,date,bigint)'::regprocedure
       ,'public.academic_period_context()'::regprocedure
       ,'public.assert_academic_period_writable(bigint)'::regprocedure

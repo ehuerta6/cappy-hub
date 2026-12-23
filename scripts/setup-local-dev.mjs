@@ -8,6 +8,7 @@ const LOCAL_PASSWORD = "CappyLocal123!";
 // CI already verified and loaded the synthetic seed into a disposable database.
 // Keep the regular local:reset workflow unchanged for developer machines.
 const reuseCiSeed = process.argv.includes("--reuse-ci-seed");
+const skipReset = process.argv.includes("--skip-reset");
 if (reuseCiSeed && process.env.CI !== "true") {
   throw new Error("--reuse-ci-seed is only supported in disposable CI runners");
 }
@@ -164,40 +165,42 @@ async function seedWarningApprovals(admin, userIds) {
 }
 
 async function verifyLocalLogins(apiUrl, publishableKey) {
-  for (const account of accounts) {
-    const client = createClient(apiUrl, publishableKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+  await Promise.all(
+    accounts.map(async (account) => {
+      const client = createClient(apiUrl, publishableKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
 
-    const { error: signInError } = await client.auth.signInWithPassword({
-      email: account.email,
-      password: LOCAL_PASSWORD,
-    });
-    if (signInError) {
-      throw new Error(
-        `Local sign-in verification failed for ${account.label}: ${signInError.message}`,
+      const { error: signInError } = await client.auth.signInWithPassword({
+        email: account.email,
+        password: LOCAL_PASSWORD,
+      });
+      if (signInError) {
+        throw new Error(
+          `Local sign-in verification failed for ${account.label}: ${signInError.message}`,
+        );
+      }
+
+      const { data: officerId, error: identityError } = await client.rpc(
+        "claim_current_officer_identity",
       );
-    }
+      if (identityError) {
+        throw new Error(
+          `Identity verification failed for ${account.label}: ${identityError.message}`,
+        );
+      }
 
-    const { data: officerId, error: identityError } = await client.rpc(
-      "claim_current_officer_identity",
-    );
-    if (identityError) {
-      throw new Error(
-        `Identity verification failed for ${account.label}: ${identityError.message}`,
-      );
-    }
+      const expectedOfficerId =
+        account.label === "Inactive Officer" ? null : account.officerId;
+      if (officerId !== expectedOfficerId) {
+        throw new Error(
+          `Unexpected identity for ${account.label}: expected ${expectedOfficerId}, got ${officerId}`,
+        );
+      }
 
-    const expectedOfficerId =
-      account.label === "Inactive Officer" ? null : account.officerId;
-    if (officerId !== expectedOfficerId) {
-      throw new Error(
-        `Unexpected identity for ${account.label}: expected ${expectedOfficerId}, got ${officerId}`,
-      );
-    }
-
-    await client.auth.signOut();
-  }
+      await client.auth.signOut();
+    }),
+  );
 }
 
 async function verifySeed(admin) {
@@ -213,25 +216,29 @@ async function verifySeed(admin) {
     ["task_events", 4],
   ];
 
-  for (const [table, minimum] of minimums) {
-    const { count, error } = await admin
-      .from(table)
-      .select("*", { count: "exact", head: true });
+  await Promise.all(
+    minimums.map(async ([table, minimum]) => {
+      const { count, error } = await admin
+        .from(table)
+        .select("*", { count: "exact", head: true });
 
-    if (error) {
-      throw new Error(`Could not verify ${table}: ${error.message}`);
-    }
-    if ((count ?? 0) < minimum) {
-      throw new Error(
-        `Expected at least ${minimum} rows in ${table}, found ${count ?? 0}`,
-      );
-    }
-  }
+      if (error) {
+        throw new Error(`Could not verify ${table}: ${error.message}`);
+      }
+      if ((count ?? 0) < minimum) {
+        throw new Error(
+          `Expected at least ${minimum} rows in ${table}, found ${count ?? 0}`,
+        );
+      }
+    }),
+  );
 }
 
 if (!reuseCiSeed) {
-  console.log("\nResetting local database from migrations...");
-  run("npx", ["supabase", "db", "reset", "--local", "--no-seed"]);
+  if (!skipReset) {
+    console.log("\nResetting local database from migrations...");
+    run("npx", ["supabase", "db", "reset", "--local", "--no-seed"]);
+  }
 
   console.log("\nLoading synthetic Cappy Hub data...");
   const seed = await readFile("supabase/seed.sql", "utf8");
@@ -280,58 +287,60 @@ const admin = createClient(apiUrl, serviceRoleKey, {
 console.log("\nCreating local Auth accounts...");
 const userIds = new Map();
 
-for (const account of accounts) {
-  const { data, error } = await admin.auth.admin.createUser({
-    email: account.email,
-    password: LOCAL_PASSWORD,
-    email_confirm: true,
-    app_metadata: {
-      provider: "google",
-      providers: ["email"],
-      local_development: true,
-    },
-    user_metadata: { name: account.label },
-  });
-
-  if (error || !data.user) {
-    throw new Error(
-      `Could not create ${account.label}: ${error?.message ?? "missing user"}`,
-    );
-  }
-
-  // Cappy Hub's production identity resolver intentionally accepts Google
-  // accounts only. The local password accounts are pre-linked test fixtures,
-  // but keep the same verified-provider metadata so they exercise the real
-  // resolver and RLS path instead of a development-only authorization bypass.
-  const { error: metadataError } = await admin.auth.admin.updateUserById(
-    data.user.id,
-    {
+await Promise.all(
+  accounts.map(async (account) => {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: account.email,
+      password: LOCAL_PASSWORD,
+      email_confirm: true,
       app_metadata: {
         provider: "google",
         providers: ["email"],
         local_development: true,
       },
-    },
-  );
-  if (metadataError) {
-    throw new Error(
-      `Could not prepare ${account.label} metadata: ${metadataError.message}`,
+      user_metadata: { name: account.label },
+    });
+
+    if (error || !data.user) {
+      throw new Error(
+        `Could not create ${account.label}: ${error?.message ?? "missing user"}`,
+      );
+    }
+
+    // Cappy Hub's production identity resolver intentionally accepts Google
+    // accounts only. The local password accounts are pre-linked test fixtures,
+    // but keep the same verified-provider metadata so they exercise the real
+    // resolver and RLS path instead of a development-only authorization bypass.
+    const { error: metadataError } = await admin.auth.admin.updateUserById(
+      data.user.id,
+      {
+        app_metadata: {
+          provider: "google",
+          providers: ["email"],
+          local_development: true,
+        },
+      },
     );
-  }
+    if (metadataError) {
+      throw new Error(
+        `Could not prepare ${account.label} metadata: ${metadataError.message}`,
+      );
+    }
 
-  userIds.set(account.label, data.user.id);
+    userIds.set(account.label, data.user.id);
 
-  const { error: linkError } = await admin
-    .from("officers")
-    .update({ auth_user_id: data.user.id })
-    .eq("id", account.officerId);
+    const { error: linkError } = await admin
+      .from("officers")
+      .update({ auth_user_id: data.user.id })
+      .eq("id", account.officerId);
 
-  if (linkError) {
-    throw new Error(
-      `Could not link ${account.label} to its officer: ${linkError.message}`,
-    );
-  }
-}
+    if (linkError) {
+      throw new Error(
+        `Could not link ${account.label} to its officer: ${linkError.message}`,
+      );
+    }
+  }),
+);
 
 await seedWarningApprovals(admin, userIds);
 
@@ -361,12 +370,11 @@ if (auditError) {
   throw new Error(`Could not seed actor audit examples: ${auditError.message}`);
 }
 
-await verifySeed(admin);
-
-console.log("\nVerifying local sign-in and officer identity...");
-await verifyLocalLogins(apiUrl, publishableKey);
-
-await updateLocalEnv(apiUrl, publishableKey);
+await Promise.all([
+  verifySeed(admin),
+  verifyLocalLogins(apiUrl, publishableKey),
+  updateLocalEnv(apiUrl, publishableKey),
+]);
 
 console.log("\nLocal Cappy Hub is ready.");
 console.log(`Supabase: ${apiUrl}`);

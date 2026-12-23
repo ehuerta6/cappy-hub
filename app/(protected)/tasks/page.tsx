@@ -581,27 +581,21 @@ export default async function TasksPage({
             <div
               role="group"
               aria-label="Task layout"
-              className="inline-flex rounded-md border border-border bg-surface-muted/60 p-0.5"
+              className="segmented-control"
             >
               <Link
                 href={layoutHref("list")}
                 aria-current={!isBoardLayout ? "page" : undefined}
-                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                  !isBoardLayout
-                    ? "bg-surface text-foreground shadow-xs"
-                    : "text-secondary hover:text-foreground"
-                }`}
+                className="segmented-control__item"
+                data-tone="surface"
               >
                 List
               </Link>
               <Link
                 href={layoutHref("board")}
                 aria-current={isBoardLayout ? "page" : undefined}
-                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                  isBoardLayout
-                    ? "bg-surface text-foreground shadow-xs"
-                    : "text-secondary hover:text-foreground"
-                }`}
+                className="segmented-control__item"
+                data-tone="surface"
               >
                 Board
               </Link>

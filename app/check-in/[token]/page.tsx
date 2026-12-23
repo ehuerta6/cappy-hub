@@ -1,0 +1,187 @@
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AlertCircle, Calendar, Clock, LogIn } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { eventStatus } from "@/lib/event-status";
+import { formatCalendarDate, formatEventSchedule } from "@/lib/presentation";
+import MemberCheckInForm from "./member-check-in-form";
+import OfficerCheckInForm from "./officer-check-in-form";
+
+export default async function CheckInPage({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  const { token } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(token)) notFound();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .rpc("get_event_checkin", { p_token: token })
+    .maybeSingle();
+  if (error || !data) notFound();
+
+  const unavailable =
+    !data.attendance_enabled ||
+    data.deleted ||
+    data.cancelled ||
+    !data.period_writable;
+  const {
+    data: { user },
+  } = unavailable ? { data: { user: null } } : await supabase.auth.getUser();
+  const { data: officerId, error: officerError } =
+    unavailable || !user
+      ? { data: null, error: null }
+      : await supabase.rpc("current_linked_active_officer_id");
+  if (officerError) throw new Error("Could not resolve Officer session");
+  const officer = officerId ? { id: officerId } : null;
+  let officerFlow = null;
+  if (officer) {
+    const [signup, slotRows] = await Promise.all([
+      supabase
+        .from("event_officers")
+        .select("participation_type,checked_in_at,attendance_absent_at")
+        .eq("event_id", data.event_id)
+        .eq("officer_id", officer.id)
+        .is("removed_at", null)
+        .maybeSingle(),
+      supabase
+        .from("event_time_slots")
+        .select(
+          "id,starts_at,ends_at,event_time_slot_officers(officer_id,checked_in_at,attendance_absent_at)",
+        )
+        .eq("event_id", data.event_id)
+        .order("starts_at"),
+    ]);
+    if (signup.error || slotRows.error)
+      throw new Error("Could not load Event attendance");
+    officerFlow = {
+      registered: Boolean(signup.data),
+      checkedInAt: signup.data?.checked_in_at ?? null,
+      absentAt: signup.data?.attendance_absent_at ?? null,
+      ended:
+        eventStatus({
+          status: "scheduled",
+          starts_at: data.starts_at,
+          ends_at: data.ends_at,
+          event_date: data.event_date,
+          deleted_at: null,
+        }) === "past",
+      hasTimeSlots: data.has_time_slots,
+      participationType: signup.data?.participation_type ?? "volunteer",
+      slots: (slotRows.data ?? []).map((slot) => ({
+        id: slot.id,
+        label: formatEventSchedule(slot.starts_at, slot.ends_at),
+        registered:
+          Boolean(signup.data) &&
+          slot.event_time_slot_officers.some(
+            (entry) => entry.officer_id === officer.id,
+          ),
+        checkedInAt: Boolean(signup.data)
+          ? (slot.event_time_slot_officers.find(
+              (entry) => entry.officer_id === officer.id,
+            )?.checked_in_at ?? null)
+          : null,
+        absentAt: Boolean(signup.data)
+          ? (slot.event_time_slot_officers.find(
+              (entry) => entry.officer_id === officer.id,
+            )?.attendance_absent_at ?? null)
+          : null,
+      })),
+    };
+  }
+
+  const eventDateLabel = formatCalendarDate(data.event_date);
+  const eventScheduleLabel = formatEventSchedule(data.starts_at, data.ends_at);
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="space-y-5">
+        <header className="flex items-center gap-3">
+          <div className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-brand-border bg-brand-bg">
+            <Image
+              src="/favicon.ico"
+              alt=""
+              aria-hidden="true"
+              width={22}
+              height={22}
+              className="size-5.5"
+            />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+              Coding Interview Club
+            </p>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+              Event check-in
+            </h1>
+          </div>
+        </header>
+
+        <section
+          aria-label="Event summary"
+          className="space-y-2.5 rounded-lg border border-border bg-surface p-5"
+        >
+          <h2 className="break-words text-lg font-semibold tracking-tight text-foreground">
+            {data.name}
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-secondary">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar aria-hidden="true" size={14} className="text-muted" />
+              <span>{eventDateLabel}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock aria-hidden="true" size={14} className="text-muted" />
+              <span>{eventScheduleLabel}</span>
+            </span>
+          </div>
+        </section>
+
+        {unavailable ? (
+          <section
+            role="status"
+            className="flex items-start gap-3 rounded-lg border border-border bg-surface p-5 text-sm text-secondary"
+          >
+            <AlertCircle
+              aria-hidden="true"
+              size={18}
+              className="mt-0.5 shrink-0 text-muted"
+            />
+            <div className="space-y-1">
+              <p className="font-medium text-foreground">
+                Check-in is unavailable for this Event.
+              </p>
+              <p className="text-muted">
+                This Event may have been cancelled, removed, or belongs to a
+                read-only Academic Period.
+              </p>
+            </div>
+          </section>
+        ) : officer && officerFlow ? (
+          <OfficerCheckInForm
+            key={`${officerFlow.registered}:${officerFlow.participationType}:${officerFlow.slots.map((slot) => `${slot.id}-${slot.registered}-${slot.checkedInAt ?? ""}-${slot.absentAt ?? ""}`).join(",")}`}
+            eventId={data.event_id}
+            token={token}
+            eventSchedule={eventScheduleLabel}
+            {...officerFlow}
+          />
+        ) : (
+          <div className="space-y-4">
+            <MemberCheckInForm token={token} />
+
+            <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-border bg-surface-muted/40 px-4 py-3.5 sm:flex-row">
+              <p className="text-sm text-secondary">Are you a CIC Officer?</p>
+              <Link
+                className="button-secondary inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border px-3.5 py-2 text-sm font-medium sm:w-auto lg:min-h-0"
+                href={`/login?returnTo=${encodeURIComponent(`/check-in/${token}`)}`}
+              >
+                <LogIn aria-hidden="true" size={15} />
+                <span>Sign in as Officer</span>
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

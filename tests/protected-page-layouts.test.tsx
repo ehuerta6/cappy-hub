@@ -12,6 +12,7 @@ vi.mock("@/lib/authorization", () => ({
   canManageOfficers: () => true,
   canEditEvent: vi.fn(() => true),
   canManageEvent: vi.fn(() => true),
+  canManageAttendance: vi.fn(() => true),
   canRecoverEventCalendarSync: vi.fn(() => true),
   canManageTask: vi.fn(() => true),
   canChangeOtherTaskCompletion: vi.fn(() => false),

@@ -4,6 +4,15 @@ Cappy Hub is the internal administrative application for the **Coding Interview 
 
 The application uses Next.js, React, TypeScript, Supabase, PostgreSQL, Tailwind CSS, and Vitest. The project is maintained by CIC members and is intended to stay understandable for future officers.
 
+## Quick start
+
+```bash
+npm ci
+npm run local:dev
+```
+
+`npm run local:dev` starts the lightweight local Supabase stack (Postgres, Auth, PostgREST, and Kong), checks for the synthetic seed and local Auth accounts, updates `.env.local`, and starts the Next.js dev server. Use `npm run local:dev -- --reset` to discard local data and recreate the seed and accounts. Add `--studio` to start the full Supabase stack, including Studio. See [Local development](docs/local-development.md) for account availability and setup details.
+
 ## Documentation
 
 - [Documentation index](docs/README.md): navigate product, design, journeys, data references, and operational guides.

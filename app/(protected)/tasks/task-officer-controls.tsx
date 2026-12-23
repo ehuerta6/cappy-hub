@@ -206,28 +206,30 @@ export function TaskCompletionControl({
       <fieldset
         disabled={pending}
         aria-label={`Completion for ${officerName}`}
-        className="inline-flex flex-nowrap gap-1.5 border-0 p-0"
+        className="segmented-control"
       >
         {([false, true] as const).map((value) => {
           const isSelected = !pendingApproval && checked === value;
+          const tone = isSelected
+            ? value
+              ? "success"
+              : "brand"
+            : pendingApproval && value
+              ? "pending"
+              : undefined;
           return (
             <label
               key={String(value)}
-              className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
-                isSelected
-                  ? value
-                    ? "border-success-border bg-success-bg text-success"
-                    : "border-border-strong bg-surface-muted text-foreground"
-                  : pendingApproval && value
-                    ? "border-success-border/70 bg-success-bg/40 text-success hover:bg-success-bg"
-                    : "border-border bg-surface text-muted hover:bg-hover hover:text-foreground"
-              }`}
+              data-active={isSelected ? "true" : undefined}
+              data-tone={tone}
+              className="segmented-control__item"
             >
               <input
                 type="radio"
                 name="completed"
                 value={String(value)}
                 checked={isSelected}
+                className="sr-only"
                 onChange={(event) => {
                   if (pending || !event.currentTarget.form) return;
                   setRequestedCompletion(value);
@@ -269,19 +271,19 @@ export function RemoveTaskAssignmentForm({
     initialFormActionState,
   );
   return (
-    <form action={action} className="w-auto max-w-none space-y-1">
+    <form action={action} className="compact-signup-form">
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
       <input type="hidden" name="officer_id" value={officerId} />
-      <ActionFeedback state={state} />
       <button
         type="submit"
         disabled={pending}
-        className="button-secondary button-danger whitespace-nowrap"
+        className="compact-action-button compact-action-button--remove"
         aria-label={`Remove ${officerName} from task`}
       >
         {pending ? "Removing…" : "Remove"}
       </button>
+      {state.error && <ActionFeedback state={state} />}
     </form>
   );
 }

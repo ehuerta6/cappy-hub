@@ -100,11 +100,7 @@ export function SelfSignupForm({
       <div
         role="group"
         aria-label={`Choose signup type for ${eventName}`}
-        className={
-          compact
-            ? "inline-flex w-fit flex-nowrap gap-1"
-            : "flex flex-wrap gap-2"
-        }
+        className="segmented-control"
       >
         <SignupTypeButtons
           eventName={eventName}
@@ -141,11 +137,8 @@ function SignupTypeButtons({
         disabled={pending || full || currentType === "volunteer"}
         aria-pressed={currentType === "volunteer"}
         aria-label={`${currentType === "volunteer" ? "Signed up as Volunteer for" : "Sign Up as Volunteer for"} ${eventName} (2 Points per hour)`}
-        className={
-          compact
-            ? `compact-action-button ${currentType === "volunteer" ? "compact-action-button--primary" : "compact-action-button--option"}`
-            : `${currentType === "volunteer" ? "button-primary" : "button-secondary"} min-h-11 whitespace-nowrap px-3 py-1.5`
-        }
+        data-tone="brand"
+        className={`segmented-control__item${compact ? "" : " !h-9 !min-h-9 !px-3.5"}`}
       >
         {pending
           ? "Saving…"
@@ -160,11 +153,8 @@ function SignupTypeButtons({
         disabled={pending || full || currentType === "attendee"}
         aria-pressed={currentType === "attendee"}
         aria-label={`${currentType === "attendee" ? "Attending as an Attendee at" : "Attend as an Attendee at"} ${eventName} (1 Point per hour)`}
-        className={
-          compact
-            ? `compact-action-button ${currentType === "attendee" ? "compact-action-button--primary" : "compact-action-button--option"}`
-            : `${currentType === "attendee" ? "button-primary" : "button-secondary"} min-h-11 whitespace-nowrap px-3 py-1.5`
-        }
+        data-tone="brand"
+        className={`segmented-control__item${compact ? "" : " !h-9 !min-h-9 !px-3.5"}`}
       >
         {pending
           ? "Saving…"
@@ -175,6 +165,77 @@ function SignupTypeButtons({
     </>
   );
 }
+export function RosterSignupTypeForm({
+  eventId,
+  officerId,
+  officerName,
+  currentType,
+}: {
+  eventId: number;
+  officerId: number;
+  officerName: string;
+  currentType: "volunteer" | "attendee";
+}) {
+  const [state, action, pending] = useActionState(changeSignup, {
+    ...initialFormActionState,
+  });
+  const [requestedType, setRequestedType] = useState<
+    "volunteer" | "attendee" | undefined
+  >(undefined);
+  const effectiveType = pending ? (requestedType ?? currentType) : currentType;
+
+  useEffect(() => {
+    if (state.success) emitToast(state.success, "success");
+  }, [state.success]);
+
+  return (
+    <form
+      action={action}
+      onSubmit={(event) => {
+        const submitter = (event.nativeEvent as SubmitEvent)
+          .submitter as HTMLButtonElement | null;
+        const next = submitter?.value;
+        if (next === "volunteer" || next === "attendee") setRequestedType(next);
+      }}
+      className="compact-signup-form"
+    >
+      <AcademicPeriodWriteContextField />
+      <input type="hidden" name="event_id" value={eventId} />
+      <input type="hidden" name="officer_id" value={officerId} />
+      <input type="hidden" name="remove" value="false" />
+      <div
+        role="group"
+        aria-label={`Change signup type for ${officerName}`}
+        className="segmented-control"
+      >
+        {(
+          [
+            ["volunteer", "Volunteer"],
+            ["attendee", "Attend"],
+          ] as const
+        ).map(([value, label]) => {
+          const active = effectiveType === value;
+          return (
+            <button
+              key={value}
+              type="submit"
+              name="participation_type"
+              value={value}
+              disabled={pending || active}
+              aria-pressed={active}
+              data-tone="brand"
+              className="segmented-control__item"
+            >
+              {pending && requestedType === value ? "Saving…" : label}
+            </button>
+          );
+        })}
+      </div>
+      {state.error && <ActionFeedback state={state} />}
+    </form>
+  );
+}
+
 export function SignupForm({
   eventId,
   officers,

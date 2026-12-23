@@ -467,11 +467,46 @@ describe("Event roster, Events list, and Tasks CSV exports", () => {
     expect(deniedOfficer.status).toBe(403);
 
     vi.mocked(getCurrentOfficer).mockResolvedValue(leadBranch2Actor as never);
-    const deniedOtherBranchLead = await exportEventRoster(
+    tableHandlers.event_officers = () => ({
+      data: [
+        {
+          officer_id: 10,
+          participation_type: "volunteer",
+          checked_in_at: null,
+          officers: {
+            id: 10,
+            name: "Sofía Ruiz",
+            utep_email: "sruiz@miners.utep.edu",
+          },
+        },
+      ],
+      error: null,
+    });
+    tableHandlers.event_time_slots = () => ({
+      data: [
+        {
+          id: 500,
+          starts_at: "2026-11-10T17:00:00Z",
+          ends_at: "2026-11-10T18:00:00Z",
+          event_time_slot_officers: [
+            {
+              officer_id: 10,
+              checked_in_at: null,
+              event_officers: { removed_at: null },
+            },
+          ],
+        },
+      ],
+      error: null,
+    });
+    const allowedOtherBranchLead = await exportEventRoster(
       new NextRequest("https://cappy.test/api/exports/events/42/roster"),
       { params: Promise.resolve({ id: "42" }) },
     );
-    expect(deniedOtherBranchLead.status).toBe(403);
+    expect(allowedOtherBranchLead.status).toBe(200);
+    expect(await allowedOtherBranchLead.text()).toContain(
+      "sruiz@miners.utep.edu",
+    );
 
     vi.mocked(getCurrentOfficer).mockResolvedValue(adminActor as never);
     tableHandlers.event_officers = () => ({

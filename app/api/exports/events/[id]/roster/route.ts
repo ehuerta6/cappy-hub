@@ -1,20 +1,24 @@
 import type { NextRequest } from "next/server";
-import { canManageEvent } from "@/lib/authorization";
+import { canManageAttendance } from "@/lib/authorization";
 import { exportErrorResponse, requireExportActor } from "@/lib/csv-export-auth";
 import { buildCsv, csvFilename, csvResponse, fetchAllPages } from "@/lib/csv";
 import { currentDenverWeek } from "@/lib/current-denver-week";
-import { formatEventSchedule } from "@/lib/presentation";
+import { formatDateTime, formatEventSchedule } from "@/lib/presentation";
 
 const EVENT_ROSTER_CSV_HEADERS = [
   "Officer",
   "UTEP Email",
   "Participation Type",
   "Assigned Volunteer Time Slots",
+  "Attendance",
+  "Confirmation times",
 ] as const;
 
 type RosterExportRow = {
   officer_id: number;
   participation_type: string;
+  checked_in_at: string | null;
+  attendance_absent_at: string | null;
   officers: {
     id: number;
     name: string;
@@ -39,16 +43,15 @@ export async function GET(
   try {
     const { data: event, error: eventError } = await supabase
       .from("events")
-      .select("id,name,event_date,deleted_at,event_branches(branch_id)")
+      .select(
+        "id,name,event_date,ends_at,deleted_at,checkin_token,event_branches(branch_id)",
+      )
       .eq("id", eventId)
       .maybeSingle();
     if (eventError) throw new Error(eventError.message);
     if (!event) return exportErrorResponse("Event not found", 404);
 
-    const eventBranches = event.event_branches.map(
-      ({ branch_id }) => branch_id,
-    );
-    if (!canManageEvent(actor, eventBranches)) {
+    if (!canManageAttendance(actor)) {
       return exportErrorResponse("Event manager access required", 403);
     }
 
@@ -58,7 +61,7 @@ export async function GET(
           supabase
             .from("event_officers")
             .select(
-              "officer_id,participation_type,officers!event_officers_officer_id_fkey(id,name,utep_email)",
+              "officer_id,participation_type,checked_in_at,attendance_absent_at,officers!event_officers_officer_id_fkey(id,name,utep_email)",
             )
             .eq("event_id", event.id)
             .is("removed_at", null)
@@ -72,7 +75,7 @@ export async function GET(
       supabase
         .from("event_time_slots")
         .select(
-          "id,starts_at,ends_at,event_time_slot_officers(officer_id,event_officers!event_time_slot_officers_signup_fkey(removed_at))",
+          "id,starts_at,ends_at,event_time_slot_officers(officer_id,checked_in_at,attendance_absent_at,event_officers!event_time_slot_officers_signup_fkey(removed_at))",
         )
         .eq("event_id", event.id)
         .order("starts_at")
@@ -81,8 +84,14 @@ export async function GET(
     if (timeSlotsResult.error) throw new Error(timeSlotsResult.error.message);
 
     const timeSlots = timeSlotsResult.data ?? [];
+    const eventEnded = Date.parse(event.ends_at) <= Date.now();
     const csvRows = rosterRows.map(
-      ({ officers: officer, participation_type }) => {
+      ({
+        officers: officer,
+        participation_type,
+        checked_in_at,
+        attendance_absent_at,
+      }) => {
         const assignedSlots = timeSlots
           .map((slot, index) => ({ slot, index }))
           .filter(({ slot }) =>
@@ -91,10 +100,19 @@ export async function GET(
                 officer_id === officer.id && signup?.removed_at == null,
             ),
           )
-          .map(
-            ({ slot, index }) =>
-              `Slot ${index + 1} (${formatEventSchedule(slot.starts_at, slot.ends_at)})`,
-          )
+          .map(({ slot, index }) => {
+            const assignment = slot.event_time_slot_officers.find(
+              ({ officer_id, event_officers: signup }) =>
+                officer_id === officer.id && signup?.removed_at == null,
+            );
+            const status = assignment?.checked_in_at
+              ? "Checked in"
+              : assignment?.attendance_absent_at || eventEnded
+                ? "Absent"
+                : "Pending";
+            const label = `Slot ${index + 1} (${formatEventSchedule(slot.starts_at, slot.ends_at)})`;
+            return event.checkin_token ? `${label} · ${status}` : label;
+          })
           .join("; ");
 
         return [
@@ -102,16 +120,57 @@ export async function GET(
           officer.utep_email ?? "",
           participation_type === "attendee" ? "Attend" : "Volunteer",
           assignedSlots,
+          timeSlots.length
+            ? timeSlots.some((slot) =>
+                slot.event_time_slot_officers.some(
+                  (assignment) =>
+                    assignment.officer_id === officer.id &&
+                    assignment.checked_in_at,
+                ),
+              )
+              ? "Checked in"
+              : eventEnded ||
+                  timeSlots.some((slot) =>
+                    slot.event_time_slot_officers.some(
+                      (assignment) =>
+                        assignment.officer_id === officer.id &&
+                        assignment.attendance_absent_at,
+                    ),
+                  )
+                ? "Absent"
+                : "Pending"
+            : checked_in_at
+              ? "Checked in"
+              : attendance_absent_at || eventEnded
+                ? "Absent"
+                : "Pending",
+          [
+            checked_in_at,
+            ...timeSlots.flatMap((slot) =>
+              slot.event_time_slot_officers
+                .filter((assignment) => assignment.officer_id === officer.id)
+                .map((assignment) => assignment.checked_in_at),
+            ),
+          ]
+            .filter((at): at is string => Boolean(at))
+            .map((at) => formatDateTime(at))
+            .join("; "),
         ];
       },
     );
 
     const { today } = currentDenverWeek(new Date());
-    const csv = buildCsv(EVENT_ROSTER_CSV_HEADERS, csvRows);
+    const headers = event.checkin_token
+      ? EVENT_ROSTER_CSV_HEADERS
+      : EVENT_ROSTER_CSV_HEADERS.slice(0, 4);
+    const outputRows = event.checkin_token
+      ? csvRows
+      : csvRows.map((row) => row.slice(0, 4));
+    const csv = buildCsv(headers, outputRows);
     return csvResponse(
       csv,
       csvFilename("cappy-hub-event-roster", today, event.name),
-      csvRows.length,
+      outputRows.length,
     );
   } catch (error) {
     console.error("Failed to export Event roster CSV", error);
