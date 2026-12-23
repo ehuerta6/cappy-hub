@@ -1,15 +1,16 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   ActionFeedback,
+  Badge,
   CatalogValueBadge,
   FieldError,
   SectionHeading,
 } from "@/components/ui";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { emitToast } from "@/components/toast-region";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import { changeCatalog } from "./actions";
 
@@ -567,10 +568,12 @@ export default function CatalogManager({
           return (
             <li key={record.id} className="catalog-record-row">
               {required ? (
-                <p>
-                  {record.name}{" "}
-                  <span className="text-muted">(required position)</span>
-                </p>
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-foreground">
+                    {record.name}
+                  </span>
+                  <Badge tone="neutral">Required</Badge>
+                </div>
               ) : (
                 <>
                   {readOnly ? (

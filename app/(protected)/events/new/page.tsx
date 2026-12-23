@@ -1,10 +1,10 @@
-import ContextualBackLink from "@/components/contextual-back-link";
+import ContextualBackLink from "@/components/ui/contextual-back-link";
 import { getAuthorizationContext, canEditEvent } from "@/lib/authorization";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import EventForm from "../event-form";
 import { PageHeader } from "@/components/ui";
-import { CappyPeek } from "@/components/cappy-peek";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
 import {
   getAcademicPeriodData,
   resolveAcademicPeriod,

@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase/browser", () => ({ createClient: () => ({ rpc }) }));
-import { CappyPeek } from "@/components/cappy-peek";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
 import type { CappyPhraseCatalog } from "@/lib/cappy-phrases";
 
 declare global {

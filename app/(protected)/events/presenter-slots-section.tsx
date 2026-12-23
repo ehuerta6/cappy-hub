@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Tables } from "@/lib/database.types";
-import { OfficerAvatar } from "@/components/officer-avatar";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import { SectionHeading } from "@/components/ui";
 
 export type PresenterSlot = Pick<
@@ -46,7 +46,7 @@ export default function PresenterSlotsSection({
                   />
                   <Link
                     href={`/officers/${slot.officers.id}${period ? `?period=${period}` : ""}`}
-                    className="underline underline-offset-4"
+                    className="font-medium text-foreground hover:text-brand hover:underline underline-offset-3"
                   >
                     {slot.officers.name}
                   </Link>
@@ -66,9 +66,10 @@ export default function PresenterSlotsSection({
                 href={slot.resource_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block break-all underline underline-offset-4"
+                className="button-secondary inline-flex min-h-8 items-center rounded-md border px-2.5 py-1 text-xs font-medium no-underline"
               >
-                Resource link
+                <span>Resource link</span>
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
             {slot.prep_notes && (

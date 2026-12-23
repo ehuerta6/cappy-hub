@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import ErrorPage from "@/app/error";
 import NotFound from "@/app/not-found";
-import { RecoverySurface } from "@/components/recovery-surface";
+import { RecoverySurface } from "@/components/ui/recovery-surface";
 import { mutationError } from "@/lib/mutation-error";
 
 it("uses a shared, compact recovery surface with readable long text", () => {

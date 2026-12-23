@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import { ActionFeedback } from "@/components/ui";
-import { emitToast } from "@/components/toast-region";
+import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
 import { saveAcademicPeriodAction } from "./actions";
 
@@ -114,7 +114,7 @@ export function AcademicPeriodForm({
                 setStartsOn(preset.starts);
                 setEndsOn(preset.ends);
               }}
-              className="!min-h-7 rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-secondary hover:border-brand-border hover:bg-brand-bg hover:text-brand"
+              className="min-h-7 rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-secondary hover:border-brand-border hover:bg-brand-bg hover:text-brand"
             >
               {preset.label}
             </button>
@@ -127,6 +127,7 @@ export function AcademicPeriodForm({
           name="name"
           required
           maxLength={80}
+          placeholder={`e.g., Spring ${defaultYear}`}
           disabled={pending}
           value={name}
           onChange={(event) => setName(event.currentTarget.value)}

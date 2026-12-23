@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { emitToast } from "@/components/ui/toast-region";
 import type { Tables } from "@/lib/database.types";
 import { denverParts } from "@/lib/event-time";
 import { formatLabel } from "@/lib/presentation";
@@ -9,25 +10,25 @@ import {
   submittedValue,
   submittedValues,
 } from "@/lib/form-feedback";
-import { ActionFeedback, FieldError } from "@/components/ui";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ActionFeedback, Disclosure, FieldError } from "@/components/ui";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   eventPointsImpactMessage,
   recurrencePointsImpact,
   type RecurrencePointsImpactOccurrence,
 } from "@/lib/points-impact";
 import { saveEvent } from "./actions";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import {
   RecurrenceScope,
   changedFormFields,
   type RecurrenceSeries,
-} from "@/components/recurrence-scope";
-import { RecurrenceFields } from "@/components/recurrence-fields";
-import { EventLocationAutocomplete } from "@/components/event-location-autocomplete";
+} from "@/components/forms/recurrence-scope";
+import { RecurrenceFields } from "@/components/forms/recurrence-fields";
+import { EventLocationAutocomplete } from "@/components/forms/event-location-autocomplete";
 import TimeSlotsEditor, { type TimeSlotDraft } from "./time-slots-editor";
-import NotificationSettingsFields from "@/components/notification-settings-fields";
-import ResourceLinksEditor from "@/components/resource-links-editor";
+import NotificationSettingsFields from "@/components/forms/notification-settings-fields";
+import ResourceLinksEditor from "@/components/forms/resource-links-editor";
 import {
   resourceLinksForForm,
   type ResourceLinkView,
@@ -249,10 +250,15 @@ export default function EventForm({
       ? "Save event"
       : "Create event";
 
+  useEffect(() => {
+    if (state.error) emitToast(state.error, "error");
+  }, [state]);
+
   return (
     <form
       ref={formRef}
       action={action}
+      aria-busy={pending}
       className="event-form"
       onChange={(event) => {
         updateEditedFields(event.currentTarget);
@@ -467,187 +473,188 @@ export default function EventForm({
       {!event && (
         <fieldset className="event-form-section lg:col-span-2">
           <legend>Register Officers (optional)</legend>
-          <details
-            className="group"
+          <Disclosure
+            variant="row"
             open={
               selectedOfficerIds.size > 0 ||
               Boolean(fieldErrors.officer_ids || fieldErrors.roster_scope)
             }
+            contentClassName="mt-3 space-y-3 border-t border-border pt-3"
+            summary={
+              <>
+                <span className="text-sm text-muted group-hover:text-foreground">
+                  Pre-register Officers as Volunteers or Attendees on creation
+                  {selectedOfficerIds.size > 0
+                    ? ` (${selectedOfficerIds.size} selected)`
+                    : ""}
+                </span>
+                <span className="rounded border border-border-strong bg-surface-muted px-2.5 py-1 text-xs font-medium text-secondary">
+                  Configure
+                </span>
+              </>
+            }
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-sm text-muted hover:text-foreground [&::-webkit-details-marker]:hidden">
-              <span>
-                Pre-register Officers as Volunteers or Attendees on creation
-                {selectedOfficerIds.size > 0
-                  ? ` (${selectedOfficerIds.size} selected)`
-                  : ""}
-              </span>
-              <span className="rounded border border-border-strong bg-surface-muted px-2.5 py-1 text-xs font-medium text-secondary">
-                Configure
-              </span>
-            </summary>
-            <div className="mt-3 space-y-3 border-t border-border pt-3">
-              <p className="event-form-section-description">
-                Choose Volunteer or Attend for each selected Officer. For
-                recurring Events, you can register them for this occurrence or
-                the whole series. When Time Slots are configured, each Volunteer
-                needs one or more slots.
-              </p>
-              {officers.length ? (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="search"
-                      value={officerQuery}
-                      onChange={(e) => setOfficerQuery(e.currentTarget.value)}
-                      placeholder="Filter officers by name…"
-                      aria-label="Filter officers by name"
-                      className="min-w-44 flex-1 text-sm"
-                    />
-                    <span className="text-xs font-medium tabular-nums text-muted">
-                      {selectedOfficerIds.size} selected
-                    </span>
-                    {selectedOfficerIds.size > 0 && (
-                      <button
-                        type="button"
-                        className="button-secondary min-h-8 px-2.5 py-1 text-xs"
-                        onClick={() => setSelectedOfficerIds(new Set())}
+            <p className="event-form-section-description">
+              Choose Volunteer or Attend for each selected Officer. For
+              recurring Events, you can register them for this occurrence or the
+              whole series. When Time Slots are configured, each Volunteer needs
+              one or more slots.
+            </p>
+            {officers.length ? (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="search"
+                    value={officerQuery}
+                    onChange={(e) => setOfficerQuery(e.currentTarget.value)}
+                    placeholder="Filter officers by name…"
+                    aria-label="Filter officers by name"
+                    className="min-w-44 flex-1 text-sm"
+                  />
+                  <span className="text-xs font-medium tabular-nums text-muted">
+                    {selectedOfficerIds.size} selected
+                  </span>
+                  {selectedOfficerIds.size > 0 && (
+                    <button
+                      type="button"
+                      className="button-secondary min-h-8 px-2.5 py-1 text-xs"
+                      onClick={() => setSelectedOfficerIds(new Set())}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-60 divide-y divide-border overflow-y-auto rounded-md border border-border bg-surface-muted/40 px-3 py-1">
+                  {officers.map((officer) => {
+                    const matches =
+                      !normalizedOfficerQuery ||
+                      officer.name
+                        .toLowerCase()
+                        .includes(normalizedOfficerQuery);
+                    const isChecked = selectedOfficerIds.has(officer.id);
+                    return (
+                      <div
+                        key={officer.id}
+                        className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 ${matches ? "" : "hidden"}`}
                       >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-60 divide-y divide-border overflow-y-auto rounded-md border border-border bg-surface-muted/40 px-3 py-1">
-                    {officers.map((officer) => {
-                      const matches =
-                        !normalizedOfficerQuery ||
-                        officer.name
-                          .toLowerCase()
-                          .includes(normalizedOfficerQuery);
-                      const isChecked = selectedOfficerIds.has(officer.id);
-                      return (
-                        <div
-                          key={officer.id}
-                          className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 ${matches ? "" : "hidden"}`}
-                        >
-                          <label className="flex items-center gap-2 text-sm font-normal">
-                            <input
-                              type="checkbox"
-                              name="officer_ids"
-                              value={officer.id}
-                              checked={isChecked}
-                              onChange={() =>
-                                setSelectedOfficerIds((current) => {
-                                  const next = new Set(current);
-                                  if (next.has(officer.id))
-                                    next.delete(officer.id);
-                                  else next.add(officer.id);
-                                  return next;
-                                })
-                              }
-                            />
-                            {officer.name}
-                          </label>
-                          <label className="flex items-center gap-2 text-sm font-normal">
-                            Participation
-                            <select
-                              name={`participation_type_${officer.id}`}
-                              value={
-                                participationByOfficer[officer.id] ??
-                                submittedValue(
-                                  state.values,
-                                  `participation_type_${officer.id}`,
-                                  "volunteer",
-                                )
-                              }
-                              onChange={(changeEvent) =>
-                                setParticipationByOfficer((previous) => ({
-                                  ...previous,
-                                  [officer.id]: changeEvent.currentTarget
-                                    .value as "volunteer" | "attendee",
-                                }))
-                              }
-                            >
-                              <option value="volunteer">Volunteer</option>
-                              <option
-                                value="attendee"
-                                disabled={timeSlotsEnabled}
-                              >
-                                Attend
-                                {timeSlotsEnabled
-                                  ? " (unavailable with Time Slots)"
-                                  : ""}
-                              </option>
-                            </select>
-                          </label>
-                          {timeSlotsEnabled &&
-                            (participationByOfficer[officer.id] ??
+                        <label className="flex items-center gap-2 text-sm font-normal">
+                          <input
+                            type="checkbox"
+                            name="officer_ids"
+                            value={officer.id}
+                            checked={isChecked}
+                            onChange={() =>
+                              setSelectedOfficerIds((current) => {
+                                const next = new Set(current);
+                                if (next.has(officer.id))
+                                  next.delete(officer.id);
+                                else next.add(officer.id);
+                                return next;
+                              })
+                            }
+                          />
+                          {officer.name}
+                        </label>
+                        <label className="flex items-center gap-2 text-sm font-normal">
+                          Participation
+                          <select
+                            name={`participation_type_${officer.id}`}
+                            value={
+                              participationByOfficer[officer.id] ??
                               submittedValue(
                                 state.values,
                                 `participation_type_${officer.id}`,
                                 "volunteer",
-                              )) === "volunteer" && (
-                              <fieldset className="w-full pl-7">
-                                <legend className="text-sm font-medium">
-                                  Volunteer Time Slots (select one or more)
-                                </legend>
-                                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                                  {currentTimeSlots.map((slot, index) => (
-                                    <label
-                                      key={`${slot.start_time}-${slot.end_time}-${index}`}
-                                      className="flex items-center gap-2 text-sm font-normal"
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        name={`officer_slot_indexes_${officer.id}`}
-                                        value={index + 1}
-                                        defaultChecked={submittedValues(
-                                          state.values,
-                                          `officer_slot_indexes_${officer.id}`,
-                                        ).includes(String(index + 1))}
-                                      />
-                                      {slot.start_time}–{slot.end_time}
-                                    </label>
-                                  ))}
-                                  {!currentTimeSlots.length && (
-                                    <p className="text-sm text-muted">
-                                      Configure at least one Time Slot below.
-                                    </p>
-                                  )}
-                                </div>
-                              </fieldset>
-                            )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                              )
+                            }
+                            onChange={(changeEvent) =>
+                              setParticipationByOfficer((previous) => ({
+                                ...previous,
+                                [officer.id]: changeEvent.currentTarget
+                                  .value as "volunteer" | "attendee",
+                              }))
+                            }
+                          >
+                            <option value="volunteer">Volunteer</option>
+                            <option
+                              value="attendee"
+                              disabled={timeSlotsEnabled}
+                            >
+                              Attend
+                              {timeSlotsEnabled
+                                ? " (unavailable with Time Slots)"
+                                : ""}
+                            </option>
+                          </select>
+                        </label>
+                        {timeSlotsEnabled &&
+                          (participationByOfficer[officer.id] ??
+                            submittedValue(
+                              state.values,
+                              `participation_type_${officer.id}`,
+                              "volunteer",
+                            )) === "volunteer" && (
+                            <fieldset className="w-full pl-7">
+                              <legend className="text-sm font-medium">
+                                Volunteer Time Slots (select one or more)
+                              </legend>
+                              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                                {currentTimeSlots.map((slot, index) => (
+                                  <label
+                                    key={`${slot.start_time}-${slot.end_time}-${index}`}
+                                    className="flex items-center gap-2 text-sm font-normal"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      name={`officer_slot_indexes_${officer.id}`}
+                                      value={index + 1}
+                                      defaultChecked={submittedValues(
+                                        state.values,
+                                        `officer_slot_indexes_${officer.id}`,
+                                      ).includes(String(index + 1))}
+                                    />
+                                    {slot.start_time}–{slot.end_time}
+                                  </label>
+                                ))}
+                                {!currentTimeSlots.length && (
+                                  <p className="text-sm text-muted">
+                                    Configure at least one Time Slot below.
+                                  </p>
+                                )}
+                              </div>
+                            </fieldset>
+                          )}
+                      </div>
+                    );
+                  })}
                 </div>
-              ) : (
-                <p className="text-sm text-muted">
-                  No active Officers available.
-                </p>
-              )}
-              <FieldError id="event-officers-error">
-                {fieldErrors.officer_ids}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">
+                No active Officers available.
+              </p>
+            )}
+            <FieldError id="event-officers-error">
+              {fieldErrors.officer_ids}
+            </FieldError>
+            <label className="grid max-w-xs gap-1.5 text-sm font-medium text-secondary">
+              Apply registrations to
+              <select
+                name="roster_scope"
+                defaultValue={submittedValue(
+                  state.values,
+                  "roster_scope",
+                  "occurrence",
+                )}
+              >
+                <option value="occurrence">This occurrence only</option>
+                <option value="series">All occurrences in the series</option>
+              </select>
+              <FieldError id="event-roster-scope-error">
+                {fieldErrors.roster_scope}
               </FieldError>
-              <label className="grid max-w-xs gap-1.5 text-sm font-medium text-secondary">
-                Apply registrations to
-                <select
-                  name="roster_scope"
-                  defaultValue={submittedValue(
-                    state.values,
-                    "roster_scope",
-                    "occurrence",
-                  )}
-                >
-                  <option value="occurrence">This occurrence only</option>
-                  <option value="series">All occurrences in the series</option>
-                </select>
-                <FieldError id="event-roster-scope-error">
-                  {fieldErrors.roster_scope}
-                </FieldError>
-              </label>
-            </div>
-          </details>
+            </label>
+          </Disclosure>
         </fieldset>
       )}
 

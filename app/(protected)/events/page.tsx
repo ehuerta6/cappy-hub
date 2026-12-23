@@ -14,6 +14,7 @@ import { listReturnUrl, withReturnTo } from "@/lib/return-context";
 import Link from "next/link";
 import type { Route } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { ViewTabs } from "@/components/ui/view-tabs";
 import { eventStatus, eventSignupOpen } from "@/lib/event-status";
 import {
   ActionLink,
@@ -26,9 +27,9 @@ import {
   TableFrame,
   type ActiveFilterChip,
 } from "@/components/ui";
-import { ExportCsvButton } from "@/components/export-csv-button";
-import { CappyEmptyState, CappyMascot } from "@/components/cappy-mascot";
-import { CappyPeek } from "@/components/cappy-peek";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
+import { CappyEmptyState, CappyMascot } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
 import { searchOrFilter } from "@/lib/list-search";
 import { eventListFiltersSchema } from "./filter-validation";
 import { currentDenverWeek } from "@/lib/current-denver-week";
@@ -354,7 +355,7 @@ export default async function EventsPage({
                 >
                   <Link
                     href={`/events/${failureEvent.id}?${detailParams}`}
-                    className="font-medium underline"
+                    className="font-medium text-foreground hover:text-brand hover:underline"
                   >
                     {failureEvent.name}
                     {failureEvent.deleted_at ? " (deleted)" : ""}
@@ -369,16 +370,17 @@ export default async function EventsPage({
           </ul>
         </section>
       )}
-      <nav
-        aria-label="Event quick views"
-        className="relative flex flex-wrap gap-5 border-b border-border"
-      >
-        <CappyPeek
-          scene="ticket"
-          height={44}
-          className="absolute -bottom-px right-2 hidden md:block"
-        />
-        {[
+      <ViewTabs
+        label="Event quick views"
+        className="border-b border-border"
+        trailing={
+          <CappyPeek
+            scene="ticket"
+            height={44}
+            className="absolute -bottom-px right-2 hidden md:block"
+          />
+        }
+        items={[
           { scope: "all" as const, label: "All events" },
           { scope: "mine" as const, label: "My events" },
           ...(hasOwnBranches
@@ -395,18 +397,14 @@ export default async function EventsPage({
           if (itemScope !== "all") query.set("scope", itemScope);
           else query.delete("scope");
           const serialized = query.toString();
-          return (
-            <Link
-              key={itemScope}
-              href={(serialized ? `/events?${serialized}` : "/events") as Route}
-              aria-current={effectiveScope === itemScope ? "page" : undefined}
-              className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${effectiveScope === itemScope ? "border-brand text-brand" : "border-transparent text-secondary hover:text-foreground"}`}
-            >
-              {label}
-            </Link>
-          );
+          return {
+            key: itemScope,
+            label,
+            href: (serialized ? `/events?${serialized}` : "/events") as Route,
+            active: effectiveScope === itemScope,
+          };
         })}
-      </nav>
+      />
       <ListFilterBar
         key={JSON.stringify([search, status, typeId, branchId, effectiveScope])}
         action="/events"

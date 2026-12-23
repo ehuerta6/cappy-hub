@@ -1,14 +1,19 @@
 "use client";
-import { ActionFeedback, FieldError } from "@/components/ui";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { SearchableOfficerChecklist } from "@/components/officer-checklist-filter";
-import { emitToast } from "@/components/toast-region";
+import {
+  ActionFeedback,
+  buttonClassName,
+  FieldError,
+  InlineEmpty,
+} from "@/components/ui";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { SearchableOfficerChecklist } from "@/components/forms/officer-checklist-filter";
+import { emitToast } from "@/components/ui/toast-region";
 import {
   initialFormActionState,
   submittedValue,
   submittedValues,
 } from "@/lib/form-feedback";
-import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useActionState, useEffect, useState } from "react";
 import type { Tables } from "@/lib/database.types";
 import {
@@ -50,7 +55,7 @@ export function RetryGoogleCalendarSyncForm({
         aria-label={
           compact ? `Retry Calendar sync for Event ${eventId}` : undefined
         }
-        className="button-secondary"
+        className={buttonClassName({ variant: "secondary" })}
       >
         {pending ? "Retrying…" : "Retry Calendar sync"}
       </button>
@@ -100,11 +105,7 @@ export function SelfSignupForm({
       <div
         role="group"
         aria-label={`Choose signup type for ${eventName}`}
-        className={
-          compact
-            ? "inline-flex w-fit flex-nowrap gap-1"
-            : "flex flex-wrap gap-2"
-        }
+        className="segmented-control"
       >
         <SignupTypeButtons
           eventName={eventName}
@@ -141,11 +142,8 @@ function SignupTypeButtons({
         disabled={pending || full || currentType === "volunteer"}
         aria-pressed={currentType === "volunteer"}
         aria-label={`${currentType === "volunteer" ? "Signed up as Volunteer for" : "Sign Up as Volunteer for"} ${eventName} (2 Points per hour)`}
-        className={
-          compact
-            ? `compact-action-button ${currentType === "volunteer" ? "compact-action-button--primary" : "compact-action-button--option"}`
-            : `${currentType === "volunteer" ? "button-primary" : "button-secondary"} min-h-11 whitespace-nowrap px-3 py-1.5`
-        }
+        data-tone="brand"
+        className={`segmented-control__item${compact ? "" : " h-9 min-h-9 px-3.5"}`}
       >
         {pending
           ? "Saving…"
@@ -160,11 +158,8 @@ function SignupTypeButtons({
         disabled={pending || full || currentType === "attendee"}
         aria-pressed={currentType === "attendee"}
         aria-label={`${currentType === "attendee" ? "Attending as an Attendee at" : "Attend as an Attendee at"} ${eventName} (1 Point per hour)`}
-        className={
-          compact
-            ? `compact-action-button ${currentType === "attendee" ? "compact-action-button--primary" : "compact-action-button--option"}`
-            : `${currentType === "attendee" ? "button-primary" : "button-secondary"} min-h-11 whitespace-nowrap px-3 py-1.5`
-        }
+        data-tone="brand"
+        className={`segmented-control__item${compact ? "" : " h-9 min-h-9 px-3.5"}`}
       >
         {pending
           ? "Saving…"
@@ -175,6 +170,77 @@ function SignupTypeButtons({
     </>
   );
 }
+export function RosterSignupTypeForm({
+  eventId,
+  officerId,
+  officerName,
+  currentType,
+}: {
+  eventId: number;
+  officerId: number;
+  officerName: string;
+  currentType: "volunteer" | "attendee";
+}) {
+  const [state, action, pending] = useActionState(changeSignup, {
+    ...initialFormActionState,
+  });
+  const [requestedType, setRequestedType] = useState<
+    "volunteer" | "attendee" | undefined
+  >(undefined);
+  const effectiveType = pending ? (requestedType ?? currentType) : currentType;
+
+  useEffect(() => {
+    if (state.success) emitToast(state.success, "success");
+  }, [state.success]);
+
+  return (
+    <form
+      action={action}
+      onSubmit={(event) => {
+        const submitter = (event.nativeEvent as SubmitEvent)
+          .submitter as HTMLButtonElement | null;
+        const next = submitter?.value;
+        if (next === "volunteer" || next === "attendee") setRequestedType(next);
+      }}
+      className="compact-signup-form"
+    >
+      <AcademicPeriodWriteContextField />
+      <input type="hidden" name="event_id" value={eventId} />
+      <input type="hidden" name="officer_id" value={officerId} />
+      <input type="hidden" name="remove" value="false" />
+      <div
+        role="group"
+        aria-label={`Change signup type for ${officerName}`}
+        className="segmented-control"
+      >
+        {(
+          [
+            ["volunteer", "Volunteer"],
+            ["attendee", "Attend"],
+          ] as const
+        ).map(([value, label]) => {
+          const active = effectiveType === value;
+          return (
+            <button
+              key={value}
+              type="submit"
+              name="participation_type"
+              value={value}
+              disabled={pending || active}
+              aria-pressed={active}
+              data-tone="brand"
+              className="segmented-control__item"
+            >
+              {pending && requestedType === value ? "Saving…" : label}
+            </button>
+          );
+        })}
+      </div>
+      {state.error && <ActionFeedback state={state} />}
+    </form>
+  );
+}
+
 export function SignupForm({
   eventId,
   officers,
@@ -269,6 +335,7 @@ export function BulkAddOfficersForm({
   eventId,
   officers,
   past = false,
+  attendanceEnabled = false,
   pointsPerOfficer,
   timeSlots,
   pointsPerHour,
@@ -278,6 +345,7 @@ export function BulkAddOfficersForm({
     branches?: string[];
   })[];
   past?: boolean;
+  attendanceEnabled?: boolean;
   pointsPerOfficer?: number;
   timeSlots?: (Pick<
     Tables<"event_time_slots">,
@@ -294,7 +362,12 @@ export function BulkAddOfficersForm({
   if (timeSlots) {
     return (
       <div className="mt-4 space-y-3">
-        {past && (
+        {past && attendanceEnabled && (
+          <p className="text-sm text-muted">
+            Points require confirmed attendance for each shift.
+          </p>
+        )}
+        {past && !attendanceEnabled && (
           <p className="text-sm text-muted">
             Each selected slot receives its own duration based award
             {pointsPerHour === null || pointsPerHour === undefined
@@ -348,19 +421,24 @@ export function BulkAddOfficersForm({
             />
           </div>
         ) : (
-          <p>No active officers are available to add.</p>
+          <InlineEmpty>No active officers are available to add.</InlineEmpty>
         )}
         <FieldError id="bulk-officers-error">
           {fieldErrors.officer_ids}
         </FieldError>
       </fieldset>
-      {past && pointsPerOfficer !== undefined && (
+      {past && attendanceEnabled && (
+        <p className="text-sm text-muted">
+          Points require confirmed attendance for this Event.
+        </p>
+      )}
+      {past && !attendanceEnabled && pointsPerOfficer !== undefined && (
         <p className="text-sm text-muted">
           Each new award: {pointsPerOfficer} points from this event’s saved
           participation rate.
         </p>
       )}
-      {past && pointsPerOfficer === undefined && (
+      {past && !attendanceEnabled && pointsPerOfficer === undefined && (
         <p className="text-sm text-muted">
           The participation rate will be saved when attendees are added.
         </p>
@@ -370,7 +448,9 @@ export function BulkAddOfficersForm({
         {pending
           ? "Adding…"
           : past
-            ? "Add attendees and award points"
+            ? attendanceEnabled
+              ? "Add attendees"
+              : "Add attendees and award points"
             : "Add selected officers"}
       </button>
     </form>
@@ -465,7 +545,11 @@ export function RestoreDeletedEventForm({
           <RecurrenceLifecycleScope />
         </ConfirmationDialog>
       ) : (
-        <button type="submit" disabled={pending} className="button-secondary">
+        <button
+          type="submit"
+          disabled={pending}
+          className={buttonClassName({ variant: "secondary" })}
+        >
           {pending ? "Restoring…" : "Restore Event"}
         </button>
       )}
@@ -485,7 +569,11 @@ export function RestoreCancelledEventForm({ eventId }: { eventId: number }) {
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="event_id" value={eventId} />
       <ActionFeedback state={state} />
-      <button type="submit" disabled={pending} className="button-secondary">
+      <button
+        type="submit"
+        disabled={pending}
+        className={buttonClassName({ variant: "secondary" })}
+      >
         {pending ? "Restoring…" : "Restore cancellation"}
       </button>
     </form>

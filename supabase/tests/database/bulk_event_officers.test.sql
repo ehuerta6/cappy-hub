@@ -1,4 +1,5 @@
 begin;
+alter table public.events alter column checkin_token drop default;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();

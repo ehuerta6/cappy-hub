@@ -34,11 +34,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/components/theme-toggle", () => ({
+vi.mock("@/components/layout/theme-toggle", () => ({
   default: () => <button type="button">Theme</button>,
 }));
 
-vi.mock("@/components/academic-period-selector", () => ({
+vi.mock("@/components/layout/academic-period-selector", () => ({
   default: () => <div data-testid="period-selector">Period</div>,
 }));
 
@@ -47,7 +47,7 @@ vi.mock("@/app/(protected)/notifications/actions", () => ({
   openNotification: vi.fn(),
 }));
 
-import SiteNavigation from "@/components/site-navigation";
+import SiteNavigation from "@/components/layout/site-navigation";
 
 describe("Mobile bottom navigation and More sheet", () => {
   let container: HTMLDivElement;

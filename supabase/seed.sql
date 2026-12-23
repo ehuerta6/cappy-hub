@@ -185,7 +185,7 @@ event_seed (
 insert into public.events (
   id, name, description, event_type_id, location, event_date, starts_at, ends_at,
   status, participation_points_per_hour_at_end, participation_rate_version,
-  max_volunteers, recurrence_series_id, recurrence_key, deleted_at, deleted_by
+  max_volunteers, recurrence_series_id, recurrence_key, deleted_at, deleted_by, checkin_token
 )
 select
   s.id, s.name, s.description, et.id, s.location,
@@ -200,7 +200,10 @@ select
   s.max_vol,
   s.series_id,
   case when s.series_id is not null then base.today + s.day_off else null end,
-  s.del_at, s.del_by
+  s.del_at, s.del_by,
+  -- Historical fixtures predate attendance. Keep their signup-based awards
+  -- and give happening and upcoming Events individual QR codes for check-in.
+  case when s.status in ('happening', 'upcoming') then gen_random_uuid() end
 from base
 cross join event_seed s
 join public.event_types et on et.name = s.type_name;
@@ -214,12 +217,12 @@ with period_events (id, name, description, type_name, location, event_date, star
     (-2104, 'Demo: Fall 2026 Session',    'Historical period browsing example.',                       'Session',  'CCSB 1.0410', date '2026-10-15', '2026-10-15 17:00'::timestamp, '2026-10-15 19:00'::timestamp)
 )
 insert into public.events
-  (id, name, description, event_type_id, location, event_date, starts_at, ends_at, status, participation_points_per_hour_at_end)
+  (id, name, description, event_type_id, location, event_date, starts_at, ends_at, status, participation_points_per_hour_at_end, checkin_token)
 select
   s.id, s.name, s.description, et.id, s.location, s.event_date,
   (s.start_ts at time zone 'America/Denver'),
   (s.end_ts   at time zone 'America/Denver'),
-  'past', 1
+  'past', 1, null
 from period_events s
 join public.event_types et on et.name = s.type_name;
 

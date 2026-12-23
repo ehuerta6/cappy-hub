@@ -3,7 +3,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
-import ResourceLinksEditor from "@/components/resource-links-editor";
+import ResourceLinksEditor from "@/components/forms/resource-links-editor";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

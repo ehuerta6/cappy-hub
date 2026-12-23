@@ -1,10 +1,16 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { ActionFeedback, FieldError } from "@/components/ui";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
-import { SearchableOfficerChecklist } from "@/components/officer-checklist-filter";
-import { emitToast } from "@/components/toast-region";
+import {
+  ActionFeedback,
+  buttonClassName,
+  Disclosure,
+  FieldError,
+  InlineEmpty,
+} from "@/components/ui";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
+import { SearchableOfficerChecklist } from "@/components/forms/officer-checklist-filter";
+import { emitToast } from "@/components/ui/toast-region";
 import { initialFormActionState, submittedValues } from "@/lib/form-feedback";
 import { denverParts } from "@/lib/event-time";
 import type { Tables } from "@/lib/database.types";
@@ -311,9 +317,9 @@ export function AssignOfficerToTimeSlotForm({
         </select>
       </label>
       {officers.length === 0 && (
-        <p className="text-sm text-muted">
+        <InlineEmpty>
           No eligible Officer is available for this slot.
-        </p>
+        </InlineEmpty>
       )}
       <button type="submit" disabled={pending || officers.length === 0}>
         {pending ? "Adding…" : "Add to slot"}
@@ -350,7 +356,7 @@ export function RemoveOfficerFromTimeSlotForm({
       <button
         type="submit"
         disabled={pending}
-        className="button-secondary button-danger !min-h-8 px-2.5 py-1 text-xs"
+        className={buttonClassName({ variant: "danger", size: "sm" })}
       >
         {pending ? "Removing…" : `Remove ${officerName}`}
       </button>
@@ -520,11 +526,12 @@ export function CorrectHistoricalTimeSlotAssignmentsForm({
   const fieldError = state.fieldErrors?.slot_ids;
 
   return (
-    <details className="mt-2">
-      <summary className="cursor-pointer text-sm underline underline-offset-4">
-        Correct selected Time Slots
-      </summary>
-      <form action={action} className="mt-2 space-y-2">
+    <Disclosure
+      summary="Correct selected Time Slots"
+      className="mt-2"
+      contentClassName="mt-2"
+    >
+      <form action={action} className="space-y-2">
         <AcademicPeriodWriteContextField />
         <input type="hidden" name="event_id" value={eventId} />
         <input type="hidden" name="officer_id" value={officerId} />
@@ -559,11 +566,12 @@ export function CorrectHistoricalTimeSlotAssignmentsForm({
         <button
           type="submit"
           disabled={pending}
+          aria-busy={pending}
           className="button-secondary px-3 py-1.5"
         >
           {pending ? "Saving…" : "Save Time Slots"}
         </button>
       </form>
-    </details>
+    </Disclosure>
   );
 }

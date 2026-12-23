@@ -1,4 +1,4 @@
-import { CappyMascot } from "@/components/cappy-mascot";
+import { CappyMascot } from "@/components/mascot/cappy-mascot";
 
 export default function Loading() {
   return (

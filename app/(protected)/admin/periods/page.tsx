@@ -1,12 +1,8 @@
 import type { Route } from "next";
 import { notFound } from "next/navigation";
-import ContextualBackLink from "@/components/contextual-back-link";
-import {
-  Badge,
-  FormMessage,
-  PageHeader,
-  SectionHeading,
-} from "@/components/ui";
+import ContextualBackLink from "@/components/ui/contextual-back-link";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { Badge, Disclosure, FormMessage, PageHeader } from "@/components/ui";
 import { getAuthorizationContext, isAdmin } from "@/lib/authorization";
 import {
   getAcademicPeriodData,
@@ -80,20 +76,29 @@ export default async function AcademicPeriodsPage({
       {error && <FormMessage kind="error">{error}</FormMessage>}
       {params.saved && <FormMessage kind="success">Period saved.</FormMessage>}
       {!readOnly && (
-        <section aria-labelledby="new-period-heading" className="space-y-3">
-          <SectionHeading title="New period" id="new-period-heading" />
+        <section aria-labelledby="new-period-heading" className="space-y-2.5">
+          <h2
+            id="new-period-heading"
+            className="text-sm font-semibold text-foreground"
+          >
+            New period
+          </h2>
           <AcademicPeriodForm currentDate={currentDate} />
         </section>
       )}
-      <section aria-labelledby="period-list-heading" className="space-y-3">
-        <SectionHeading
-          title={`Configured periods (${periods.length})`}
+      <section aria-labelledby="period-list-heading" className="space-y-2.5">
+        <h2
           id="period-list-heading"
-        />
+          className="text-sm font-semibold text-foreground"
+        >
+          Configured periods ({periods.length})
+        </h2>
         {periods.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-10 text-center text-sm text-muted">
-            No periods configured yet.
-          </p>
+          <CappyEmptyState
+            title="No periods configured yet."
+            scene="calendar"
+            compact
+          />
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
             {periods.map((period) => {
@@ -122,25 +127,30 @@ export default async function AcademicPeriodsPage({
                       <Badge tone={status.tone}>{status.label}</Badge>
                     </div>
                   ) : (
-                    <details className="group">
-                      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                          <span className="text-sm font-semibold text-foreground">
-                            {period.name}
-                          </span>
-                          <span className="text-xs tabular-nums text-muted">
-                            {spanLabel}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <Badge tone={status.tone}>{status.label}</Badge>
-                          <span className="rounded border border-border-strong bg-surface-muted px-2.5 py-1 text-xs font-medium text-secondary group-hover:border-brand-border group-hover:text-foreground">
-                            Edit
-                          </span>
-                        </div>
-                      </summary>
+                    <Disclosure
+                      variant="row"
+                      contentClassName="mt-2"
+                      summary={
+                        <>
+                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                            <span className="text-sm font-semibold text-foreground">
+                              {period.name}
+                            </span>
+                            <span className="text-xs tabular-nums text-muted">
+                              {spanLabel}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2.5">
+                            <Badge tone={status.tone}>{status.label}</Badge>
+                            <span className="text-xs font-medium text-muted group-hover:text-foreground">
+                              Edit
+                            </span>
+                          </div>
+                        </>
+                      }
+                    >
                       <AcademicPeriodForm period={period} />
-                    </details>
+                    </Disclosure>
                   )}
                 </li>
               );

@@ -1,4 +1,4 @@
-import { DetailPageSkeleton } from "@/components/route-skeleton";
+import { DetailPageSkeleton } from "@/components/ui/route-skeleton";
 
 export default function EventDetailLoading() {
   return <DetailPageSkeleton label="Loading Event details" />;

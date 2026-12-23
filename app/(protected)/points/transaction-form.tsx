@@ -10,20 +10,17 @@ import {
 import { useRouter } from "next/navigation";
 import type { Tables } from "@/lib/database.types";
 import { initialFormActionState, submittedValue } from "@/lib/form-feedback";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 import {
   ActionFeedback,
-  dialogContentClassName,
-  dialogDescriptionClassName,
+  buttonClassName,
   dialogFooterClassName,
-  dialogHeaderClassName,
-  dialogSurfaceClassName,
-  dialogTitleClassName,
   FieldError,
   FormMessage,
 } from "@/components/ui";
-import { SearchableSelect } from "@/components/searchable-select";
-import { emitToast } from "@/components/toast-region";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import { SearchableSelect } from "@/components/forms/searchable-select";
+import { emitToast } from "@/components/ui/toast-region";
 import { addTransaction } from "./actions";
 import { EventSearchSelect } from "./event-search-select";
 
@@ -48,25 +45,21 @@ export default function TransactionForm({
   const router = useRouter();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const wasOpen = useRef(false);
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const [success, setSuccess] = useState("");
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      requestAnimationFrame(() =>
-        dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus(),
-      );
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-    if (!open && wasOpen.current) triggerRef.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
+  const restoreFocus = useCallback(() => {
+    triggerRef.current?.focus();
+  }, []);
+
+  const isFormPending = useCallback(
+    () =>
+      busy ||
+      dialogRef.current?.querySelector("form")?.dataset.pending === "true",
+    [busy],
+  );
 
   const handleSuccess = useCallback(
     (message: string) => {
@@ -85,7 +78,12 @@ export default function TransactionForm({
         ref={triggerRef}
         type="button"
         className={
-          compact ? "button-secondary min-h-9 px-3 py-1.5 text-xs" : "min-h-11"
+          compact
+            ? buttonClassName({
+                variant: "secondary",
+                className: "min-h-9 px-3 py-1.5 text-xs",
+              })
+            : buttonClassName({ variant: "primary" })
         }
         onClick={() => {
           setSuccess("");
@@ -95,43 +93,31 @@ export default function TransactionForm({
         Add adjustment
       </button>
       {success && <FormMessage kind="success">{success}</FormMessage>}
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="add-transaction-title"
-        aria-describedby="add-transaction-description"
+      <ModalDialog
+        open={open}
         onClose={() => setOpen(false)}
-        onCancel={(event) => {
-          if (
-            dialogRef.current?.querySelector("form")?.dataset.pending === "true"
-          )
-            event.preventDefault();
-        }}
-        className={dialogSurfaceClassName}
+        title="Add Point adjustment"
+        description="Enter an amount and reason. A Negative Point is exactly -1 and may link to one Event or Task. Automatic awards remain separate."
+        titleId="add-transaction-title"
+        descriptionId="add-transaction-description"
+        dialogRef={dialogRef}
+        busy={busy}
+        isBusy={isFormPending}
+        initialFocusSelector="[data-initial-focus]"
+        onAfterClose={restoreFocus}
       >
-        <div className={dialogContentClassName}>
-          <header className={dialogHeaderClassName}>
-            <h2 id="add-transaction-title" className={dialogTitleClassName}>
-              Add Point adjustment
-            </h2>
-            <p
-              id="add-transaction-description"
-              className={dialogDescriptionClassName}
-            >
-              Enter an amount and reason. A Negative Point is exactly -1 and may
-              link to one Event or Task. Automatic awards remain separate.
-            </p>
-          </header>
-          <TransactionFields
-            key={formKey}
-            officers={officers}
-            events={events}
-            tasks={tasks}
-            defaultOfficerId={defaultOfficerId}
-            dialogRef={dialogRef}
-            onSuccess={handleSuccess}
-          />
-        </div>
-      </dialog>
+        <TransactionFields
+          key={formKey}
+          officers={officers}
+          events={events}
+          tasks={tasks}
+          defaultOfficerId={defaultOfficerId}
+          dialogRef={dialogRef}
+          onPendingChange={setBusy}
+          onSuccess={handleSuccess}
+          onCancel={() => setOpen(false)}
+        />
+      </ModalDialog>
     </div>
   );
 }
@@ -142,14 +128,18 @@ function TransactionFields({
   tasks,
   defaultOfficerId,
   dialogRef,
+  onPendingChange,
   onSuccess,
+  onCancel,
 }: {
   officers: Pick<Tables<"officers">, "id" | "name">[];
   events: PointEvent[];
   tasks: PointTask[];
   defaultOfficerId?: number;
   dialogRef: React.RefObject<HTMLDialogElement | null>;
+  onPendingChange: (pending: boolean) => void;
   onSuccess: (message: string) => void;
+  onCancel: () => void;
 }) {
   const [state, action, pending] = useActionState(
     addTransaction,
@@ -166,6 +156,11 @@ function TransactionFields({
     submittedValue(state.values, "task_id"),
   );
   const isNegative = awardType === "negative";
+
+  useEffect(() => {
+    onPendingChange(pending);
+    return () => onPendingChange(false);
+  }, [onPendingChange, pending]);
 
   useEffect(() => {
     if (!pointsInput.current) return;
@@ -190,7 +185,7 @@ function TransactionFields({
       action={action}
       data-pending={pending}
       onReset={(event) => event.preventDefault()}
-      className="!grid !max-w-none grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2"
+      className="grid max-w-none grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2"
     >
       <AcademicPeriodWriteContextField />
       <SearchableSelect
@@ -336,13 +331,17 @@ function TransactionFields({
       <div className={`${dialogFooterClassName} sm:col-span-2`}>
         <button
           type="button"
-          className="button-secondary"
+          className={buttonClassName({ variant: "secondary" })}
           disabled={pending}
-          onClick={(event) => event.currentTarget.closest("dialog")?.close()}
+          onClick={onCancel}
         >
           Cancel
         </button>
-        <button type="submit" disabled={pending}>
+        <button
+          type="submit"
+          className={buttonClassName({ variant: "primary" })}
+          disabled={pending}
+        >
           {pending ? "Saving…" : "Save adjustment"}
         </button>
       </div>

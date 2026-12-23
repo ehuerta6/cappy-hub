@@ -6,7 +6,7 @@ import {
   formatDate,
   formatLabel,
 } from "@/lib/presentation";
-import { OfficerAvatar } from "@/components/officer-avatar";
+import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import { PointValue, StatusBadge } from "@/components/ui";
 import PointActions, {
   PrematureParticipationConfirmation,
@@ -146,7 +146,15 @@ export default function HistoryTable({
                   <div>{actorName(transaction)}</div>
                   {transaction.removed_at && (
                     <div className="space-y-1">
-                      {transaction.participation_schedule_suspended ? (
+                      {transaction.participation_attendance_withdrawn ? (
+                        <>
+                          <StatusBadge status="removed" />
+                          <div>
+                            Excluded from totals until attendance is confirmed
+                            again and the Event has ended.
+                          </div>
+                        </>
+                      ) : transaction.participation_schedule_suspended ? (
                         <>
                           <StatusBadge status="suspended" />
                           <div>

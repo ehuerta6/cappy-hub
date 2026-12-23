@@ -7,8 +7,8 @@ import {
   formatNotificationDestination,
   formatNotificationMessage,
 } from "@/lib/presentation";
-import { emitToast } from "@/components/toast-region";
-import { CappyEmptyState } from "@/components/cappy-mascot";
+import { emitToast } from "@/components/ui/toast-region";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import {
   markAllNotificationsRead,
   openNotification,
@@ -183,7 +183,7 @@ export default function NotificationList({
         {(remainingUnread > 0 || filter === "unread") && (
           <div className={styles.toolbar}>
             <div
-              className={styles.filterGroup}
+              className="segmented-control"
               role="tablist"
               aria-label="Filter notifications"
             >
@@ -191,9 +191,8 @@ export default function NotificationList({
                 type="button"
                 role="tab"
                 aria-selected={filter === "all"}
-                className={
-                  filter === "all" ? styles.filterTabActive : styles.filterTab
-                }
+                className="segmented-control__item"
+                data-tone="brand"
                 onClick={() => setFilter("all")}
               >
                 All ({notifications.length})
@@ -202,11 +201,8 @@ export default function NotificationList({
                 type="button"
                 role="tab"
                 aria-selected={filter === "unread"}
-                className={
-                  filter === "unread"
-                    ? styles.filterTabActive
-                    : styles.filterTab
-                }
+                className="segmented-control__item"
+                data-tone="brand"
                 onClick={() => setFilter("unread")}
               >
                 Unread ({remainingUnread})
@@ -238,11 +234,7 @@ export default function NotificationList({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setEntityFilter(value)}
-                  className={`!min-h-7 !rounded-full !px-2.5 !py-0.5 text-xs font-medium transition-colors ${
-                    active
-                      ? "!border-brand-border !bg-brand-bg !text-brand"
-                      : "!border-border !bg-surface !text-muted hover:!border-border-strong hover:!bg-hover hover:!text-foreground"
-                  }`}
+                  className="filter-pill"
                 >
                   {label}
                 </button>
@@ -253,11 +245,8 @@ export default function NotificationList({
             type="button"
             aria-pressed={attentionOnly}
             onClick={() => setAttentionOnly((current) => !current)}
-            className={`!min-h-7 !rounded-full !px-2.5 !py-0.5 text-xs font-medium transition-colors ${
-              attentionOnly
-                ? "!border-warning-border !bg-warning-bg !text-warning"
-                : "!border-border !bg-surface !text-muted hover:!border-border-strong hover:!bg-hover hover:!text-foreground"
-            }`}
+            className="filter-pill"
+            data-tone="warning"
           >
             Needs attention only
           </button>

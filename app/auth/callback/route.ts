@@ -15,7 +15,10 @@ export async function GET(request: NextRequest) {
   }
 
   const officer = await getCurrentOfficer();
+  const returnTo = request.nextUrl.searchParams.get("returnTo");
+  const safeCheckIn =
+    returnTo && /^\/check-in\/[0-9a-f-]{36}$/i.test(returnTo) ? returnTo : "/";
   return NextResponse.redirect(
-    new URL(officer ? "/" : "/access-denied", request.url),
+    new URL(officer ? safeCheckIn : "/access-denied", request.url),
   );
 }

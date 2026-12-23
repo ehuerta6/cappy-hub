@@ -25,12 +25,12 @@ vi.mock("@/app/(protected)/notifications/actions", () => ({
   markAllNotificationsRead: markAllNotificationsRead,
   openNotification: vi.fn(),
 }));
-vi.mock("@/components/theme-toggle", () => ({ default: () => null }));
-vi.mock("@/components/academic-period-selector", () => ({
+vi.mock("@/components/layout/theme-toggle", () => ({ default: () => null }));
+vi.mock("@/components/layout/academic-period-selector", () => ({
   default: () => null,
 }));
 
-import SiteNavigation from "@/components/site-navigation";
+import SiteNavigation from "@/components/layout/site-navigation";
 
 let root: Root | undefined;
 

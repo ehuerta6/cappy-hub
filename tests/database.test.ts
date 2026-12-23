@@ -762,10 +762,10 @@ it("serializes concurrent historical Time Slot corrections for one signup", asyn
       values (${targetOfficerId},'Historical slot race target','historical-slot-target@example.test',
         (select id from public.positions where name='Officer'),'active');
     insert into public.events(id,name,description,location,event_type_id,event_date,starts_at,ends_at,status,
-      participation_points_per_hour_at_end)
+      participation_points_per_hour_at_end,checkin_token)
       values (${eventId},'Historical slot race','Synthetic','TBA',
         (select id from public.event_types where name='Meeting'),'2020-01-01',
-        '2020-01-01 09:00-07','2020-01-01 11:00-07','past',1);
+        '2020-01-01 09:00-07','2020-01-01 11:00-07','past',1,null);
     insert into public.event_officers(event_id,officer_id) values (${eventId},${targetOfficerId});
     insert into public.event_time_slots(id,event_id,starts_at,ends_at) values
       (${firstSlotId},${eventId},'2020-01-01 09:00-07','2020-01-01 10:00-07'),
@@ -845,9 +845,9 @@ it("preserves independent manual credit during concurrent processing and intenti
     insert into public.officers(id,name,utep_email,position_id,status,application_role,auth_user_id)
       values(${id},'Manual concurrency Admin','manual-concurrency@example.test',
         (select id from public.positions where name='Officer'),'active','admin','${admin}');
-    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at)
+    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at,checkin_token)
       values(${id},'Manual concurrency','Synthetic','TBA',
-        (select id from public.event_types where name='Meeting'),'2020-01-01 09:00-07','2020-01-01 11:00-07');
+        (select id from public.event_types where name='Meeting'),'2020-01-01 09:00-07','2020-01-01 11:00-07',null);
     insert into public.event_officers(event_id,officer_id) values(${id},${id});
   `);
   try {
@@ -944,9 +944,9 @@ it("serializes schedule corrections with processing and retries without duplicat
     insert into public.officers(id,name,utep_email,position_id,status,application_role,auth_user_id)
       values(${id},'Schedule concurrency','schedule-concurrency@example.test',
       (select id from public.positions where code='officer'),'active','admin','${actor}');
-    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at)
+    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at,checkin_token)
       values(${id},'Schedule concurrency','Synthetic','Campus',
-      (select id from public.event_types where name='Meeting'),'2020-01-01 09:00-07','2020-01-01 11:00-07');
+      (select id from public.event_types where name='Meeting'),'2020-01-01 09:00-07','2020-01-01 11:00-07',null);
     insert into public.event_officers(event_id,officer_id) values(${id},${id});
   `);
   try {
@@ -1630,10 +1630,10 @@ it("reconciles a deferred Event once when processors run concurrently", async ()
     insert into public.officers(id,name,utep_email,position_id,status)
       values (${officerId},'Deferred concurrency Officer','deferred-concurrency@example.test',
         (select id from public.positions where name='Officer'),'active');
-    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at,status)
+    insert into public.events(id,name,description,location,event_type_id,starts_at,ends_at,status,checkin_token)
       values (${eventId},'Deferred concurrency','Test event','TBA',
         (select id from public.event_types where name='Meeting'),
-        '2020-05-01 09:00-06','2020-05-01 11:00-06','past');
+        '2020-05-01 09:00-06','2020-05-01 11:00-06','past',null);
     insert into public.event_officers(event_id,officer_id,participation_type)
       values (${eventId},${officerId},'volunteer');
     select private.process_finished_events();
@@ -1688,11 +1688,135 @@ it("reconciles a deferred Event once when processors run concurrently", async ()
     ).toBe("1");
     expect(
       runSql(`
+        select details->>'awards_created' from public.audit_logs
+        where action='event.participation_processed' and entity_id='${eventId}'
+        order by id desc limit 1;
+      `).trim(),
+    ).toBe("0");
+    expect(
+      runSql(`
         select count(*) from public.audit_logs
         where action='points.participation_reconciled' and entity_id in
           (select id::text from public.point_transactions where event_id=${eventId});
       `).trim(),
     ).toBe("1");
+  } finally {
+    runSql(cleanup);
+  }
+}, 30_000);
+
+it("serializes Officer confirmation behind an uncommitted manager absence correction", async () => {
+  const eventId = -502901;
+  const officerId = -502902;
+  const adminId = -502903;
+  const officerAuth = "00000000-0000-4000-8000-000000502902";
+  const adminAuth = "00000000-0000-4000-8000-000000502903";
+  const session = `attendance_${process.pid}_${Date.now()}`;
+  const cleanup = `
+    delete from public.audit_logs where actor_officer_id in (${adminId},${officerId})
+      or (entity_type='event' and entity_id='${eventId}')
+      or (entity_type='point_transaction' and entity_id in
+        (select id::text from public.point_transactions where event_id=${eventId}));
+    delete from private.event_participation_basis where transaction_id in
+      (select id from public.point_transactions where event_id=${eventId});
+    delete from public.point_transactions where event_id=${eventId};
+    delete from public.event_officers where event_id=${eventId};
+    delete from public.events where id=${eventId};
+    delete from public.officers where id in (${adminId},${officerId});
+    delete from auth.users where id in ('${adminAuth}','${officerAuth}');
+  `;
+
+  try {
+    runSql(`
+      begin;
+      ${cleanup}
+      insert into auth.users(id,email) values
+        ('${adminAuth}','attendance-race-admin@example.test'),
+        ('${officerAuth}','attendance-race-officer@example.test');
+      insert into public.officers(id,name,utep_email,position_id,status,application_role,auth_user_id) values
+        (${adminId},'Attendance race Admin','attendance-race-admin@example.test',
+          (select id from public.positions where code='officer'),'active','admin','${adminAuth}'),
+        (${officerId},'Attendance race Officer','attendance-race-officer@example.test',
+          (select id from public.positions where code='officer'),'active','officer','${officerAuth}');
+      insert into public.events(id,name,description,location,event_type_id,event_date,starts_at,ends_at,status)
+        values (${eventId},'Attendance race','Test event','TBA',
+          (select id from public.event_types where name='Meeting'),
+          '2020-05-01','2020-05-01 09:00-06','2020-05-01 11:00-06','past');
+      insert into public.event_officers(event_id,officer_id,participation_type)
+        values (${eventId},${officerId},'volunteer');
+      commit;
+    `);
+
+    const manager = startSql(
+      `
+      begin;
+      set local application_name='${session}_manager';
+      select set_config('request.jwt.claim.sub','${adminAuth}',true);
+      set local role authenticated;
+      select public.set_event_attendance(${eventId},${officerId},false,null);
+      \\echo ABSENCE_LOCKED
+    `,
+      true,
+    );
+    await manager.waitFor("ABSENCE_LOCKED");
+    const officer = startSql(`
+      begin;
+      set local application_name='${session}_officer';
+      set local lock_timeout='10s';
+      select set_config('request.jwt.claim.sub','${officerAuth}',true);
+      set local role authenticated;
+      select public.confirm_event_attendance(${eventId},'{}'::bigint[]);
+      commit;
+    `);
+
+    // Require real contention before committing the correction.
+    let blocked = false;
+    try {
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline) {
+        blocked =
+          runSql(`
+          select m.pid = any(pg_blocking_pids(o.pid))
+          from pg_stat_activity m cross join pg_stat_activity o
+          where m.application_name='${session}_manager' and o.application_name='${session}_officer';
+        `).trim() === "t";
+        if (blocked) break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      // The processor must skip the locked Event while confirmation waits.
+      runSql(
+        "set lock_timeout='2s'; select private.process_finished_events();",
+      );
+    } finally {
+      manager.write("commit;\n");
+      manager.end();
+    }
+    for (const result of await Promise.all([manager.closed, officer.closed])) {
+      expect(result.code, result.errors).toBe(0);
+    }
+    expect(blocked).toBe(true);
+    runSql("select private.process_finished_events();");
+    expect(
+      runSql(`
+      select checked_in_at is not null and attendance_absent_at is null and removed_at is null
+      from public.event_officers where event_id=${eventId} and officer_id=${officerId};
+      select count(*)=1 and bool_and(officer_id=${officerId} and points=4)
+      from public.point_transactions where event_id=${eventId} and award_type='participation' and removed_at is null;
+    `).trim(),
+    ).toBe("t\nt");
+    expect(
+      runSql(`
+      select action,actor_officer_id,details->>'officer_id' from public.audit_logs
+      where entity_type='event' and entity_id='${eventId}'
+        and action in ('event.attendance_corrected','event.attendance_confirmed')
+      order by action;
+    `)
+        .trim()
+        .split("\n"),
+    ).toEqual([
+      `event.attendance_confirmed|${officerId}|${officerId}`,
+      `event.attendance_corrected|${adminId}|${officerId}`,
+    ]);
   } finally {
     runSql(cleanup);
   }

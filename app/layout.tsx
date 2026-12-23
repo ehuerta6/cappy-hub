@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import ServiceWorkerRegistrar from "@/components/service-worker-registrar";
+import ServiceWorkerRegistrar from "@/components/layout/service-worker-registrar";
 import "./globals.css";
 
 const geistSans = Geist({

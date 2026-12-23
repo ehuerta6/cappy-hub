@@ -3,11 +3,14 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();
 
-select results_eq($$select e.id,to_jsonb(e)-'delete_points_suspended'-'participation_rate_version'
+select is((select count(*) from public.point_transactions where participation_attendance_withdrawn),
+  0::bigint,'historical Points are never classified as attendance withdrawals');
+
+select results_eq($$select e.id,to_jsonb(e)-'delete_points_suspended'-'participation_rate_version'-'checkin_token'
   from public.events e join upgrade_fixture.pre_event_delete_events old using(id) order by e.id$$,
   $$select id,original from upgrade_fixture.pre_event_delete_events order by id$$,
   'Event Delete migration preserves legacy cancelled and archived Event fields');
-select results_eq($$select p.id,to_jsonb(p)-'event_delete_suspended'
+select results_eq($$select p.id,to_jsonb(p)-'event_delete_suspended'-'participation_attendance_withdrawn'
   from public.point_transactions p join upgrade_fixture.pre_event_delete_points old using(id) order by p.id$$,
   $$select id,original from upgrade_fixture.pre_event_delete_points order by id$$,
   'Event Delete migration preserves legacy linked Point values and removal meanings');
@@ -27,7 +30,7 @@ select results_eq($$select a.task_id,a.officer_id,to_jsonb(a)-'removed_at'-'remo
     using(task_id,officer_id) order by a.task_id,a.officer_id$$,
  $$select task_id,officer_id,original from upgrade_fixture.pre_task_corrections_assignments order by task_id,officer_id$$,
  'historical Task correction migration preserves assignment, completion and approval history');
-select results_eq($$select p.id,to_jsonb(p)-'task_reconciliation_suspended'-'event_delete_suspended' from point_transactions p
+select results_eq($$select p.id,to_jsonb(p)-'task_reconciliation_suspended'-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p
   join upgrade_fixture.pre_task_corrections_points original using(id) order by p.id$$,
  $$select id,original from upgrade_fixture.pre_task_corrections_points order by id$$,
  'historical Task correction migration preserves every existing Point amount, removal and actor');
@@ -41,7 +44,7 @@ select results_eq($$select id,to_jsonb(t)-'due_time'-'no_longer_needed_at'-'no_l
 select results_eq($$select task_id,officer_id,to_jsonb(a)-'completion_approval_pending'-'started_at' from task_officer_assignments a order by task_id,officer_id$$,
  $$select task_id,officer_id,original from upgrade_fixture.pre_task_delete_restore_assignments order by task_id,officer_id$$,
  'Task Delete/Restore migration preserves assignment and completion history');
-select results_eq($$select id,to_jsonb(p)-'event_delete_suspended' from point_transactions p order by id$$,
+select results_eq($$select id,to_jsonb(p)-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p order by id$$,
  $$select id,original from upgrade_fixture.pre_task_delete_restore_points order by id$$,
  'Task Delete/Restore migration does not reclassify historical Point removals');
 select results_eq($$select id,to_jsonb(a) from audit_logs a order by id$$,
@@ -86,20 +89,20 @@ select results_eq($$select warning_id,approver_id,to_jsonb(a) from warning_appro
  'recoverable Warning migration preserves every approval record');
 
 -- New Event and Task lifecycle fields do not rewrite rows snapshotted earlier.
-select results_eq($$select p.id,to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_delete_suspended'
+select results_eq($$select p.id,to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_delete_suspended'-'participation_attendance_withdrawn'
   from point_transactions p join upgrade_fixture.pre_independent_manual_points original using(id) order by p.id$$,
  $$select id,original from upgrade_fixture.pre_independent_manual_points order by id$$,
  'independent manual migration preserves every historical Point row including direct edits and removals');
 select results_eq($$select id,to_jsonb(a) from audit_logs a order by id$$,
  $$select id,original from upgrade_fixture.pre_independent_manual_audit order by id$$,
  'independent manual migration preserves every audit row and actor');
-select results_eq($$select id,to_jsonb(e)-'delete_points_suspended'-'participation_rate_version' from events e order by id$$,
+select results_eq($$select id,to_jsonb(e)-'delete_points_suspended'-'participation_rate_version'-'checkin_token' from events e order by id$$,
  $$select id,original from upgrade_fixture.pre_independent_manual_events order by id$$,
  'independent manual migration preserves rates, processing markers and lifecycle combinations');
-select results_eq($$select to_jsonb(eo)-'participation_type' from event_officers eo order by event_id,officer_id$$,
+select results_eq($$select to_jsonb(eo)-'participation_type'-'checked_in_at'-'attendance_absent_at' from event_officers eo order by event_id,officer_id$$,
  $$select original || jsonb_build_object('removed_at',null) from upgrade_fixture.pre_independent_manual_signups order by (original->>'event_id')::bigint,(original->>'officer_id')::bigint$$,
  'independent manual migration preserves canonical signups');
-select results_eq($$select to_jsonb(s) from event_time_slot_officers s order by slot_id,officer_id$$,
+select results_eq($$select to_jsonb(s)-'checked_in_at'-'attendance_absent_at' from event_time_slot_officers s order by slot_id,officer_id$$,
  $$select original from upgrade_fixture.pre_independent_manual_slots order by (original->>'slot_id')::bigint,(original->>'officer_id')::bigint$$,
  'independent manual migration preserves slot selections');
 
@@ -139,7 +142,7 @@ select results_eq(
   $$select event_id,officer_id from upgrade_fixture.pre_event_officers order by event_id,officer_id$$,
   'confirmed Event signups remain unchanged');
 select results_eq(
-  $$select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended' from point_transactions p where event_id=92201$$,
+  $$select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p where event_id=92201$$,
   $$select original from upgrade_fixture.pre_event_points$$,
   'existing Event Point transactions remain unchanged');
 select is((select max_volunteers from events where id=92201),2,
@@ -192,11 +195,11 @@ select results_eq($$select event_id,officer_id,removed_at from event_officers wh
   $$select event_id,officer_id,null::timestamptz from upgrade_fixture.event_officers where event_id between 90004 and 90006 order by event_id,officer_id$$,
   'timed legacy Event officer participation survives');
 select results_eq(
-  $$select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'removed_at'-'removed_by'-'updated_at'-'updated_by'-'task_id'-'created_by_officer_id'-'updated_by_officer_id'-'removed_by_officer_id'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended' from point_transactions p where id between 90001 and 90002 order by id$$,
+  $$select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'removed_at'-'removed_by'-'updated_at'-'updated_by'-'task_id'-'created_by_officer_id'-'updated_by_officer_id'-'removed_by_officer_id'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p where id between 90001 and 90002 order by id$$,
   $$select original from upgrade_fixture.points where (original->>'id')::bigint between 90001 and 90002 order by (original->>'id')::bigint$$,
   'point transaction IDs, values, timestamps and actors survive');
 select results_eq(
-  $$select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'task_id'-'created_by_officer_id'-'updated_by_officer_id'-'removed_by_officer_id'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended' from point_transactions p where id in (90003,90004) order by id$$,
+  $$select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'task_id'-'created_by_officer_id'-'updated_by_officer_id'-'removed_by_officer_id'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p where id in (90003,90004) order by id$$,
   $$select original from upgrade_fixture.points where (original->>'id')::bigint in (90003,90004) order by (original->>'id')::bigint$$,
   'active and removed legacy Event transactions retain their IDs, associations, values, actors and timestamps');
 select is((select count(*) from point_transactions where id=90003),1::bigint,
@@ -311,14 +314,14 @@ select results_eq(
   $$select e.id,e.event_type_id,t.name from events e join event_types t on t.id=e.event_type_id where e.id between 90004 and 90006 order by e.id$$,
   $$select (e.row->>'id')::bigint,(e.row->>'event_type_id')::bigint,t.row->>'name' from upgrade_fixture.pre_hardening_events e join upgrade_fixture.pre_hardening_event_types t on (t.row->>'id')::bigint=(e.row->>'event_type_id')::bigint where (e.row->>'id')::bigint between 90004 and 90006 order by (e.row->>'id')::bigint$$,
   'historical Events retain their exact type IDs and labels');
-select is((select jsonb_agg(to_jsonb(e)-'deleted_by_officer_id'-'signup_sheet_url'-'max_volunteers'-'delete_points_suspended'-'participation_rate_version' order by id)
+select is((select jsonb_agg(to_jsonb(e)-'deleted_by_officer_id'-'signup_sheet_url'-'max_volunteers'-'delete_points_suspended'-'participation_rate_version'-'checkin_token' order by id)
   from events e where exists(select 1 from upgrade_fixture.pre_hardening_events f
     where (f.row->>'id')::bigint=e.id)),
   (select jsonb_agg(row order by (row->>'id')::bigint) from upgrade_fixture.pre_hardening_events),
   'upgrade preserves every historical Event row and lifecycle value');
 select is((select count(*) from events e join upgrade_fixture.pre_hardening_events f on (f.row->>'id')::bigint=e.id where e.signup_sheet_url is not null),
   0::bigint,'historical Events retain a null optional signup sheet');
-select is((select jsonb_agg(to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'created_by_officer_id'-'updated_by_officer_id'-'removed_by_officer_id'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended' order by id)
+select is((select jsonb_agg(to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'created_by_officer_id'-'updated_by_officer_id'-'removed_by_officer_id'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended'-'participation_attendance_withdrawn' order by id)
   from point_transactions p where exists(select 1 from upgrade_fixture.pre_hardening_points f
     where (f.row->>'id')::bigint=p.id)),
   (select jsonb_agg(row order by (row->>'id')::bigint) from upgrade_fixture.pre_hardening_points),
@@ -435,8 +438,10 @@ select throws_ok($$insert into officers(name,position_id,personal_email) values
 select hasnt_column('positions','can_manage_branch_events','obsolete capability flag is gone');
 select hasnt_column('events','flyer_status','flyer event column is gone');
 select hasnt_column('application_config','flyer_completion_points','flyer configuration is gone');
-select is((select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'),33::bigint,
-  'final schema adds Cappy phrases without the retired Waitlist table');
+select is((select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE'),34::bigint,
+  'final schema adds Cappy phrases and Event attendance without the retired Waitlist table');
+select is((select count(*) from public.events where id in (90001,90002,90003,90004,90005,90006,90680,90681,92201,93301,93302) and checkin_token is not null),0::bigint,
+  'upgraded historical Events retain signup-based participation without a QR token');
 select results_eq($$select phrase_group,count(*) from public.cappy_phrases where is_active group by phrase_group order by phrase_group$$,
   $$values ('dizzy',3::bigint),('regular',158::bigint)$$,
   'upgrade preserves both original Cappy phrase groups without seed data');
@@ -451,12 +456,12 @@ select has_column('tasks','no_longer_needed_at','Task need status timestamp is a
 select has_column('tasks','no_longer_needed_by','Task need status actor is additive');
 select is((select count(*) from tasks where no_longer_needed_at is null and no_longer_needed_by is null),
   (select count(*) from tasks), 'existing Tasks default to Needed without changing historical lifecycle');
-select is((select jsonb_agg(to_jsonb(e)-'deleted_by_officer_id'-'signup_sheet_url'-'max_volunteers'-'delete_points_suspended'-'participation_rate_version' order by id) from events e where id in (90680,90681)),
+select is((select jsonb_agg(to_jsonb(e)-'deleted_by_officer_id'-'signup_sheet_url'-'max_volunteers'-'delete_points_suspended'-'participation_rate_version'-'checkin_token' order by id) from events e where id in (90680,90681)),
  (select jsonb_agg(row order by (row->>'id')::bigint) from upgrade_fixture.recurring_events),'scope migration preserves existing recurring Event rows including cancellation');
 select is((select jsonb_agg(to_jsonb(t)-'due_time'-'no_longer_needed_at'-'no_longer_needed_by' order by id) from tasks t where id in (90680,90681)),
  (select jsonb_agg(row order by (row->>'id')::bigint) from upgrade_fixture.recurring_tasks),'scope migration preserves existing recurring Task rows');
 select is((select to_jsonb(a)-'removed_at'-'removed_by'-'completion_approval_pending'-'started_at' from task_officer_assignments a where task_id=90680 and officer_id=90001),(select row from upgrade_fixture.recurring_assignment),'recurring assignment completion and approval history remains canonical');
-select is((select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'created_by_officer_id'-'updated_by_officer_id'-'removed_by_officer_id'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended' from point_transactions p where id=90680),(select row from upgrade_fixture.recurring_award),'scope migration preserves existing awarded Task points');
+select is((select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'created_by_officer_id'-'updated_by_officer_id'-'removed_by_officer_id'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p where id=90680),(select row from upgrade_fixture.recurring_award),'scope migration preserves existing awarded Task points');
 select is((select to_jsonb(t)-'due_time'-'no_longer_needed_at'-'no_longer_needed_by' from tasks t where id=90790),(select row from upgrade_fixture.pre_task_standalone),'Task transition preserves standalone Task fields and creator');
 select is((select to_jsonb(a)-'removed_at'-'removed_by'-'completion_approval_pending'-'started_at' from task_officer_assignments a where task_id=90790 and officer_id=90001),(select row from upgrade_fixture.pre_task_assignment),'canonical Task assignment preserves its original completion and approval values');
 select is((select to_jsonb(a)-'removed_at'-'removed_by'-'completion_approval_pending'-'started_at' from task_officer_assignments a where task_id=90790 and officer_id=90001),(select row from upgrade_fixture.pre_task_contract_assignment),'contract recovers any assignment history that remained only in the projection');
@@ -466,8 +471,8 @@ select ok((select count(*)=2 and bool_and(completion_approval_pending is false) 
 select has_column('task_officer_assignments','started_at','Task board start timestamp is optional and additive');
 select is((select count(*) from task_officer_assignments where started_at is not null),0::bigint,
   'existing Task assignments default to unstarted without rewriting historical progress');
-select is((select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended' from point_transactions p where id=90790),(select row from upgrade_fixture.pre_task_award),'Task Point history and actor attribution survive the transition');
-select is((select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended' from point_transactions p where id=90790),(select row from upgrade_fixture.pre_task_contract_award),'Task Point transactions survive contract migration unchanged');
+select is((select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p where id=90790),(select row from upgrade_fixture.pre_task_award),'Task Point history and actor attribution survive the transition');
+select is((select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_time_slot_id'-'slot_selection_removed'-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p where id=90790),(select row from upgrade_fixture.pre_task_contract_award),'Task Point transactions survive contract migration unchanged');
 select is((select to_jsonb(a) from audit_logs a where entity_type='task' and entity_id='90790' and action='task.completion_changed'),
   (select row from upgrade_fixture.pre_task_contract_audit),'Task audit/System Log history survives contract migration unchanged');
 select ok(to_regclass('public.task_assignments') is null,'legacy Task assignment table is removed');
@@ -501,7 +506,7 @@ select save_event_with_links('Removed automatic history','Synthetic reviewed cor
 reset role;
 select is((select points from point_transactions where event_id=92302 and award_type='participation' and removed_at is null),2::numeric,
  'corrected historical Event awards legitimate participation once at1/hour');
-select is((select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_delete_suspended' from point_transactions p where id=92302),
+select is((select to_jsonb(p)-'participation_superseded_at'-'participation_schedule_suspended'-'task_reconciliation_suspended'-'event_delete_suspended'-'participation_attendance_withdrawn' from point_transactions p where id=92302),
  (select original from upgrade_fixture.pre_independent_manual_points where id=92302),
  'legacy premature amount, transaction identity and removal attribution remain intact');
 select is((select participation_points_per_hour_at_end from events where id=92302),2.5::numeric,

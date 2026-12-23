@@ -613,11 +613,15 @@ export async function bulkAddEventOfficers(
   };
   const count = result.added_officer_ids?.length ?? 0;
   const awards = result.awarded_officer_ids?.length ?? 0;
+  const awardSummary =
+    result.points_per_officer == null
+      ? `awarded points to ${awards} officers`
+      : `awarded ${awards} officer${awards === 1 ? "" : "s"} ${result.points_per_officer} points each`;
   return {
     error: "",
     success:
       awards > 0
-        ? `Added ${count} attendee${count === 1 ? "" : "s"}; awarded ${awards} officer${awards === 1 ? "" : "s"} ${result.points_per_officer} points each`
+        ? `Added ${count} officer${count === 1 ? "" : "s"}; ${awardSummary}`
         : count > 0
           ? `Added ${count} officer${count === 1 ? "" : "s"}`
           : "No changes were needed; selected officers were already added.",

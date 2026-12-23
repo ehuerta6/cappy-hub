@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { withReturnTo } from "@/lib/return-context";
 import { displayPoints } from "@/lib/participation";
-import PointTransactionTable from "@/components/point-transaction-table";
+import PointTransactionTable from "@/components/points/point-transaction-table";
 import { SectionHeading, TableFrame } from "@/components/ui";
 import type { ComponentProps } from "react";
 

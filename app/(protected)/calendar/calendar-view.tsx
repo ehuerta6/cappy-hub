@@ -12,7 +12,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { useTheme } from "@/components/theme";
+import { useTheme } from "@/components/layout/theme";
 import { filterCalendarEntries, type CalendarEntry } from "./calendar-events";
 import { fetchCalendarRange } from "./calendar-actions";
 

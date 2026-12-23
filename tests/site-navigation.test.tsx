@@ -15,8 +15,8 @@ const { pathState } = vi.hoisted(() => ({
   pathState: { current: "/calendar", search: "" },
 }));
 
-import SiteNavigation from "@/components/site-navigation";
-import { AcademicPeriodWriteContextField } from "@/components/academic-period-selector";
+import SiteNavigation from "@/components/layout/site-navigation";
+import { AcademicPeriodWriteContextField } from "@/components/layout/academic-period-selector";
 
 beforeEach(() => {
   pathState.current = "/calendar";

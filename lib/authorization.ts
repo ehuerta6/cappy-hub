@@ -47,6 +47,8 @@ export const canManageEvent = (
     branches.some((id) => actor.branchIds.includes(id)));
 export const canEditEvent = (actor: AuthorizationContext) =>
   canSeeAllBranches(actor) || isLead(actor);
+export const canManageAttendance = (actor: AuthorizationContext) =>
+  isAdmin(actor) || isLead(actor) || canSeeAllBranches(actor);
 export const canRecoverEventCalendarSync = (
   actor: AuthorizationContext,
   branches: number[],

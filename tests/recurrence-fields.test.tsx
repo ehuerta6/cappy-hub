@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RecurrenceFields } from "@/components/recurrence-fields";
+import { RecurrenceFields } from "@/components/forms/recurrence-fields";
 import {
   expandRecurrenceDates,
   recurrenceEditStart,

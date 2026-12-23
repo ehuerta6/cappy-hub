@@ -2,16 +2,21 @@ import Image from "next/image";
 import { getCurrentOfficer } from "@/lib/current-officer";
 import { redirect } from "next/navigation";
 import GoogleSignIn from "./sign-in";
-import { RecoverySurface } from "@/components/recovery-surface";
-import { CappyPeek } from "@/components/cappy-peek";
+import { RecoverySurface } from "@/components/ui/recovery-surface";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
+import type { Route } from "next";
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; returnTo?: string }>;
 }) {
-  if (await getCurrentOfficer()) redirect("/");
-  const { error } = await searchParams;
+  const { error, returnTo: rawReturnTo } = await searchParams;
+  const returnTo =
+    rawReturnTo && /^\/check-in\/[0-9a-f-]{36}$/i.test(rawReturnTo)
+      ? rawReturnTo
+      : undefined;
+  if (await getCurrentOfficer()) redirect((returnTo ?? "/") as Route);
   return (
     <RecoverySurface
       title="Cappy Hub"
@@ -46,7 +51,7 @@ export default async function LoginPage({
           Google sign-in could not be completed. Please try again.
         </p>
       )}
-      <GoogleSignIn />
+      <GoogleSignIn returnTo={returnTo} />
     </RecoverySurface>
   );
 }

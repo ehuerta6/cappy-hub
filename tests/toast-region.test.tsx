@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import ToastRegion, { emitToast } from "@/components/toast-region";
+import ToastRegion, { emitToast } from "@/components/ui/toast-region";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;

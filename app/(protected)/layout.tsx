@@ -1,19 +1,19 @@
 import Link from "next/link";
-import SiteNavigation from "@/components/site-navigation";
+import SiteNavigation from "@/components/layout/site-navigation";
 import { requireCurrentOfficer } from "@/lib/current-officer";
 import { signOut } from "@/app/auth/actions";
 import { getAcademicPeriodData } from "@/lib/academic-periods";
 import { enrichOfficerNotifications } from "@/lib/notification-enrichment";
 import { createClient } from "@/lib/supabase/server";
-import NotificationReviewTracker from "@/components/notification-review-tracker";
-import HistoricalPeriodBanner from "@/components/historical-period-banner";
-import ToastRegion from "@/components/toast-region";
-import CappyEasterEggs from "@/components/cappy-easter-eggs";
-import ScrollToTop from "@/components/scroll-to-top";
+import NotificationReviewTracker from "@/components/layout/notification-review-tracker";
+import HistoricalPeriodBanner from "@/components/layout/historical-period-banner";
+import ToastRegion from "@/components/ui/toast-region";
+import CappyEasterEggs from "@/components/mascot/cappy-easter-eggs";
+import ScrollToTop from "@/components/layout/scroll-to-top";
 import {
   OfficerAvatar,
   OfficerAvatarProvider,
-} from "@/components/officer-avatar";
+} from "@/components/officers/officer-avatar";
 import { fetchAllPages } from "@/lib/csv";
 
 export default async function ProtectedLayout({ children }: LayoutProps<"/">) {

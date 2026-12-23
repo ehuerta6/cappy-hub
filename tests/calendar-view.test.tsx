@@ -45,7 +45,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: harness.push, replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/components/theme", () => ({ useTheme: () => ({ theme: "light" }) }));
+vi.mock("@/components/layout/theme", () => ({
+  useTheme: () => ({ theme: "light" }),
+}));
 vi.mock("@/app/(protected)/calendar/calendar-actions", () => ({
   fetchCalendarRange: harness.fetchRange,
 }));

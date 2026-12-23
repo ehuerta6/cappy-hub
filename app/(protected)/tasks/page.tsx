@@ -16,9 +16,10 @@ import {
   TableFrame,
   type ActiveFilterChip,
 } from "@/components/ui";
-import { ExportCsvButton } from "@/components/export-csv-button";
-import { CappyEmptyState } from "@/components/cappy-mascot";
-import { CappyPeek } from "@/components/cappy-peek";
+import { ExportCsvButton } from "@/components/ui/export-csv-button";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import { CappyPeek } from "@/components/mascot/cappy-peek";
+import { ViewTabs } from "@/components/ui/view-tabs";
 import {
   formatLabel,
   formatRelativeDayCue,
@@ -33,7 +34,7 @@ import {
   type TaskListSort,
 } from "@/lib/task-list-query";
 import { taskListFiltersSchema } from "./filter-validation";
-import { SearchableSelect } from "@/components/searchable-select";
+import { SearchableSelect } from "@/components/forms/searchable-select";
 import { taskStatus } from "@/lib/task-status";
 import TaskSelfAssignForm, { TaskSelfCompletionForm } from "./task-action-form";
 import TaskAssignmentProgress from "./task-assignment-progress";
@@ -581,27 +582,21 @@ export default async function TasksPage({
             <div
               role="group"
               aria-label="Task layout"
-              className="inline-flex rounded-md border border-border bg-surface-muted/60 p-0.5"
+              className="segmented-control"
             >
               <Link
                 href={layoutHref("list")}
                 aria-current={!isBoardLayout ? "page" : undefined}
-                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                  !isBoardLayout
-                    ? "bg-surface text-foreground shadow-xs"
-                    : "text-secondary hover:text-foreground"
-                }`}
+                className="segmented-control__item"
+                data-tone="surface"
               >
                 List
               </Link>
               <Link
                 href={layoutHref("board")}
                 aria-current={isBoardLayout ? "page" : undefined}
-                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                  isBoardLayout
-                    ? "bg-surface text-foreground shadow-xs"
-                    : "text-secondary hover:text-foreground"
-                }`}
+                className="segmented-control__item"
+                data-tone="surface"
               >
                 Board
               </Link>
@@ -629,83 +624,78 @@ export default async function TasksPage({
         }
       />
       <SuccessNotice status={params.feedback} />
-      <nav
-        aria-label="Task quick views"
-        className="relative flex flex-wrap gap-5 border-b border-border pt-1"
-      >
-        <CappyPeek
-          scene="checklist"
-          height={34}
-          className="absolute -bottom-px right-2 hidden xl:block"
-        />
-        {(isBoardLayout
-          ? [
-              { scope: "mine" as const, label: "My board" },
-              { scope: "all" as const, label: "All club" },
-              ...(hasOwnBranches
-                ? [
-                    {
-                      scope: "branch" as const,
-                      label:
-                        actor.branchIds.length === 1
-                          ? "My branch"
-                          : "My branches",
-                    },
-                  ]
-                : []),
-            ]
-          : [
-              { scope: "all" as const, label: "All tasks" },
-              { scope: "mine" as const, label: "Assigned to me" },
-              ...(hasOwnBranches
-                ? [
-                    {
-                      scope: "branch" as const,
-                      label:
-                        actor.branchIds.length === 1
-                          ? "My branch"
-                          : "My branches",
-                    },
-                  ]
-                : []),
-            ]
-        ).map(({ scope: itemScope, label }) => {
-          const isActive =
-            effectiveScope === itemScope &&
-            status !== "overdue" &&
-            status !== "needs_approval";
-          return (
-            <Link
-              key={itemScope}
-              href={quickViewHref(itemScope)}
-              aria-current={isActive ? "page" : undefined}
-              className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${isActive ? "border-brand text-brand" : "border-transparent text-secondary hover:text-foreground"}`}
-            >
-              {label}
-            </Link>
-          );
-        })}
-        <Link
-          href={quickViewHref("all", "overdue")}
-          aria-current={status === "overdue" ? "page" : undefined}
-          className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${status === "overdue" ? "border-brand text-brand" : "border-transparent text-secondary hover:text-foreground"}`}
-        >
-          Overdue{overdueQuickCount > 0 ? ` (${overdueQuickCount})` : ""}
-        </Link>
-        {mayReviewApprovals && (
-          <Link
-            href={quickViewHref(
-              canSeeAllBranches(actor) ? "all" : "branch",
-              "needs_approval",
-            )}
-            aria-current={status === "needs_approval" ? "page" : undefined}
-            className={`min-h-10 border-b-2 px-1 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${status === "needs_approval" ? "border-brand text-brand" : "border-transparent text-secondary hover:text-foreground"}`}
-          >
-            Needs approval
-            {needsApprovalQuickCount > 0 ? ` (${needsApprovalQuickCount})` : ""}
-          </Link>
-        )}
-      </nav>
+      <ViewTabs
+        label="Task quick views"
+        className="border-b border-border pt-1"
+        trailing={
+          <CappyPeek
+            scene="checklist"
+            height={34}
+            className="absolute -bottom-px right-2 hidden xl:block"
+          />
+        }
+        items={[
+          ...(isBoardLayout
+            ? [
+                { scope: "mine" as const, label: "My board" },
+                { scope: "all" as const, label: "All club" },
+                ...(hasOwnBranches
+                  ? [
+                      {
+                        scope: "branch" as const,
+                        label:
+                          actor.branchIds.length === 1
+                            ? "My branch"
+                            : "My branches",
+                      },
+                    ]
+                  : []),
+              ]
+            : [
+                { scope: "all" as const, label: "All tasks" },
+                { scope: "mine" as const, label: "Assigned to me" },
+                ...(hasOwnBranches
+                  ? [
+                      {
+                        scope: "branch" as const,
+                        label:
+                          actor.branchIds.length === 1
+                            ? "My branch"
+                            : "My branches",
+                      },
+                    ]
+                  : []),
+              ]
+          ).map(({ scope: itemScope, label }) => ({
+            key: itemScope,
+            label,
+            href: quickViewHref(itemScope),
+            active:
+              effectiveScope === itemScope &&
+              status !== "overdue" &&
+              status !== "needs_approval",
+          })),
+          {
+            key: "overdue",
+            label: `Overdue${overdueQuickCount > 0 ? ` (${overdueQuickCount})` : ""}`,
+            href: quickViewHref("all", "overdue"),
+            active: status === "overdue",
+          },
+          ...(mayReviewApprovals
+            ? [
+                {
+                  key: "needs_approval",
+                  label: `Needs approval${needsApprovalQuickCount > 0 ? ` (${needsApprovalQuickCount})` : ""}`,
+                  href: quickViewHref(
+                    canSeeAllBranches(actor) ? "all" : "branch",
+                    "needs_approval",
+                  ),
+                  active: status === "needs_approval",
+                },
+              ]
+            : []),
+        ]}
+      />
       <ListFilterBar
         key={JSON.stringify(filters)}
         action="/tasks"
