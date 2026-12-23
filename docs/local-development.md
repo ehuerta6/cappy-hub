@@ -17,6 +17,16 @@ Optional flags:
 - `npm run local:dev -- --reset`: force a clean database reset, re-seed, and recreate test accounts before starting Next.js.
 - `npm run local:dev -- --studio`: also start local Supabase Studio (<http://localhost:54323>) and the rest of the full stack.
 
+### Test check-in from a phone
+
+The Event QR uses the origin of the page where it was opened. To make the QR reachable from a phone on the same Wi-Fi, open Cappy Hub on your computer using its LAN IP (for example, `http://192.168.1.20:3000`) and generate the QR there. The phone must use that same network. For local Officer sign-in from the phone, point the browser Supabase client at the computer's LAN IP too:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=http://192.168.1.20:54321 npm run local:dev
+```
+
+Replace the example IP with the computer's current LAN IP. The local login buttons support loopback and private LAN addresses. This override is for local development; a local database reset writes the default loopback URL back to `.env.local`.
+
 If you prefer running database setup separately from Next.js, run `npm run local:setup` followed by `npm run dev`. `local:setup` is an alias for `local:reset`: it resets the local database, reapplies migrations, loads the synthetic seed, recreates Auth accounts, and updates `.env.local`.
 
 ## Optional Google Calendar integration test

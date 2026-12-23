@@ -21,8 +21,27 @@ export default function GoogleSignIn({ returnTo }: { returnTo?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const isLocal =
-    supabaseUrl.includes("127.0.0.1") || supabaseUrl.includes("localhost");
+  let isLocal = false;
+  try {
+    const hostname = new URL(supabaseUrl).hostname;
+    const ipv4 = hostname.split(".").map(Number);
+    const isPrivateIpv4 =
+      ipv4.length === 4 &&
+      ipv4.every(
+        (part) => Number.isInteger(part) && part >= 0 && part <= 255,
+      ) &&
+      (ipv4[0] === 10 ||
+        (ipv4[0] === 192 && ipv4[1] === 168) ||
+        (ipv4[0] === 172 && ipv4[1] >= 16 && ipv4[1] <= 31));
+    isLocal =
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname === "127.0.0.1" ||
+      hostname === "::1" ||
+      isPrivateIpv4;
+  } catch {
+    isLocal = false;
+  }
 
   async function signInWithGoogle() {
     setBusy("google");
