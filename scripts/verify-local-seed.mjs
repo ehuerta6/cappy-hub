@@ -111,7 +111,9 @@ const output = run(
       "(select count(*) from public.task_events),",
       "(select count(*) from public.tasks where no_longer_needed_at is not null),",
       "(select count(*) from public.tasks where removed_at is not null),",
-      "(select count(*) from public.event_calendar_sync_failures);",
+      "(select count(*) from public.event_calendar_sync_failures),",
+      "(select count(*) from public.events where checkin_token is not null and status in ('past','cancelled')),",
+      "(select count(*) from public.events where checkin_token is null and status in ('happening','upcoming'));",
     ].join(" "),
   ],
   { capture: true },
@@ -168,7 +170,15 @@ const [
   noLongerNeededTasks,
   deletedTasks,
   calendarSyncFailures,
+  historicalEventsWithTokens,
+  currentEventsWithoutTokens,
 ] = output.split("|").map((value) => Number(value));
+
+if (historicalEventsWithTokens !== 0 || currentEventsWithoutTokens !== 0) {
+  throw new Error(
+    `Attendance seed verification failed: historicalEventsWithTokens=${historicalEventsWithTokens}, currentEventsWithoutTokens=${currentEventsWithoutTokens}`,
+  );
+}
 
 if (
   officers < 25 ||

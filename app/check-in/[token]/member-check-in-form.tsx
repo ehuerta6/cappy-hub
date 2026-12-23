@@ -1,19 +1,20 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
+import { CappyMascot } from "@/components/cappy-mascot";
 import { FormMessage, fieldLabelClassName } from "@/components/ui";
 import { submitMemberCheckIn } from "./actions";
 
 export default function MemberCheckInForm({ token }: { token: string }) {
-  const router = useRouter();
   const nameId = useId();
   const emailId = useId();
-  const [redirecting, setRedirecting] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  const busy = isPending || redirecting;
+  const busy = isPending || confirmed;
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,13 +24,14 @@ export default function MemberCheckInForm({ token }: { token: string }) {
     startTransition(async () => {
       const result = await submitMemberCheckIn(formData);
       if (result.ok) {
-        setRedirecting(true);
-        router.replace(`/check-in/${token}/confirmed?role=member`);
+        setConfirmed(true);
       } else {
         setError("Check-in could not be saved. Please try again.");
       }
     });
   }
+
+  if (confirmed) return <CheckInConfirmation />;
 
   return (
     <section aria-label="Member check-in" className="space-y-4">
@@ -85,13 +87,65 @@ export default function MemberCheckInForm({ token }: { token: string }) {
           disabled={busy}
           aria-busy={busy}
         >
-          {redirecting
-            ? "Redirecting…"
-            : isPending
-              ? "Saving check-in…"
-              : "Check in"}
+          {isPending ? "Saving check-in…" : "Check in"}
         </button>
       </form>
     </section>
+  );
+}
+
+export function CheckInConfirmation({
+  eventId,
+  cleared: isCleared = false,
+}: {
+  eventId?: number;
+  cleared?: boolean;
+}) {
+  const isOfficer = eventId !== undefined;
+  const heading = isCleared ? "Attendance updated" : "You're checked in!";
+  const subtitle = isCleared
+    ? "Your shift attendance has been recorded as not attended. You can close this page."
+    : isOfficer
+      ? "Your Officer attendance has been recorded for this Event. You can close this page."
+      : "Your attendance has been recorded for this Event. You can close this page.";
+
+  return (
+    <div className="space-y-5">
+      <section
+        role="status"
+        className="flex flex-col items-center gap-3 text-center"
+      >
+        <CappyMascot scene={isCleared ? "zen" : "party"} height={96} priority />
+        <div className="space-y-1.5">
+          <h2 className="inline-flex items-center justify-center gap-2 text-lg font-semibold tracking-tight text-foreground">
+            <CheckCircle2
+              aria-hidden="true"
+              size={20}
+              className="shrink-0 text-success"
+            />
+            <span>{heading}</span>
+          </h2>
+          <p className="text-sm text-secondary">{subtitle}</p>
+        </div>
+      </section>
+
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
+        {isOfficer && (
+          <Link
+            href={`/events/${eventId}`}
+            className="button-primary inline-flex min-h-11 w-full items-center justify-center rounded-md px-4 py-2.5 text-sm font-medium"
+          >
+            Open Event in Cappy Hub
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="button-secondary inline-flex min-h-11 w-full items-center justify-center rounded-md border px-4 py-2.5 text-sm font-medium"
+        >
+          {isOfficer ? "Change shifts or signup" : "Check in another person"}
+        </button>
+      </div>
+    </div>
   );
 }

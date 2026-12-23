@@ -6,25 +6,30 @@ import { revalidatePath } from "next/cache";
 const TOKEN_RE = /^[0-9a-f-]{36}$/i;
 
 export async function confirmAttendance(formData: FormData) {
-  const eventId = Number(formData.get("event_id"));
+  const token = String(formData.get("token") ?? "");
   const slotIds = formData
     .getAll("slot_ids")
     .filter((value): value is string => typeof value === "string")
     .map(Number);
   if (
-    !Number.isSafeInteger(eventId) ||
-    eventId === 0 ||
+    !TOKEN_RE.test(token) ||
     slotIds.some((id) => !Number.isSafeInteger(id) || id === 0)
   )
-    return { ok: false };
+    return { ok: false } as const;
   const supabase = await createClient();
+  const { data: event, error: lookupError } = await supabase
+    .rpc("get_event_checkin", { p_token: token })
+    .maybeSingle();
+  if (lookupError || !event) return { ok: false } as const;
   const { error } = await supabase.rpc("confirm_event_attendance", {
-    p_event_id: eventId,
+    p_event_id: event.event_id,
     p_slot_ids: slotIds,
   });
-  if (error) return { ok: false };
-  revalidatePath("/check-in/[token]", "page");
-  return { ok: true };
+  if (error) return { ok: false } as const;
+  return {
+    ok: true,
+    cleared: event.has_time_slots && slotIds.length === 0,
+  } as const;
 }
 
 export async function changeOfficerSignup(formData: FormData) {

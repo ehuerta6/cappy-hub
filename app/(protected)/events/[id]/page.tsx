@@ -18,6 +18,7 @@ import { OfficerAvatar } from "@/components/officer-avatar";
 import EventRosterTableClient from "../event-roster-client";
 import EventQrCode from "./event-qr-code";
 import EventAttendanceCell from "./event-attendance-cell";
+import { fetchAllPages } from "@/lib/csv";
 import MembersAttendanceSection from "./members-attendance-section";
 import {
   getAuthorizationContext,
@@ -321,18 +322,21 @@ export default async function EventDetailPage({
   )
     throw new Error("Failed to load Event related records");
 
-  const [memberCountResult, memberRowsResult] = event.checkin_token
+  const [memberCountResult, members] = event.checkin_token
     ? await Promise.all([
         supabase.rpc("get_event_member_count", { p_event_id: event.id }),
         canViewAttendance
-          ? supabase.rpc("get_event_members", { p_event_id: event.id })
-          : Promise.resolve({ data: [], error: null }),
+          ? fetchAllPages((from, to) =>
+              supabase
+                .rpc("get_event_members", { p_event_id: event.id })
+                .order("checked_in_at")
+                .order("id")
+                .range(from, to),
+            )
+          : Promise.resolve([]),
       ])
-    : [
-        { data: 0, error: null },
-        { data: [], error: null },
-      ];
-  if (memberCountResult.error || memberRowsResult.error)
+    : [{ data: 0, error: null }, []];
+  if (memberCountResult.error)
     throw new Error("Failed to load Event attendance");
 
   const hasCalendarSyncFailure = Boolean(calendarSyncFailure?.data);
@@ -1145,7 +1149,7 @@ export default async function EventDetailPage({
         <MembersAttendanceSection
           eventId={event.id}
           count={memberCountResult.data ?? 0}
-          members={memberRowsResult.data ?? []}
+          members={members}
           canView={canViewAttendance}
           canEdit={canWriteAttendance}
         />

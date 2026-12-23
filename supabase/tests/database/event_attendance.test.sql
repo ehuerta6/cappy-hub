@@ -59,8 +59,9 @@ reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005021',true);
 set local role authenticated;
-select lives_ok($$select public.bulk_add_event_officers(-5021,array[-5024]::bigint[],'volunteer')$$,
- 'manager bulk signup succeeds for a newly registered Officer');
+select is(public.bulk_add_event_officers(-5021,array[-5024]::bigint[],'volunteer'),
+ '{"event_id":-5021,"added_officer_ids":[-5024],"awarded_officer_ids":[],"points_per_officer":null}'::jsonb,
+ 'manager bulk signup reports no awards before attendance');
 select is((select count(*) from point_transactions where event_id=-5021 and officer_id=-5024),0::bigint,
  'bulk signup does not create even a removed Point award before attendance');
 select lives_ok($$select public.bulk_add_event_officers(-5021,array[-5025]::bigint[])$$,
@@ -92,6 +93,8 @@ select throws_ok($$select private.bulk_add_event_officers_two_arg_legacy(-5021,a
  '42501',null,'legacy 2-arg bulk helper is not directly executable by authenticated');
 reset role;
 
+update point_transactions set points=7 where event_id=-5021 and officer_id=-5023 and removed_at is null;
+
 -- Switching Volunteer -> Attend after Event end while checked in reprices credit immediately.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
 set local role authenticated;
@@ -101,8 +104,20 @@ select is((select points from point_transactions where event_id=-5021 and office
  'switching Volunteer to Attend reprices automatic participation credit to 1/hour');
 reset role;
 
+select is((select points from point_transactions where event_id=-5021 and officer_id=-5023 and removed_at is null),7::numeric,
+ 'switching participation type preserves another Officer’s manual Points correction');
+
+-- Simulate a check-in awaiting reconciliation when the manager adds another Officer.
+update event_officers set checked_in_at=now() where event_id=-5021 and officer_id=-5024;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005021',true);
+set local role authenticated;
+select is(public.bulk_add_event_officers(-5021,array[-5021]::bigint[],'attendee'),
+ '{"event_id":-5021,"added_officer_ids":[-5021],"awarded_officer_ids":[-5024],"points_per_officer":4}'::jsonb,
+ 'bulk signup reports the reconciled Officer ID and actual Volunteer award');
+reset role;
+
 -- QR signup enforces native capacity and unselected shifts do not persist implicit absence.
-update events set max_volunteers=4 where id=-5021;
+update events set max_volunteers=5 where id=-5021;
 insert into auth.users(id,email) values ('00000000-0000-4000-8000-000000005026','attendance-overflow@example.test');
 insert into officers(id,name,utep_email,position_id,status,application_role,auth_user_id) values
  (-5026,'Overflow Officer','attendance-overflow@example.test',(select id from positions where code='officer'),'active','officer','00000000-0000-4000-8000-000000005026');

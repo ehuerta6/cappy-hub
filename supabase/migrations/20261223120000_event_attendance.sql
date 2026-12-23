@@ -44,7 +44,7 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if old.participation_type is distinct from new.participation_type and exists(
       select 1 from public.events e where e.id=new.event_id and e.checkin_token is not null) then
-    perform private.reconcile_event_participation(new.event_id,true);
+    perform private.reconcile_event_participation(new.event_id,false,new.officer_id);
   end if;
   return new;
 end;
@@ -452,8 +452,8 @@ grant execute on function public.delete_event_member(bigint,bigint) to authentic
 
 
 -- Attendance-enabled occurrences earn automatic participation only for confirmed records.
-create or replace function private.reconcile_event_participation(
-  p_event_id bigint,p_source_changed boolean default false
+create function private.reconcile_event_participation(
+  p_event_id bigint,p_source_changed boolean,p_reprice_officer_id bigint
 ) returns bigint[] language plpgsql security definer set search_path = '' as $$
 declare e public.events%rowtype; target record; award public.point_transactions%rowtype;
   basis private.event_participation_basis%rowtype; amount numeric; award_id bigint;
@@ -543,7 +543,8 @@ begin
       basis_missing:=not found;
       if award.removed_at is not null and not coalesce(basis.schedule_suspended,false)
           and not award.slot_selection_removed then continue; end if;
-      if p_source_changed or coalesce(basis.schedule_suspended,false) or award.slot_selection_removed then
+      if p_source_changed or target.officer_id=p_reprice_officer_id
+          or coalesce(basis.schedule_suspended,false) or award.slot_selection_removed then
         prior_points:=award.points; was_removed:=award.removed_at is not null;
         update public.point_transactions set points=amount,removed_at=null,removed_by=null,removed_by_officer_id=null,
           participation_schedule_suspended=false,slot_selection_removed=false where id=award.id;
@@ -565,6 +566,13 @@ begin
   end loop;
   return changed;
 end;
+$$;
+revoke all on function private.reconcile_event_participation(bigint,boolean,bigint) from public,anon,authenticated;
+
+create or replace function private.reconcile_event_participation(
+  p_event_id bigint,p_source_changed boolean default false
+) returns bigint[] language sql security definer set search_path = '' as $$
+  select private.reconcile_event_participation(p_event_id,p_source_changed,null::bigint);
 $$;
 revoke all on function private.reconcile_event_participation(bigint,boolean) from public,anon,authenticated;
 
@@ -615,7 +623,8 @@ create function private.bulk_add_event_officers(
   p_event_id bigint,p_officer_ids bigint[],p_participation_type text
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare e public.events%rowtype; result jsonb; actor_id bigint:=private.current_active_officer_id();
-  requested_ids bigint[]; added_ids bigint[]; awarded_ids bigint[]:='{}'::bigint[];
+  requested_ids bigint[]; added_ids bigint[]; award_transaction_ids bigint[];
+  awarded_ids bigint[]; award_points numeric;
 begin
   select * into e from public.events where id=p_event_id for update;
   if not found then raise exception 'Event not found'; end if;
@@ -660,13 +669,17 @@ begin
       on conflict(event_id,officer_id) do nothing returning officer_id
   ) select coalesce(pg_catalog.array_agg(officer_id order by officer_id),'{}'::bigint[]) into added_ids
     from (select officer_id from reactivated union all select officer_id from inserted) changed;
-  awarded_ids:=private.reconcile_event_participation(p_event_id,false);
+  award_transaction_ids:=private.reconcile_event_participation(p_event_id,false);
+  select coalesce(pg_catalog.array_agg(distinct p.officer_id order by p.officer_id),'{}'::bigint[]),
+    pg_catalog.min(p.points)
+    into awarded_ids,award_points from public.point_transactions p
+    where p.id=any(award_transaction_ids) and p.award_type='participation';
   perform private.write_audit_log('event.officers_bulk_added','event',p_event_id::text,
     pg_catalog.jsonb_build_object('event_id',p_event_id,'actor_officer_id',actor_id,
       'officer_ids',added_ids,'participation_type',p_participation_type,
-      'participation_awards_created',awarded_ids));
+      'participation_transaction_ids',award_transaction_ids,'participation_awards_created',awarded_ids));
   return pg_catalog.jsonb_build_object('event_id',p_event_id,'added_officer_ids',added_ids,
-    'awarded_point_ids',awarded_ids,'participation_type',p_participation_type);
+    'awarded_officer_ids',awarded_ids,'points_per_officer',award_points);
 end;
 $$;
 revoke all on function private.bulk_add_event_officers(bigint,bigint[],text) from public,anon,authenticated;

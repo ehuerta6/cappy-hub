@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { CheckInConfirmation } from "./member-check-in-form";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { formatDateTime } from "@/lib/presentation";
@@ -88,12 +89,14 @@ export default function OfficerCheckInForm({
   ended: boolean;
 }) {
   const router = useRouter();
-  const [redirecting, setRedirecting] = useState(false);
+  const [confirmation, setConfirmation] = useState<{ cleared: boolean } | null>(
+    null,
+  );
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
   const [pendingAction, setPendingAction] = useState<string | null>(null);
 
-  const busy = isPending || redirecting;
+  const busy = isPending || confirmation !== null;
 
   const registeredSlots = slots.filter((slot) => slot.registered);
   const singleRegisteredSlot =
@@ -147,16 +150,11 @@ export default function OfficerCheckInForm({
     if (busy) return;
     setError("");
     setPendingAction(actionKey);
-    const isCleared =
-      actionKey === "clear" ||
-      (hasTimeSlots && !singleRegisteredSlot && noShiftsAttended);
+    formData.set("token", token);
     startTransition(async () => {
       const result = await confirmAttendance(formData);
       if (result.ok) {
-        setRedirecting(true);
-        router.replace(
-          `/check-in/${token}/confirmed?role=officer${isCleared ? "&cleared=1" : ""}`,
-        );
+        setConfirmation(result);
       } else {
         setPendingAction(null);
         setError(
@@ -247,6 +245,11 @@ export default function OfficerCheckInForm({
     </form>
   );
 
+  if (confirmation)
+    return (
+      <CheckInConfirmation eventId={eventId} cleared={confirmation.cleared} />
+    );
+
   return (
     <section aria-label="Officer attendance" className="space-y-4">
       <div className="space-y-1">
@@ -292,7 +295,6 @@ export default function OfficerCheckInForm({
       {registered && (
         <div className="space-y-4">
           <form className="space-y-4" onSubmit={handleConfirmSubmit}>
-            <input type="hidden" name="event_id" value={eventId} />
             {hasTimeSlots ? (
               singleRegisteredSlot ? (
                 <div className="space-y-3">
@@ -320,13 +322,11 @@ export default function OfficerCheckInForm({
                       }
                       aria-busy={pendingAction === "confirm"}
                     >
-                      {redirecting && pendingAction === "confirm"
-                        ? "Redirecting…"
-                        : pendingAction === "confirm"
-                          ? "Confirming…"
-                          : singleRegisteredSlot.checkedInAt
-                            ? "Already checked in"
-                            : "Confirm attendance"}
+                      {pendingAction === "confirm"
+                        ? "Confirming…"
+                        : singleRegisteredSlot.checkedInAt
+                          ? "Already checked in"
+                          : "Confirm attendance"}
                     </button>
                     <button
                       className="button-secondary min-h-11 rounded-md border px-3.5 py-2.5 text-sm font-medium disabled:opacity-60"
@@ -335,15 +335,13 @@ export default function OfficerCheckInForm({
                       aria-busy={pendingAction === "clear"}
                       onClick={() => {
                         const clearData = new FormData();
-                        clearData.set("event_id", String(eventId));
+
                         runConfirmAttendance(clearData, "clear");
                       }}
                     >
-                      {redirecting && pendingAction === "clear"
-                        ? "Redirecting…"
-                        : pendingAction === "clear"
-                          ? "Saving…"
-                          : "I did not attend this shift"}
+                      {pendingAction === "clear"
+                        ? "Saving…"
+                        : "I did not attend this shift"}
                     </button>
                   </div>
                 </div>
@@ -441,11 +439,9 @@ export default function OfficerCheckInForm({
                       }
                       aria-busy={pendingAction === "confirm"}
                     >
-                      {redirecting && pendingAction === "confirm"
-                        ? "Redirecting…"
-                        : pendingAction === "confirm"
-                          ? "Confirming…"
-                          : "Confirm attendance"}
+                      {pendingAction === "confirm"
+                        ? "Confirming…"
+                        : "Confirm attendance"}
                     </button>
                   </div>
                 </div>
@@ -474,13 +470,11 @@ export default function OfficerCheckInForm({
                   disabled={busy || Boolean(checkedInAt)}
                   aria-busy={pendingAction === "confirm"}
                 >
-                  {redirecting && pendingAction === "confirm"
-                    ? "Redirecting…"
-                    : pendingAction === "confirm"
-                      ? "Confirming…"
-                      : checkedInAt
-                        ? "Already checked in"
-                        : "Confirm attendance"}
+                  {pendingAction === "confirm"
+                    ? "Confirming…"
+                    : checkedInAt
+                      ? "Already checked in"
+                      : "Confirm attendance"}
                 </button>
               </div>
             )}
