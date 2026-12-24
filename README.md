@@ -1,5 +1,8 @@
 # Cappy Hub
 
+[![CI](https://github.com/ehuerta6/CappyHub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ehuerta6/CappyHub/actions/workflows/ci.yml?query=branch%3Amain)
+[![Production deployment](https://github.com/ehuerta6/CappyHub/actions/workflows/deploy-production.yml/badge.svg?branch=main)](https://github.com/ehuerta6/CappyHub/actions/workflows/deploy-production.yml?query=branch%3Amain)
+
 Cappy Hub is the internal administrative application for the **Coding Interview Club (CIC)**. It helps officers manage officers, events, participation, points, warnings, and administrative activity.
 
 The application uses Next.js, React, TypeScript, Supabase, PostgreSQL, Tailwind CSS, and Vitest. The project is maintained by CIC members and is intended to stay understandable for future officers.
