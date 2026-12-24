@@ -13,9 +13,38 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteTitle = "Cappy Hub";
+const siteDescription = "Internal administration for the Coding Interview Club";
+const deploymentHost =
+  process.env.VERCEL_ENV === "production"
+    ? (process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL)
+    : process.env.VERCEL_URL;
+
 export const metadata: Metadata = {
-  title: "Cappy Hub",
-  description: "Internal administration for the Coding Interview Club",
+  metadataBase: new URL(
+    deploymentHost ? `https://${deploymentHost}` : "http://localhost:3000",
+  ),
+  title: siteTitle,
+  description: siteDescription,
+  openGraph: {
+    type: "website",
+    title: siteTitle,
+    description: siteDescription,
+    images: [
+      {
+        url: "/social-preview.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Cappy Hub and the Coding Interview Club capybaras",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+    images: ["/social-preview.jpg"],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
