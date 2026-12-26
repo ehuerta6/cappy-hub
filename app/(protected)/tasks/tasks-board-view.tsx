@@ -878,12 +878,6 @@ export default function TasksBoardView({
                               isLead,
                               actorBranchIds,
                             });
-                          const pct =
-                            summary.total > 0
-                              ? Math.round(
-                                  (summary.approved / summary.total) * 100,
-                                )
-                              : 0;
 
                           return (
                             <li

@@ -13,12 +13,7 @@ import {
   resolvePointsView,
   resolvePointHistoryStatus,
 } from "./validation";
-import {
-  PageHeader,
-  PointValue,
-  SectionHeading,
-  TableFrame,
-} from "@/components/ui";
+import { PageHeader, PointValue, SectionHeading } from "@/components/ui";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import { ViewTabs } from "@/components/ui/view-tabs";
