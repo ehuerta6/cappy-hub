@@ -57,8 +57,10 @@ select isnt((select removed_at from point_transactions where task_id=-9903 and a
   'Task deletion suspends the automatic award');
 select lives_ok($$select restore_task(-9903)$$,
   'a branch Lead restores a completed Task');
-select ok((select task_reconciliation_suspended from point_transactions where task_id=-9903 and award_type='task'),
-  'restore keeps a not-yet-due Task award suspended');
+select is((select removed_at from point_transactions where task_id=-9903 and award_type='task'),null::timestamptz,
+  'restore reactivates an approved not-yet-due Task award');
+select ok(not (select task_reconciliation_suspended from point_transactions where task_id=-9903 and award_type='task'),
+  'restored not-yet-due Task award clears suspension');
 select lives_ok($$select remove_task(-9902)$$,'a branch Lead archives an eligible Task in scope');
 reset role;
 select is((select count(*) from audit_logs where action='event.archived' and entity_id='-9901'),1::bigint,'Event archive is audited');

@@ -4,11 +4,16 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import OfficerCheckInForm from "@/app/check-in/[token]/officer-check-in-form";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const refresh = vi.hoisted(() => vi.fn());
+const changeOfficerSlots = vi.hoisted(() => vi.fn());
+const changeOfficerSignup = vi.hoisted(() => vi.fn());
+const confirmAttendance = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/app/check-in/[token]/actions", () => ({
-  changeOfficerSlots: vi.fn(),
-  changeOfficerSignup: vi.fn(),
-  confirmAttendance: vi.fn(),
+  changeOfficerSlots,
+  changeOfficerSignup,
+  confirmAttendance,
 }));
 
 const props = {
@@ -91,6 +96,77 @@ it("identifies overlapping QR shifts and enables saving after correction", async
     expect(host.textContent).not.toContain("Manage signup");
   } finally {
     await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("directs Officers to a Lead when a stale QR form submits after Event end", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  refresh.mockReset();
+  changeOfficerSignup.mockReset();
+  changeOfficerSlots.mockReset();
+
+  // 1. Registered Officer trying to cancel via Manage signup after cutoff keeps attendance open.
+  changeOfficerSignup.mockResolvedValueOnce({ ok: false, closed: true });
+  const host1 = document.createElement("div");
+  const root1 = createRoot(host1);
+  try {
+    await act(async () =>
+      root1.render(
+        <OfficerCheckInForm
+          {...props}
+          slots={[]}
+          registered
+          hasTimeSlots={false}
+          ended={false}
+        />,
+      ),
+    );
+    const cancelBtn = Array.from(host1.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("Cancel signup"),
+    )!;
+    await act(async () => cancelBtn.click());
+    expect(host1.textContent).toContain(
+      "Signup is closed. Contact a Lead for roster changes.",
+    );
+    expect(host1.textContent).not.toContain("Manage signup");
+    expect(host1.textContent).not.toContain("Event or a Time Slot is full");
+    expect(host1.textContent).toContain("Confirm attendance");
+    expect(refresh).toHaveBeenCalledTimes(1);
+  } finally {
+    await act(async () => root1.unmount());
+  }
+
+  // 2. Unregistered Officer submitting a slotted form left open across cutoff.
+  changeOfficerSlots.mockResolvedValueOnce({ ok: false, closed: true });
+  const host2 = document.createElement("div");
+  const root2 = createRoot(host2);
+  try {
+    await act(async () =>
+      root2.render(
+        <OfficerCheckInForm
+          {...props}
+          slots={[slots[0]]}
+          registered={false}
+          hasTimeSlots
+          ended={false}
+        />,
+      ),
+    );
+    const checkbox = host2.querySelector<HTMLInputElement>(
+      "input[type=checkbox]",
+    )!;
+    await act(async () => checkbox.click());
+    const form = host2.querySelector<HTMLFormElement>("form")!;
+    await act(async () => form.requestSubmit());
+    expect(host2.textContent).toContain(
+      "Signup is closed. Contact a Lead for roster changes.",
+    );
+    expect(host2.querySelector("form")).toBeNull();
+    expect(host2.textContent).not.toContain("Event or a Time Slot is full");
+    expect(refresh).toHaveBeenCalledTimes(2);
+  } finally {
+    await act(async () => root2.unmount());
     vi.unstubAllGlobals();
   }
 });
