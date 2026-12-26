@@ -1,6 +1,6 @@
 # Points
 
-For attendance-enabled Event occurrences created after Issue #502's production rollout, automatic participation requires a confirmed Officer signup or confirmed Volunteer Time Slot. Confirmed shifts earn only their own eligible duration; a person is counted once as present when any shift is confirmed. New occurrences created after rollout each have independent attendance state. Existing occurrences retain signup-based credit and are not retroactively marked absent. Attendance changes reconcile only automatic participation and preserve manual adjustments and intentional award removals.
+For attendance-enabled Event occurrences created after Issue #502's production rollout, automatic participation requires a confirmed Officer signup or confirmed Volunteer Time Slot. Confirmed shifts earn only their own eligible duration; a person is counted once as present when any shift is confirmed. New occurrences created after rollout each have independent attendance state. Existing occurrences retain signup-based credit and are not retroactively marked absent. Attendance changes reconcile only automatic participation and preserve manual adjustments (including direct edits on reconfirmation unless the schedule or participation type changed) and intentional award removals.
 
 ## Points
 

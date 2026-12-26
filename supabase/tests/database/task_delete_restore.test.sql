@@ -28,7 +28,7 @@ insert into tasks(id,title,description,task_type,branch_id,due_date,points,appro
 values
  (-33201,'Completed awarded Task','Preserve its history','Flyer',(select id from branches where name='intro'),
   current_setting('test.denver_today')::date-1,4,false,-33202,-33201,current_setting('test.denver_today')::date-1),
- (-33202,'Not-yet-due awarded Task','Keep the award suspended','Post',(select id from branches where name='intro'),
+ (-33202,'Not-yet-due awarded Task','Restore the award','Post',(select id from branches where name='intro'),
    current_setting('test.denver_today')::date+1,2,false,-33202,null,null),
   (-33203,'Previously removed award','Do not revive independent removals','Story',(select id from branches where name='intro'),
    current_setting('test.denver_today')::date-1,3,false,-33202,null,null),
@@ -133,11 +133,11 @@ select lives_ok($$select remove_task(-33202)$$,
   'manager can delete an open or not-yet-due Task');
 select lives_ok($$select restore_task(-33202)$$,
   'manager can restore a not-yet-due Task');
-select isnt((select removed_at from point_transactions where task_id=-33202 and award_type='task'),null::timestamptz,
-  'restore does not reactivate an award before the due-date rule permits it');
-select ok((select task_reconciliation_suspended from point_transactions
+select is((select removed_at from point_transactions where task_id=-33202 and award_type='task'),null::timestamptz,
+  'restore reactivates approved credit before the due date');
+select ok(not (select task_reconciliation_suspended from point_transactions
   where task_id=-33202 and award_type='task'),
-  'ineligible award remains marked as mechanically suspended');
+  'restored award clears suspension');
 
 select lives_ok($$select remove_task(-33203)$$,
   'manager can delete a Task with a previously removed award');

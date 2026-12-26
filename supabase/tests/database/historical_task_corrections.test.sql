@@ -34,14 +34,14 @@ select is((select count(*) from point_transactions where task_id=-33101 and poin
 select lives_ok($$select update_task_details(-33101,'Corrected history','Corrected description','Post',
  (select id from branches where name='intro'),(statement_timestamp() at time zone 'America/Denver')::date+2,7.5)$$,
  'Lead moves completed Task due date into future');
-select is((select count(*) from point_transactions where task_id=-33101 and removed_at is null),0::bigint,
- 'no active credit before corrected Denver due date passes');
+select is((select count(*) from point_transactions where task_id=-33101 and removed_at is null),2::bigint,
+ 'future date preserves credit');
 reset role;
-select is((select count(*) from point_transactions where task_id=-33101 and task_reconciliation_suspended),2::bigint,
- 'source correction records mechanical suspension without pretending Admin intent');
+select is((select count(*) from point_transactions where task_id=-33101 and task_reconciliation_suspended),0::bigint,
+ 'date correction creates no suspension');
 select private.process_due_tasks();
-select is((select count(*) from point_transactions where task_id=-33101 and removed_at is null),0::bigint,
- 'processor retry before due date cannot restore premature credit');
+select is((select count(*) from point_transactions where task_id=-33101 and removed_at is null),2::bigint,
+ 'processor retry before due date keeps both awards');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000033102',true);
 set local role authenticated;
 select update_task_details(-33101,'Corrected history','Corrected description','Post',

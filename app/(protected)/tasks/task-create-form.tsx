@@ -161,8 +161,6 @@ export default function TaskCreateForm({
           due_date: String(values.get("due_date") ?? ""),
         },
         scopedImpact,
-        scope !== "occurrence" && values.get("change_recurrence") === "on",
-        scope !== "occurrence",
       ),
     );
   }

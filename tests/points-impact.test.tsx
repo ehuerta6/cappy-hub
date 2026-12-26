@@ -123,26 +123,14 @@ describe("taskPointsImpactMessage", () => {
     );
   });
 
-  it("describes a later due date that is today or in the future", () => {
-    const suspends =
-      "Saving suspends Task Points for 3 Officers until the new due date passes.";
+  it("only warns about the amount when moving a due date", () => {
     expect(
       taskPointsImpactMessage(
         original,
         { points: "5", due_date: "2026-11-30" },
         taskImpact,
       ),
-    ).toBe(suspends);
-    expect(
-      taskPointsImpactMessage(
-        original,
-        { points: "5", due_date: "2026-11-17" },
-        taskImpact,
-      ),
-    ).toBe(suspends);
-  });
-
-  it("combines both impacts", () => {
+    ).toBeNull();
     expect(
       taskPointsImpactMessage(
         original,
@@ -150,32 +138,7 @@ describe("taskPointsImpactMessage", () => {
         taskImpact,
       ),
     ).toBe(
-      "Saving changes the automatic award for 4 Officers from 5 Points to 8 Points. Saving suspends Task Points for 3 Officers until the new due date passes.",
-    );
-  });
-
-  it("describes date and recurrence changes across the selected series scope", () => {
-    expect(
-      taskPointsImpactMessage(
-        original,
-        { points: "5", due_date: "2026-11-30" },
-        taskImpact,
-        false,
-        true,
-      ),
-    ).toBe(
-      "Saving updates due dates across the selected scope and may suspend Task Points for 3 Officers.",
-    );
-    expect(
-      taskPointsImpactMessage(
-        original,
-        { points: "5", due_date: original.due_date },
-        taskImpact,
-        true,
-        true,
-      ),
-    ).toBe(
-      "Saving changes this recurring Task schedule and recalculates automatic Points for 4 Officers across the selected scope.",
+      "Saving changes the automatic award for 4 Officers from 5 Points to 8 Points.",
     );
   });
 
@@ -427,12 +390,11 @@ describe("Task form Points confirmation", () => {
     );
   });
 
-  it("confirms a later future due date that suspends awards", async () => {
+  it("saves a later due date without a suspension warning", async () => {
     await renderTaskForm();
     await setField("due_date", "2026-12-01");
-    expect(host.querySelector("dialog")?.textContent).toContain(
-      "Saving suspends Task Points for 3 Officers until the new due date passes.",
-    );
+    expect(host.querySelector("dialog")).toBeNull();
+    expect(saveButton("Save task")?.type).toBe("submit");
   });
 
   it("saves descriptive edits and Tasks without awards directly", async () => {

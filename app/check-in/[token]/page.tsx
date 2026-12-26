@@ -83,10 +83,11 @@ export default async function CheckInPage({
         }) === "past",
       hasTimeSlots: data.has_time_slots,
       participationType: signup.data?.participation_type ?? "volunteer",
-      slots: slotRows.map((slot) => {
+      slots: slotRows.map((slot, index) => {
         const assignment = signup.data && bySlot.get(slot.id);
         return {
-          id: slot.id,
+          ...slot,
+          position: index + 1,
           label: formatEventSchedule(slot.starts_at, slot.ends_at),
           registered: Boolean(assignment),
           checkedInAt: assignment?.checked_in_at ?? null,
