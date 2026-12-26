@@ -104,7 +104,5 @@ begin
 end;
 $$;
 
-drop function private.task_award_due(date,date);
-
 -- Backfill eligible completions once. The cron job retries locked Tasks.
 select private.process_due_tasks();

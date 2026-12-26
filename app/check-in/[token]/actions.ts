@@ -49,6 +49,8 @@ export async function changeOfficerSignup(formData: FormData) {
     p_remove: remove,
     p_participation_type: participationType,
   });
+  if (error?.message === "QR signup is closed")
+    return { ok: false, closed: true };
   if (!error) revalidatePath("/check-in/[token]", "page");
   return { ok: !error, registered: Boolean(data) };
 }
@@ -69,6 +71,8 @@ export async function changeOfficerSlots(formData: FormData) {
     p_token: token,
     p_slot_ids: slotIds,
   });
+  if (error?.message === "QR signup is closed")
+    return { ok: false, closed: true };
   if (!error) revalidatePath("/check-in/[token]", "page");
   return { ok: !error };
 }

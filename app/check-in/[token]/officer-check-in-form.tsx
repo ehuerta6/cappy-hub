@@ -79,7 +79,7 @@ export default function OfficerCheckInForm({
   participationType,
   checkedInAt,
   absentAt,
-  ended,
+  ended: endedAtLoad,
 }: {
   eventId: number;
   token: string;
@@ -93,6 +93,8 @@ export default function OfficerCheckInForm({
   ended: boolean;
 }) {
   const router = useRouter();
+  const [closedOnSubmit, setClosedOnSubmit] = useState(false);
+  const ended = endedAtLoad || closedOnSubmit;
   const [confirmation, setConfirmation] = useState<{ cleared: boolean } | null>(
     null,
   );
@@ -132,7 +134,10 @@ export default function OfficerCheckInForm({
       const result = await changeOfficerSignup(formData);
       setPendingAction(null);
       if (result.ok) router.refresh();
-      else setError(`Could not save your signup. ${CAPACITY_GUIDANCE}`);
+      else if ("closed" in result && result.closed) {
+        setClosedOnSubmit(true);
+        router.refresh();
+      } else setError(`Could not save your signup. ${CAPACITY_GUIDANCE}`);
     });
   }
 
@@ -146,7 +151,10 @@ export default function OfficerCheckInForm({
       const result = await changeOfficerSlots(formData);
       setPendingAction(null);
       if (result.ok) router.refresh();
-      else
+      else if ("closed" in result && result.closed) {
+        setClosedOnSubmit(true);
+        router.refresh();
+      } else
         setError(
           `Could not update your Time Slot signup. ${CAPACITY_GUIDANCE}`,
         );

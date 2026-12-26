@@ -118,6 +118,13 @@ reset role;
 select is((select points from point_transactions where event_id=-5021 and officer_id=-5023 and removed_at is null),7::numeric,
  'switching participation type preserves another Officer’s manual Points correction');
 
+-- A type correction during absence must override a prior direct edit.
+select public.set_event_attendance(-5021,-5023,false,null);
+update event_officers set participation_type='attendee' where event_id=-5021 and officer_id=-5023;
+select public.set_event_attendance(-5021,-5023,true,null);
+select is((select points from point_transactions where event_id=-5021 and officer_id=-5023 and removed_at is null),2::numeric,
+ 'type change while absent reprices restored credit');
+
 -- Simulate a check-in awaiting reconciliation when the manager adds another Officer.
 update event_officers set checked_in_at=now() where event_id=-5021 and officer_id=-5024;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005021',true);
@@ -266,6 +273,19 @@ select throws_ok($$select public.qr_set_event_time_slots(current_setting('event.
 reset role;
 select ok((select removed_at is null from event_officers where event_id=-5023 and officer_id=-5025),
  'late empty QR selection preserves signup');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
+
+-- A schedule suspension converted to an absence must still reprice on return.
+update point_transactions set points=7 where event_id=-5021 and officer_id=-5022;
+update private.event_participation_basis set schedule_suspended=true
+ where transaction_id in (select id from point_transactions where event_id=-5021 and officer_id=-5022);
+update point_transactions set removed_at=now(),participation_schedule_suspended=true
+ where event_id=-5021 and officer_id=-5022;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005021',true);
+select public.set_event_attendance(-5021,-5022,false,null);
+select public.set_event_attendance(-5021,-5022,true,null);
+select is((select points from point_transactions where event_id=-5021 and officer_id=-5022 and removed_at is null),2::numeric,
+ 'withdrawal preserves pending schedule repricing');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
 
 -- Simulate stale forms whose Event became unavailable after loading.

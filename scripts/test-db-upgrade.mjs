@@ -215,7 +215,23 @@ try {
       }
       psql("delete from public.point_transactions where id=-180180;");
     }
+    if (migration.endsWith("_immediate_task_points.sql")) {
+      psql(`insert into public.tasks(id,title,description,task_type,branch_id,due_date,points,created_by)
+        values (95110,'Early completion','Upgrade coverage','Post',1,current_date+7,6,90001);
+        insert into public.task_officer_assignments
+          (task_id,officer_id,assigned_by,completed_at,completion_approval_pending)
+        values (95110,90002,90001,now(),false),(95110,90001,90001,now(),true);`);
+    }
     psql(readFileSync(`supabase/migrations/${migration}`));
+    if (migration.endsWith("_immediate_task_points.sql")) {
+      psql(`do $$ begin
+        if (select count(*) from public.point_transactions where task_id=95110) <> 1
+          or not exists (select 1 from public.point_transactions where task_id=95110
+            and officer_id=90002 and points=6 and removed_at is null and award_type='task') then
+          raise exception 'Expected exactly one approved future Task award on upgrade';
+        end if;
+      end $$;`);
+    }
     if (migration === "20261110184834_flexible_event_task_resource_links.sql") {
       const longLegacyUrl = `https://upgrade.example.org/${"x".repeat(2050)}`;
       psql(`do $$ declare fixture_id bigint; found_links jsonb;

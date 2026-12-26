@@ -149,6 +149,19 @@ grant execute on function public.qr_set_event_time_slots(uuid,bigint[]) to authe
 alter table private.event_participation_basis
   add column reprice_on_return boolean not null default false;
 
+-- For withdrawals predating this migration, only flag a type change with
+-- positive evidence from the last recorded calculation.
+update private.event_participation_basis b set reprice_on_return=true
+from public.point_transactions p
+join public.event_officers eo on eo.event_id=p.event_id and eo.officer_id=p.officer_id
+where b.transaction_id=p.id and p.participation_attendance_withdrawn
+  and p.event_time_slot_id is null and eo.participation_type <> (
+    select l.details->>'participation_type' from public.audit_logs l
+    where l.entity_type='point_transaction' and l.entity_id=p.id::text
+      and l.action in ('points.participation_created','points.participation_reconciled')
+    order by l.created_at desc,l.id desc limit 1
+  );
+
 create or replace function private.reconcile_event_participation(
   p_event_id bigint,p_source_changed boolean,p_reprice_officer_id bigint
 ) returns bigint[] language plpgsql security definer set search_path = '' as $$
@@ -172,7 +185,8 @@ begin
       order by p.id for update
     loop
       if award.participation_schedule_suspended then
-        update private.event_participation_basis set schedule_suspended=false where transaction_id=award.id;
+        update private.event_participation_basis set schedule_suspended=false, reprice_on_return=true
+          where transaction_id=award.id;
       end if;
       update public.point_transactions set removed_at=pg_catalog.clock_timestamp(),removed_by=null,
         removed_by_officer_id=null,participation_schedule_suspended=false,
