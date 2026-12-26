@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { InlineEmpty, PointValue } from "@/components/ui";
+import { AwardTypeBadge, InlineEmpty, PointValue } from "@/components/ui";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import type { Tables } from "@/lib/database.types";
-import { formatDate, formatLabel } from "@/lib/presentation";
+import { formatDate } from "@/lib/presentation";
 
 type PointTransactionWithRelations = Tables<"point_transactions"> & {
   officers: Pick<Tables<"officers">, "id" | "name">;
@@ -92,7 +92,9 @@ export default function PointTransactionTable({
             <td>
               <PointValue value={transaction.points} />
             </td>
-            <td>{formatLabel(transaction.award_type)}</td>
+            <td>
+              <AwardTypeBadge type={transaction.award_type} />
+            </td>
             {showsRemoval && (
               <td>
                 {transaction.event_delete_suspended

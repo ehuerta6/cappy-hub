@@ -189,7 +189,7 @@ export function CappyEmptyState({
       <div className="space-y-1">
         <p
           className={`m-0 font-medium text-foreground ${
-            compact ? "text-sm" : "text-[0.9375rem]"
+            compact ? "text-sm" : "text-base"
           }`}
         >
           {title}

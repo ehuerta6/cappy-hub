@@ -154,6 +154,43 @@ it("closes the color picker when the user clicks outside it", async () => {
   expect(picker?.open).toBe(false);
 });
 
+it("resets the color picker state when switching catalogs with overlapping record IDs", async () => {
+  await act(async () => {
+    root.render(
+      createElement(CatalogManager, {
+        catalog: "event_type",
+        title: "Event Types",
+        records: [{ id: 1, name: "Workshop", color: "#33d16d" }],
+      }),
+    );
+  });
+
+  expect(
+    host.querySelector<HTMLInputElement>(
+      '.catalog-color-form input[name="color"]',
+    )?.value,
+  ).toBe("#33d16d");
+
+  await act(async () => {
+    root.render(
+      createElement(CatalogManager, {
+        catalog: "task_type",
+        title: "Task Types",
+        records: [{ id: 1, name: "Engineering", color: "#7e22ce" }],
+      }),
+    );
+  });
+
+  expect(
+    host.querySelector<HTMLInputElement>(
+      '.catalog-color-form input[name="color"]',
+    )?.value,
+  ).toBe("#7e22ce");
+  expect(
+    host.querySelector(".catalog-record-name .catalog-value-badge")?.className,
+  ).toContain("rounded-md");
+});
+
 it("renders compact editable management rows with recoverable removal", () => {
   const branchHtml = renderToStaticMarkup(
     createElement(CatalogManager, {

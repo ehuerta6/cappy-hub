@@ -63,6 +63,45 @@ values (-9702, 'Hackathon', false, '#8b5cf6');
 insert into public.task_types (id, name, available_for_new_tasks, color)
 values (-9703, 'Newsletter', false, '#0ea5e9');
 
+-- Vibrant catalog colors for local development & visual debugging
+with branch_colors (name, color) as (
+  values
+    ('intro',    '#7e22ce'),
+    ('general',  '#2563eb'),
+    ('icpc',     '#15803d'),
+    ('outreach', '#b45309'),
+    ('social',   '#be123c')
+)
+update public.branches b
+set color = c.color
+from branch_colors c
+where b.name = c.name;
+
+with event_type_colors (name, color) as (
+  values
+    ('Meeting',  '#be123c'),
+    ('Session',  '#2563eb'),
+    ('Social',   '#eb34ef'),
+    ('Workshop', '#15803d')
+)
+update public.event_types et
+set color = c.color
+from event_type_colors c
+where et.name = c.name;
+
+with task_type_colors (name, color) as (
+  values
+    ('Airtable', '#2563eb'),
+    ('Flyer',    '#be123c'),
+    ('LinkedIn', '#0f766e'),
+    ('Post',     '#7e22ce'),
+    ('Story',    '#b45309')
+)
+update public.task_types tt
+set color = c.color
+from task_type_colors c
+where tt.name = c.name;
+
 -- =============================================================================
 -- 2. Officers & Branch Memberships
 -- =============================================================================

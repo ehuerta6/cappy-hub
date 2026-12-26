@@ -10,7 +10,7 @@ Before accepting a visual change, confirm:
 - Hierarchy works without color alone; names, titles, rows, and branch lists remain readable.
 - Empty, filtered-zero, error, pending, success, disabled, and read-only states are considered.
 - Keyboard focus, accessible names, and contrast work in both themes.
-- Shared components keep consistent geometry and the page aligns with the application frame.
+- Shared components (`Badge`, `StatusBadge`, `AwardTypeBadge`, `CatalogValueBadge`, `FilterPill`, `CapacityProgress`, `buttonClassName`) keep consistent geometry, interactive controls stay visually distinct from passive badges via `.segmented-control` trays or standard buttons, and the page aligns with the application frame.
 - A redundant accessory or container has been considered for removal.
 
 ## Scope and maintenance

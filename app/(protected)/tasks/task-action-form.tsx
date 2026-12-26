@@ -23,14 +23,17 @@ export default function TaskSelfAssignForm({ taskId }: { taskId: number }) {
     >
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
-      <button
-        className="compact-action-button compact-action-button--primary"
-        type="submit"
-        disabled={pending}
-        aria-label="Assign this task to me"
-      >
-        {pending ? "Assigning…" : "Assign to me"}
-      </button>
+      <div className="segmented-control">
+        <button
+          className="compact-action-button compact-action-button--primary"
+          data-tone="brand"
+          type="submit"
+          disabled={pending}
+          aria-label="Assign this task to me"
+        >
+          {pending ? "Assigning…" : "Assign to me"}
+        </button>
+      </div>
       <ActionFeedback state={state} />
     </form>
   );
@@ -63,14 +66,17 @@ export function TaskSelfCompletionForm({
     >
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
-      <button
-        className="compact-action-button compact-action-button--primary"
-        type="submit"
-        disabled={pending}
-        aria-label="Mark this task complete"
-      >
-        {pending ? "Sending…" : "Mark complete"}
-      </button>
+      <div className="segmented-control">
+        <button
+          className="compact-action-button compact-action-button--primary"
+          data-tone="success"
+          type="submit"
+          disabled={pending}
+          aria-label="Mark this task complete"
+        >
+          {pending ? "Sending…" : "Mark complete"}
+        </button>
+      </div>
       <ActionFeedback state={state} />
     </form>
   );

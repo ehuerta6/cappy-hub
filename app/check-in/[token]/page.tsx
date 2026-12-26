@@ -122,7 +122,7 @@ export default async function CheckInPage({
               />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand">
                 Coding Interview Club
               </p>
               <h1 className="text-xl font-semibold tracking-tight text-foreground">

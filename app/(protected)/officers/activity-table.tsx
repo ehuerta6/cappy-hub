@@ -4,7 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUpRight, CheckCircle2, Clock, Info } from "lucide-react";
-import { Badge, BranchBadges, InlineEmpty, StatusBadge } from "@/components/ui";
+import {
+  Badge,
+  BranchBadges,
+  FilterPill,
+  InlineEmpty,
+  StatusBadge,
+} from "@/components/ui";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
 import { CopyEmailsButton } from "@/components/ui/copy-button";
 import {
@@ -143,7 +149,7 @@ export default function OfficerActivityTable({
         className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0"
       >
         <div className="px-4 py-3.5">
-          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wide text-muted">
+          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
             Task completion ({periodLabel})
           </dt>
           <dd className="mt-1.5 flex flex-wrap items-baseline gap-2">
@@ -160,7 +166,7 @@ export default function OfficerActivityTable({
         </div>
 
         <div className="px-4 py-3.5">
-          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wide text-muted">
+          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
             Pending task approvals
           </dt>
           <dd className="mt-1.5 flex flex-wrap items-baseline gap-2">
@@ -180,7 +186,7 @@ export default function OfficerActivityTable({
         </div>
 
         <div className="px-4 py-3.5">
-          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wide text-muted">
+          <dt className="mt-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
             Recorded event signups
           </dt>
           <dd className="mt-1.5 flex flex-wrap items-baseline gap-2">
@@ -213,19 +219,13 @@ export default function OfficerActivityTable({
           ).map(([key, label]) => {
             const active = activityFilter === key;
             return (
-              <button
+              <FilterPill
                 key={key}
-                type="button"
+                active={active}
                 onClick={() => setActivityFilter(key)}
-                aria-pressed={active}
-                className={`min-h-8 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  active
-                    ? "border-brand-border bg-brand-bg text-brand"
-                    : "border-border bg-surface text-secondary hover:border-border-strong hover:text-foreground"
-                }`}
               >
                 {label}
-              </button>
+              </FilterPill>
             );
           })}
           {activityFilter !== "all" && filteredUtepEmails.length > 0 && (

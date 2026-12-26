@@ -1,13 +1,15 @@
 import { withReturnTo } from "@/lib/return-context";
 import Link from "next/link";
 import type { Tables } from "@/lib/database.types";
-import {
-  formatCalendarDate,
-  formatDate,
-  formatLabel,
-} from "@/lib/presentation";
+import { formatCalendarDate, formatDate } from "@/lib/presentation";
 import { OfficerAvatar } from "@/components/officers/officer-avatar";
-import { PointValue, StatusBadge } from "@/components/ui";
+import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
+import {
+  AwardTypeBadge,
+  PointValue,
+  StatusBadge,
+  TableFrame,
+} from "@/components/ui";
 import PointActions, {
   PrematureParticipationConfirmation,
 } from "./point-actions";
@@ -78,127 +80,147 @@ export default function HistoryTable({
   isAdmin,
   canMutate = isAdmin,
   emptyMessage,
+  hasFilters = false,
 }: {
   returnTo?: string;
   transactions: Tables<"point_history">[];
   isAdmin: boolean;
   canMutate?: boolean;
   emptyMessage: string;
+  hasFilters?: boolean;
 }) {
-  if (!transactions.length) return <p>{emptyMessage}</p>;
+  if (!transactions.length) {
+    return (
+      <CappyEmptyState
+        scene={hasFilters ? "detective" : "trophy"}
+        role="status"
+        title={emptyMessage}
+        description={
+          hasFilters
+            ? "Try clearing or adjusting one of your filters."
+            : undefined
+        }
+      />
+    );
+  }
   return (
-    <PointHistoryState
-      initialAmounts={transactions.flatMap((transaction) =>
-        transaction.id == null
-          ? []
-          : [
-              {
-                transactionId: transaction.id,
-                points: transaction.points ?? 0,
-              },
-            ],
-      )}
-    >
-      <table className="point-history-table">
-        <thead>
-          <tr>
-            <th scope="col">Officer</th>
-            <th scope="col">Event / task</th>
-            <th scope="col">Reason</th>
-            <th scope="col">Points</th>
-            <th scope="col">Type</th>
-            <th scope="col">Activity date</th>
-            {isAdmin && <th scope="col">Actor / status</th>}
-            {canMutate && <th scope="col">Action</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {transactions.map((transaction) => (
-            <tr key={transaction.id}>
-              <td>
-                <OfficerLink transaction={transaction} returnTo={returnTo} />
-              </td>
-              <td>
-                <TransactionSource
-                  transaction={transaction}
-                  returnTo={returnTo}
-                />
-              </td>
-              <td className="break-words">{transaction.reason}</td>
-              <td>
-                {transaction.id == null ? (
-                  <PointValue value={transaction.points ?? 0} />
-                ) : (
-                  <PointHistoryAmount
-                    transactionId={transaction.id}
-                    fallback={transaction.points ?? 0}
-                  />
-                )}
-              </td>
-              <td>{formatLabel(transaction.award_type ?? "")}</td>
-              <td>
-                {transaction.activity_date
-                  ? formatCalendarDate(transaction.activity_date)
-                  : "—"}
-              </td>
-              {isAdmin && (
+    <TableFrame compact label="Point history">
+      <PointHistoryState
+        initialAmounts={transactions.flatMap((transaction) =>
+          transaction.id == null
+            ? []
+            : [
+                {
+                  transactionId: transaction.id,
+                  points: transaction.points ?? 0,
+                },
+              ],
+        )}
+      >
+        <table className="point-history-table">
+          <thead>
+            <tr>
+              <th scope="col">Officer</th>
+              <th scope="col">Event / task</th>
+              <th scope="col">Reason</th>
+              <th scope="col">Points</th>
+              <th scope="col">Type</th>
+              <th scope="col">Activity date</th>
+              {isAdmin && <th scope="col">Actor / status</th>}
+              {canMutate && <th scope="col">Action</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {transactions.map((transaction) => (
+              <tr key={transaction.id}>
                 <td>
-                  <div>{actorName(transaction)}</div>
-                  {transaction.removed_at && (
-                    <div className="space-y-1">
-                      {transaction.participation_attendance_withdrawn ? (
-                        <>
-                          <StatusBadge status="removed" />
-                          <div>
-                            Excluded from totals until attendance is confirmed
-                            again and the Event has ended.
-                          </div>
-                        </>
-                      ) : transaction.participation_schedule_suspended ? (
-                        <>
-                          <StatusBadge status="suspended" />
-                          <div>
-                            Temporarily excluded from totals; eligible credit is
-                            reconciled after the corrected Event ends.
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <StatusBadge status="removed" />
-                          <div>
-                            Removed by{" "}
-                            {transaction.removed_by_name ?? "Unlinked account"}
-                          </div>
-                        </>
-                      )}
-                      <div>{formatDate(transaction.removed_at)}</div>
-                    </div>
-                  )}
+                  <OfficerLink transaction={transaction} returnTo={returnTo} />
                 </td>
-              )}
-              {canMutate && (
-                <td className="min-w-0">
-                  {transaction.id &&
-                    transaction.premature_confirmation_available && (
-                      <PrematureParticipationConfirmation
-                        transactionId={transaction.id}
-                      />
-                    )}
-                  {transaction.participation_superseded_at && (
-                    <span>Confirmed premature; history preserved</span>
-                  )}
-                  {transaction.id && !transaction.removed_at && (
-                    <PointActions
+                <td>
+                  <TransactionSource
+                    transaction={transaction}
+                    returnTo={returnTo}
+                  />
+                </td>
+                <td className="break-words">{transaction.reason}</td>
+                <td>
+                  {transaction.id == null ? (
+                    <PointValue value={transaction.points ?? 0} />
+                  ) : (
+                    <PointHistoryAmount
                       transactionId={transaction.id}
-                      points={transaction.points ?? 0}
+                      fallback={transaction.points ?? 0}
                     />
                   )}
                 </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </PointHistoryState>
+                <td>
+                  <AwardTypeBadge type={transaction.award_type ?? ""} />
+                </td>
+                <td>
+                  {transaction.activity_date
+                    ? formatCalendarDate(transaction.activity_date)
+                    : "—"}
+                </td>
+                {isAdmin && (
+                  <td>
+                    <div>{actorName(transaction)}</div>
+                    {transaction.removed_at && (
+                      <div className="space-y-1">
+                        {transaction.participation_attendance_withdrawn ? (
+                          <>
+                            <StatusBadge status="removed" />
+                            <div>
+                              Excluded from totals until attendance is confirmed
+                              again and the Event has ended.
+                            </div>
+                          </>
+                        ) : transaction.participation_schedule_suspended ? (
+                          <>
+                            <StatusBadge status="suspended" />
+                            <div>
+                              Temporarily excluded from totals; eligible credit
+                              is reconciled after the corrected Event ends.
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <StatusBadge status="removed" />
+                            <div>
+                              Removed by{" "}
+                              {transaction.removed_by_name ??
+                                "Unlinked account"}
+                            </div>
+                          </>
+                        )}
+                        <div>{formatDate(transaction.removed_at)}</div>
+                      </div>
+                    )}
+                  </td>
+                )}
+                {canMutate && (
+                  <td className="min-w-0">
+                    {transaction.id &&
+                      transaction.premature_confirmation_available && (
+                        <PrematureParticipationConfirmation
+                          transactionId={transaction.id}
+                        />
+                      )}
+                    {transaction.participation_superseded_at && (
+                      <span>Confirmed premature; history preserved</span>
+                    )}
+                    {transaction.id && !transaction.removed_at && (
+                      <PointActions
+                        transactionId={transaction.id}
+                        points={transaction.points ?? 0}
+                      />
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </PointHistoryState>
+    </TableFrame>
   );
 }

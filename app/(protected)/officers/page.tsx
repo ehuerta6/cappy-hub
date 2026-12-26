@@ -21,6 +21,7 @@ import {
   BranchBadges,
   ListFilterBar,
   PageHeader,
+  SectionHeading,
   StatusBadge,
   type ActiveFilterChip,
 } from "@/components/ui";
@@ -225,7 +226,7 @@ export default async function OfficersPage({
   };
 
   return (
-    <div data-page-width="wide" data-nav-page="officers" className="space-y-4">
+    <div data-page-width="wide" data-nav-page="officers" className="space-y-5">
       <PageHeader
         title="Officers"
         description="Club directory and branch memberships."
@@ -440,11 +441,10 @@ export default async function OfficersPage({
         </label>
       </ListFilterBar>
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-muted">
-          {officerCount} officer{officerCount === 1 ? "" : "s"}
-        </p>
-      </div>
+      <SectionHeading
+        title={view === "activity" ? "Officer activity" : "Directory"}
+        description={`${officerCount} officer${officerCount === 1 ? "" : "s"}`}
+      />
 
       {officers.length === 0 ? (
         <CappyEmptyState
@@ -508,7 +508,7 @@ export default async function OfficersPage({
                                 `/officers/${officer.id}`,
                                 returnTo,
                               )}
-                              className="truncate text-[0.95rem] font-semibold text-foreground transition-colors hover:text-brand hover:underline hover:underline-offset-3"
+                              className="truncate text-sm font-semibold text-foreground transition-colors hover:text-brand hover:underline hover:underline-offset-3"
                               title={officer.name}
                             >
                               {officer.name}

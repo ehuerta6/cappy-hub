@@ -10,6 +10,7 @@ import HistoricalPeriodBanner from "@/components/layout/historical-period-banner
 import ToastRegion from "@/components/ui/toast-region";
 import CappyEasterEggs from "@/components/mascot/cappy-easter-eggs";
 import ScrollToTop from "@/components/layout/scroll-to-top";
+import { Badge } from "@/components/ui";
 import {
   OfficerAvatar,
   OfficerAvatarProvider,
@@ -92,9 +93,9 @@ export default async function ProtectedLayout({ children }: LayoutProps<"/">) {
                     {officer.name}
                   </span>
                   {officer.applicationRole !== "officer" && (
-                    <span className="shrink-0 rounded-full border border-brand-border bg-brand-bg px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                    <Badge tone="blue" className="shrink-0 uppercase">
                       {officer.applicationRole}
-                    </span>
+                    </Badge>
                   )}
                 </div>
                 <span className="block truncate text-xs text-muted">

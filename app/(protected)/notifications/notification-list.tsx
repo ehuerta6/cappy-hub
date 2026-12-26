@@ -7,6 +7,7 @@ import {
   formatNotificationDestination,
   formatNotificationMessage,
 } from "@/lib/presentation";
+import { FilterPill, buttonClassName } from "@/components/ui";
 import { emitToast } from "@/components/ui/toast-region";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import {
@@ -210,7 +211,10 @@ export default function NotificationList({
             </div>
             {unreadCount > 0 && allReadRevision !== inboxRevision && (
               <button
-                className={styles.markAllRead}
+                className={buttonClassName({
+                  variant: "secondary",
+                  size: "sm",
+                })}
                 type="button"
                 disabled={markingAllRead || pendingId !== null}
                 onClick={() => void markAllRead()}
@@ -229,27 +233,23 @@ export default function NotificationList({
             {ENTITY_FILTERS.map(({ value, label }) => {
               const active = entityFilter === value;
               return (
-                <button
+                <FilterPill
                   key={value}
-                  type="button"
-                  aria-pressed={active}
+                  active={active}
                   onClick={() => setEntityFilter(value)}
-                  className="filter-pill"
                 >
                   {label}
-                </button>
+                </FilterPill>
               );
             })}
           </div>
-          <button
-            type="button"
-            aria-pressed={attentionOnly}
+          <FilterPill
+            active={attentionOnly}
+            tone="warning"
             onClick={() => setAttentionOnly((current) => !current)}
-            className="filter-pill"
-            data-tone="warning"
           >
             Needs attention only
-          </button>
+          </FilterPill>
         </div>
       </div>
       {visibleNotifications.length === 0 ? (
@@ -324,7 +324,11 @@ export default function NotificationList({
                       </button>
                     </form>
                     <button
-                      className={styles.statusButton}
+                      className={buttonClassName({
+                        variant: "secondary",
+                        size: "sm",
+                        className: styles.statusButton,
+                      })}
                       type="button"
                       disabled={pendingId === notification.id}
                       onClick={() => void toggleRead(notification)}

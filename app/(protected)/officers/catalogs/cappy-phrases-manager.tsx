@@ -205,7 +205,7 @@ function PreviewList({
   return (
     <div className="space-y-1.5 rounded-md border border-border bg-surface-muted/40 p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-secondary">
+        <span className="text-xs font-semibold uppercase tracking-wider text-secondary">
           {title}
         </span>
         <Badge tone={tone}>{items.length}</Badge>
@@ -506,7 +506,7 @@ export default function CappyPhrasesManager({
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
                     Additions
                   </p>
                   <p className="text-lg font-semibold tabular-nums text-success">
@@ -514,7 +514,7 @@ export default function CappyPhrasesManager({
                   </p>
                 </div>
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
                     Unchanged
                   </p>
                   <p className="text-lg font-semibold tabular-nums text-foreground">
@@ -522,7 +522,7 @@ export default function CappyPhrasesManager({
                   </p>
                 </div>
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
                     Skipped duplicates
                   </p>
                   <p className="text-lg font-semibold tabular-nums text-warning">
@@ -530,7 +530,7 @@ export default function CappyPhrasesManager({
                   </p>
                 </div>
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
                     Permanent deletions
                   </p>
                   <p className="text-lg font-semibold tabular-nums text-danger">

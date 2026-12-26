@@ -19,6 +19,7 @@ import { eventStatus, eventSignupOpen } from "@/lib/event-status";
 import {
   ActionLink,
   BranchBadges,
+  CapacityProgress,
   CatalogValueBadge,
   ListFilterBar,
   PageHeader,
@@ -616,7 +617,19 @@ export default async function EventsPage({
                             })()}
                           </td>
                           <td className="tabular-nums">
-                            {eventSignupCountLabel(event)}
+                            {event.max_volunteers == null ? (
+                              <span className="whitespace-nowrap">
+                                {eventSignupCountLabel(event)}
+                              </span>
+                            ) : (
+                              <CapacityProgress
+                                value={event.confirmed_count ?? 0}
+                                max={event.max_volunteers}
+                                unit="confirmed"
+                                label="Event signup capacity"
+                                fullLabel={`Full (${event.confirmed_count ?? 0}/${event.max_volunteers})`}
+                              />
+                            )}
                           </td>
                           <td className="whitespace-nowrap">
                             {(() => {

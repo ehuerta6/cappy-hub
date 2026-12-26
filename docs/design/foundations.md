@@ -78,12 +78,11 @@ Keep surfaces monochrome. Pair color with text or an icon so state is never comm
 
 ## Typography, spacing, and density
 
-- Use Geist Sans for interface text and Geist Mono (via `var(--font-geist-mono)`) only where fixed-width alignment helps, such as HEX color inputs and tabular identifiers.
-- Page titles use the shared `PageHeader`; section titles use `SectionHeading` or the same established treatment.
-- Keep body, control, label, and metadata sizes on the app's established scale. Use tabular numerals for comparable points, counts, and dates.
-- Follow the unified border-radius scale: `0.5rem` (`rounded-lg`) for cards, panels, dialogs, and popup surfaces, and `0.375rem` (`rounded-md`) for inputs, buttons, chips, and popup options.
-- Follow the existing spacing scale. Align labels, fields, buttons, tabs, tables, and page edges.
-- Keep rows compact but readable. Avoid arbitrary height or padding differences between related pages.
+- Use Geist Sans for interface text and Geist Mono (`font-mono` / `var(--font-geist-mono)`) only where fixed-width alignment helps, such as HEX color inputs, point counters, and tabular identifiers.
+- Page titles use `PageHeader`; section titles use `SectionHeading` or the same established treatment.
+- Keep UI text on the 4-step scale: `11px` uppercase table headers and micro-badges, `12px` (`text-xs`) metadata, chips, and compact controls, `14px` (`text-sm`) body copy, table cells, and form controls, and `16px+` headings and KPI values. Use `tabular-nums` for comparable points, counts, and dates.
+- Follow the unified border-radius scale: `0.5rem` (`rounded-lg`) for cards, panels, dialogs, popup surfaces, and `.segmented-control` tracks; `0.375rem` (`rounded-md`) for inputs, buttons, `CatalogValueBadge` tags, segments, and popup options; and `rounded-full` for passive status pills (`Badge`, `StatusBadge`, `AwardTypeBadge`), `FilterPill` chips, and avatars.
+- Keep vertical page rhythm consistent: `space-y-5` between major page sections, `p-4` or `p-5` on standard cards and KPI tiles, and `px-4 py-3.5` on standard table cells (`px-3 py-2` on compact detail tables).
 - Use natural document scrolling for long pages instead of in-page detail pagination or nested scrolling regions, paired with the shared `ScrollToTop` floating helper when scrolling down long lists or detail views.
 
 ## Application frame and navigation

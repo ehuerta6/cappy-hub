@@ -13,12 +13,7 @@ import {
   resolvePointsView,
   resolvePointHistoryStatus,
 } from "./validation";
-import {
-  PageHeader,
-  PointValue,
-  SectionHeading,
-  TableFrame,
-} from "@/components/ui";
+import { PageHeader, PointValue, SectionHeading } from "@/components/ui";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
 import { CappyEmptyState } from "@/components/mascot/cappy-mascot";
 import { ViewTabs } from "@/components/ui/view-tabs";
@@ -407,7 +402,7 @@ export default async function PointsPage({
   const historyReturnTo = `/points?${currentFilterSearch.toString()}` as Route;
 
   return (
-    <div data-page-width="wide" data-nav-page="points" className="space-y-6">
+    <div data-page-width="wide" data-nav-page="points" className="space-y-5">
       <PageHeader
         title="Points"
         description="Event participation earns 2 Points per hour for Volunteers and 1 for Attendees."
@@ -518,20 +513,19 @@ export default async function PointsPage({
               </>
             )}
           </div>
-          <TableFrame compact label="Point history">
-            <HistoryTable
-              returnTo={historyReturnTo}
-              transactions={historyData!.rows}
-              isAdmin={admin}
-              canMutate={
-                admin &&
-                !periodSelection.isHistorical &&
-                (selectedPeriod === null ||
-                  selectedPeriod.id === periodData.currentPeriodId)
-              }
-              emptyMessage={historyData!.emptyMessage}
-            />
-          </TableFrame>
+          <HistoryTable
+            returnTo={historyReturnTo}
+            transactions={historyData!.rows}
+            isAdmin={admin}
+            canMutate={
+              admin &&
+              !periodSelection.isHistorical &&
+              (selectedPeriod === null ||
+                selectedPeriod.id === periodData.currentPeriodId)
+            }
+            emptyMessage={historyData!.emptyMessage}
+            hasFilters={currentFilterSearch.size > 1}
+          />
         </section>
       )}
     </div>

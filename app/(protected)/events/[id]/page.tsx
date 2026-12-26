@@ -76,6 +76,7 @@ import {
   ActionLink,
   Badge,
   BranchBadges,
+  CapacityProgress,
   CatalogValueBadge,
   Disclosure,
   InlineEmpty,
@@ -626,7 +627,7 @@ export default async function EventDetailPage({
         >
           <SectionHeading title="Event details" />
           <div>
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
               Description
             </h3>
             {event.description ? (
@@ -641,24 +642,6 @@ export default async function EventDetailPage({
           <ResourceLinksList resources={resourceLinksResult.data} />
 
           <dl className="grid grid-cols-1 gap-x-6 border-t border-border pt-3 text-sm sm:grid-cols-2 [&>div]:border-b [&>div]:border-border/60 [&>div]:py-2">
-            <div>
-              <dt className="text-xs font-medium text-muted">Date</dt>
-              <dd className="mt-0.5 text-foreground">
-                {formatCalendarDate(event.event_date)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">Time</dt>
-              <dd className="mt-0.5 text-foreground">
-                {formatEventSchedule(event.starts_at, event.ends_at)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium text-muted">Location</dt>
-              <dd className="mt-0.5 break-words text-foreground">
-                {event.location || "Not set"}
-              </dd>
-            </div>
             <div>
               <dt className="text-xs font-medium text-muted">Branches</dt>
               <dd className="mt-1">
@@ -679,22 +662,6 @@ export default async function EventDetailPage({
                   : `${event.participation_points_per_hour_at_end} points/hour`}
               </dd>
             </div>
-            {event.max_volunteers !== null && (
-              <div>
-                <dt className="text-xs font-medium text-muted">Capacity</dt>
-                <dd className="mt-0.5 tabular-nums text-foreground">
-                  {confirmedCount} / {event.max_volunteers} confirmed
-                </dd>
-              </div>
-            )}
-            {seriesData && (
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-medium text-muted">Recurrence</dt>
-                <dd className="mt-0.5 text-foreground">
-                  {recurrenceSummary(seriesData.recurrence_rule)}
-                </dd>
-              </div>
-            )}
             {event.deleted_at && (
               <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-muted">
@@ -748,11 +715,19 @@ export default async function EventDetailPage({
                   : "Not signed up"}
               </strong>
             </span>
-            <span className="text-xs font-medium tabular-nums text-muted">
-              {event.max_volunteers === null
-                ? `${confirmedCount} confirmed`
-                : `${confirmedCount} / ${event.max_volunteers} confirmed`}
-            </span>
+            {event.max_volunteers === null ? (
+              <span className="text-xs font-medium tabular-nums text-muted">
+                {confirmedCount} confirmed
+              </span>
+            ) : (
+              <CapacityProgress
+                value={confirmedCount}
+                max={event.max_volunteers}
+                unit="confirmed"
+                label="Event signup capacity"
+                fullLabel={`Full (${confirmedCount}/${event.max_volunteers})`}
+              />
+            )}
           </div>
           {durationHours > 0 && timeSlots.length === 0 && (
             <p className="text-xs text-muted">
