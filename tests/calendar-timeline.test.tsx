@@ -292,4 +292,32 @@ describe("CalendarTimelineView interactions", () => {
     expect(document.activeElement).toBe(titleLink);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
+
+  it("renders Task Type using CatalogValueBadge with its catalog color", async () => {
+    await act(async () => {
+      root.render(
+        <CalendarTimelineView
+          events={[]}
+          tasks={[
+            {
+              ...sampleTasks[1],
+              taskType: "Marketing",
+              taskTypeColor: "#eb34ef",
+            },
+          ]}
+          todayIso="2026-12-11"
+        />,
+      );
+    });
+
+    const taskCard = container.querySelector('[data-timeline-id="task-22"]');
+    const badges = Array.from(
+      taskCard?.querySelectorAll(".catalog-value-badge") ?? [],
+    ) as HTMLElement[];
+    const typeBadge = badges.find((el) => el.textContent === "Marketing");
+    expect(typeBadge).toBeDefined();
+    expect(typeBadge?.style.getPropertyValue("--catalog-value-color")).toBe(
+      "#eb34ef",
+    );
+  });
 });

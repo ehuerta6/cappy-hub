@@ -144,7 +144,7 @@ export function SummaryStatCard({
 }) {
   return (
     <div
-      className={`rounded-lg border border-border bg-surface px-4 py-3 ${className}`.trim()}
+      className={`rounded-lg border border-border bg-surface px-4 py-3.5 ${className}`.trim()}
     >
       <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
         {label}
@@ -299,13 +299,15 @@ const badgeTone = {
 export function Badge({
   children,
   tone = "neutral",
+  className = "",
 }: {
   children: ReactNode;
   tone?: keyof typeof badgeTone;
+  className?: string;
 }) {
   return (
     <span
-      className={`status-badge inline-flex items-center rounded-full border px-1.5 py-0.5 text-xs font-medium leading-4 ${badgeTone[tone]}`}
+      className={`status-badge inline-flex items-center rounded-full border px-1.5 py-0.5 text-xs font-medium leading-4 ${badgeTone[tone]} ${className}`.trim()}
     >
       {children}
     </span>
@@ -323,7 +325,7 @@ export function CatalogValueBadge({
     color && /^#[0-9A-Fa-f]{6}$/.test(color) ? color : "var(--muted)";
   return (
     <span
-      className="catalog-value-badge status-badge inline-flex items-center rounded-full border px-1.5 py-0.5 text-xs font-medium leading-4"
+      className="catalog-value-badge status-badge inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium leading-4"
       style={{ "--catalog-value-color": safeColor } as CSSProperties}
     >
       {children}
@@ -331,7 +333,13 @@ export function CatalogValueBadge({
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({
+  status,
+  label,
+}: {
+  status: string;
+  label?: string;
+}) {
   const normalizedStatus = status
     .toLowerCase()
     .replaceAll("_", " ")
@@ -341,25 +349,145 @@ export function StatusBadge({ status }: { status: string }) {
     normalizedStatus === "happening" ||
     normalizedStatus === "approved" ||
     normalizedStatus === "complete" ||
-    normalizedStatus === "completed"
+    normalizedStatus === "completed" ||
+    normalizedStatus === "signed up"
       ? "green"
       : normalizedStatus === "upcoming" ||
           normalizedStatus === "pending" ||
-          normalizedStatus === "suspended"
+          normalizedStatus === "suspended" ||
+          normalizedStatus === "reminder due"
         ? "blue"
         : normalizedStatus === "open" ||
             normalizedStatus === "in progress" ||
             normalizedStatus === "awaiting approval" ||
-            normalizedStatus === "needs decision"
+            normalizedStatus === "needs decision" ||
+            normalizedStatus === "needs review"
           ? "amber"
           : normalizedStatus === "deleted" || normalizedStatus === "archived"
             ? "violet"
             : normalizedStatus === "cancelled" ||
                 normalizedStatus === "rejected" ||
-                normalizedStatus === "removed"
+                normalizedStatus === "removed" ||
+                normalizedStatus === "overdue"
               ? "red"
               : "neutral";
-  return <Badge tone={tone}>{formatLabel(status)}</Badge>;
+  return <Badge tone={tone}>{label ?? formatLabel(status)}</Badge>;
+}
+
+export function AwardTypeBadge({ type }: { type: string }) {
+  const normalized = type
+    .toLowerCase()
+    .replaceAll("_", " ")
+    .replaceAll("-", " ")
+    .trim();
+  const tone: keyof typeof badgeTone =
+    normalized === "participation"
+      ? "blue"
+      : normalized === "task"
+        ? "teal"
+        : normalized === "manual"
+          ? "violet"
+          : normalized === "correction"
+            ? "amber"
+            : normalized === "negative" || normalized === "warning"
+              ? "red"
+              : "neutral";
+  return <Badge tone={tone}>{formatLabel(type)}</Badge>;
+}
+
+export function FilterPill({
+  active,
+  onClick,
+  children,
+  tone = "brand",
+  className = "",
+  disabled = false,
+  title,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  tone?: "brand" | "warning";
+  className?: string;
+  disabled?: boolean;
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      data-tone={tone === "warning" ? "warning" : undefined}
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className={`filter-pill ${className}`.trim()}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function ProgressBar({
+  value,
+  max,
+  label,
+  tone = "brand",
+  className = "",
+}: {
+  value: number;
+  max: number;
+  label?: string;
+  tone?: "brand" | "green" | "amber" | "red";
+  className?: string;
+}) {
+  const safeMax = Math.max(max, 1);
+  const safeValue = Math.min(Math.max(value, 0), safeMax);
+  return (
+    <progress
+      aria-label={label}
+      value={safeValue}
+      max={safeMax}
+      data-tone={tone !== "brand" ? tone : undefined}
+      className={`task-assignment-progress-bar ${className}`.trim()}
+    />
+  );
+}
+
+export function CapacityProgress({
+  value,
+  max,
+  unit,
+  label,
+  fullLabel,
+  fullBadgeClassName,
+  tone = "brand",
+  className = "",
+}: {
+  value: number;
+  max: number;
+  unit: string;
+  label: string;
+  fullLabel?: string;
+  fullBadgeClassName?: string;
+  tone?: "brand" | "green" | "amber" | "red";
+  className?: string;
+}) {
+  if (value >= max) {
+    return (
+      <Badge tone="green" className={fullBadgeClassName}>
+        {fullLabel ?? `Full (${value}/${max})`}
+      </Badge>
+    );
+  }
+  return (
+    <div className={`task-assignment-progress ${className}`.trim()}>
+      <span className="task-assignment-progress-copy">
+        <strong className="task-assignment-progress-count">{value}</strong> of{" "}
+        {max} {unit}
+      </span>
+      <ProgressBar value={value} max={max} label={label} tone={tone} />
+    </div>
+  );
 }
 
 export function BranchBadges({

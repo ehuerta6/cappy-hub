@@ -313,7 +313,7 @@ export default async function TaskDetailPage({
           >
             <SectionHeading title="Task overview" />
             <div>
-              <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+              <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
                 Description
               </h3>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
@@ -481,7 +481,7 @@ export default async function TaskDetailPage({
                   !task.removed_at &&
                   (task.no_longer_needed_at || task.due_date < today))) && (
                 <div className="space-y-2 border-t border-border pt-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                     Task controls
                   </p>
                   <div className="flex flex-wrap items-center gap-2.5 [&>form]:w-auto">

@@ -183,13 +183,14 @@ export function TaskCompletionControl({
       >
         {([false, true] as const).map((value) => {
           const isSelected = !pendingApproval && checked === value;
-          const tone = isSelected
-            ? value
-              ? "success"
-              : "brand"
-            : pendingApproval && value
+          const tone =
+            pendingApproval && value
               ? "pending"
-              : undefined;
+              : value
+                ? "success"
+                : isSelected
+                  ? "brand"
+                  : undefined;
           return (
             <label
               key={String(value)}
@@ -248,14 +249,16 @@ export function RemoveTaskAssignmentForm({
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
       <input type="hidden" name="officer_id" value={officerId} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="compact-action-button compact-action-button--remove"
-        aria-label={`Remove ${officerName} from task`}
-      >
-        {pending ? "Removing…" : "Remove"}
-      </button>
+      <div className="segmented-control">
+        <button
+          type="submit"
+          disabled={pending}
+          className="compact-action-button compact-action-button--remove"
+          aria-label={`Remove ${officerName} from task`}
+        >
+          {pending ? "Removing…" : "Remove"}
+        </button>
+      </div>
       {state.error && <ActionFeedback state={state} />}
     </form>
   );
@@ -283,17 +286,20 @@ export function ApproveAllPendingButton({
       {officerIds.map((id) => (
         <input key={id} type="hidden" name="officer_ids" value={id} />
       ))}
-      <button
-        type="submit"
-        disabled={pending}
-        className="button-primary min-h-8 whitespace-nowrap px-3 py-1 text-xs"
-      >
-        {pending
-          ? "Approving…"
-          : officerIds.length === 1
-            ? "Approve pending (1)"
-            : `Approve all pending (${officerIds.length})`}
-      </button>
+      <div className="segmented-control">
+        <button
+          type="submit"
+          disabled={pending}
+          data-tone="success"
+          className="compact-action-button compact-action-button--primary"
+        >
+          {pending
+            ? "Approving…"
+            : officerIds.length === 1
+              ? "Approve pending (1)"
+              : `Approve all pending (${officerIds.length})`}
+        </button>
+      </div>
       {state.error && <ActionFeedback state={state} />}
     </form>
   );

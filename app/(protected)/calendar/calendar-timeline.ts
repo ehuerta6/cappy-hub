@@ -14,6 +14,7 @@ export type TimelineTaskRecord = {
   dueTime: string | null; // HH:MM(:SS)
   points: number;
   taskType: string;
+  taskTypeColor?: string | null;
   branch: TimelineBranchTag | null;
   linkedEventIds: number[];
 };

@@ -238,6 +238,7 @@ export default async function OfficerCatalogsPage({
         ) : (
           <>
             <CatalogManager
+              key={categoryDefinition.catalog}
               catalog={categoryDefinition.catalog}
               title={categoryDefinition.label}
               records={records}

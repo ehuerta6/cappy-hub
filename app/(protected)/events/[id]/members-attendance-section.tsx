@@ -376,7 +376,7 @@ export default function MembersAttendanceSection({
                         </td>
                         {canEdit && (
                           <td>
-                            <div className="inline-flex flex-wrap items-center gap-1">
+                            <div className="segmented-control segmented-control--wrap">
                               <button
                                 type="button"
                                 disabled={isDeleting}

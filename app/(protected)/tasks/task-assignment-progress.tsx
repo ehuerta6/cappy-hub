@@ -1,3 +1,4 @@
+import { CapacityProgress } from "@/components/ui";
 import {
   taskProgressCounts,
   type TaskAssignmentSummary,
@@ -12,29 +13,16 @@ export default function TaskAssignmentProgress({
   if (total === 0)
     return <span className="text-sm text-muted">No Officers assigned</span>;
 
-  if (completed === total)
-    return (
-      <span className="status-badge badge-green task-assignment-all-complete">
-        All completed
-      </span>
-    );
-
   const officerLabel = total === 1 ? "Officer" : "Officers";
 
   return (
-    <div className="task-assignment-progress">
-      <span className="task-assignment-progress-copy">
-        <strong className="task-assignment-progress-count">{completed}</strong>
-        <span className="text-muted">
-          of {total} {officerLabel} completed
-        </span>
-      </span>
-      <progress
-        className="task-assignment-progress-bar"
-        aria-label="Officer completion"
-        value={completed}
-        max={total}
-      />
-    </div>
+    <CapacityProgress
+      value={completed}
+      max={total}
+      unit={`${officerLabel} completed`}
+      label="Officer completion"
+      fullLabel="All completed"
+      fullBadgeClassName="task-assignment-all-complete"
+    />
   );
 }

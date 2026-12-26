@@ -43,7 +43,7 @@
 
 .brandName {
   color: var(--foreground);
-  font-size: 0.92rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -67,7 +67,7 @@
   border-radius: 0.375rem;
   padding: 0.45rem 0.75rem;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   font-weight: 500;
   transition:
     background-color 120ms ease,
@@ -155,8 +155,8 @@
 
 .mobileSheetTitle {
   color: var(--foreground);
-  font-size: 0.9rem;
-  font-weight: 650;
+  font-size: 0.875rem;
+  font-weight: 600;
   letter-spacing: -0.015em;
 }
 
@@ -196,8 +196,8 @@
   background: var(--surface-muted);
   padding: 0.55rem 0.75rem;
   color: var(--secondary);
-  font-size: 0.85rem;
-  font-weight: 550;
+  font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
   transition:
     background-color 120ms ease,
@@ -215,7 +215,7 @@
   border-color: var(--brand-border);
   background: var(--brand-bg);
   color: var(--brand);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .mobileInstallHint {
@@ -228,7 +228,7 @@
   background: var(--surface-muted);
   padding: 0.6rem 0.75rem;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -335,7 +335,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .notificationPopoverHeading {
@@ -345,12 +345,12 @@
 
 .notificationPopoverHeading strong {
   color: var(--foreground);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .notificationPopoverHeading > span {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .notificationPopoverTitle a,
@@ -374,7 +374,7 @@
   padding: 0.25rem 0.55rem;
   color: var(--brand);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   box-shadow: none;
   cursor: pointer;
@@ -401,7 +401,7 @@
   border-left: 3px solid var(--danger);
   padding: 0.4rem 0.55rem;
   color: var(--danger);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .notificationPreviewList {
@@ -459,7 +459,7 @@
 }
 
 .notificationPreviewTitle {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.4;
 }
@@ -467,7 +467,7 @@
 .notificationPreviewMessage {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -477,7 +477,7 @@
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   line-height: 1.4;
 }
 
@@ -487,7 +487,7 @@
   padding: 0.12rem 0.45rem;
   color: var(--brand);
   font-size: 0.64rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -496,7 +496,7 @@
   border-top: 1px solid var(--border);
   padding: 1.15rem 1rem;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 
@@ -524,7 +524,7 @@
 .controls :global(select) {
   min-height: 2.35rem;
   padding-block: 0.35rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .controls :global(.academic-period-control) {
@@ -543,7 +543,7 @@
 
 .controls :global(#academic-period-state) {
   white-space: nowrap;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .account :global(form) {
@@ -585,8 +585,8 @@
   background: transparent;
   padding: 0.3rem 0.25rem;
   color: var(--muted);
-  font-size: 0.68rem;
-  font-weight: 550;
+  font-size: 0.6875rem;
+  font-weight: 500;
   line-height: 1.1;
   text-decoration: none;
   box-shadow: none;
@@ -604,7 +604,7 @@
 .mobileNavItemActive {
   background: color-mix(in srgb, var(--brand-bg) 65%, transparent);
   color: var(--brand);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .mobileNavItemActive:hover {

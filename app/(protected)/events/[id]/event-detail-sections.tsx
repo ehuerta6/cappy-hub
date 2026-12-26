@@ -23,7 +23,7 @@ export function EventLinkedTasksSection({
   return (
     <section
       aria-label="Linked Tasks"
-      className="space-y-3 rounded-lg border border-border bg-surface p-4 [&>.section-heading:first-child]:mt-0"
+      className="space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
     >
       <SectionHeading title={`Linked Tasks (${linkedTasks.length})`} />
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface-muted/30 px-4 text-sm">
@@ -77,7 +77,7 @@ export function EventPointHistorySection({
   return (
     <section
       aria-label="Event point history"
-      className="space-y-3 rounded-lg border border-border bg-surface p-4 [&>.section-heading:first-child]:mt-0"
+      className="space-y-3 rounded-lg border border-border bg-surface p-5 [&>.section-heading:first-child]:mt-0"
     >
       <SectionHeading
         title={`Event point history (${transactions.length})`}

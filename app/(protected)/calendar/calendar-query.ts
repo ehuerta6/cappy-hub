@@ -168,6 +168,8 @@ type RawTimelineTaskRow = {
   due_time: string | null;
   points: number;
   task_type: string;
+  task_types:
+    { name: string; color: string } | { name: string; color: string }[] | null;
   branches:
     | { id: number; name: string; color: string }
     | { id: number; name: string; color: string }[]
@@ -229,7 +231,7 @@ export async function fetchTimelineRecords(
     }),
     fetchAllCalendarPages((from, to) => {
       const baseSelect =
-        "id,title,due_date,due_time,points,task_type,branches(id,name,color),task_events(event_id)";
+        "id,title,due_date,due_time,points,task_type,task_types(name,color),branches(id,name,color),task_events(event_id)";
       const select = filterByOfficer
         ? `${baseSelect},my_assignment:task_officer_assignments!inner(officer_id,removed_at)`
         : baseSelect;
@@ -290,13 +292,15 @@ export async function fetchTimelineRecords(
 
   const tasks = rawTasks.map((row) => {
     const branch = unwrapSingle(row.branches);
+    const taskTypeObj = unwrapSingle(row.task_types);
     return {
       id: row.id,
       title: row.title,
       dueDate: row.due_date,
       dueTime: row.due_time,
       points: row.points,
-      taskType: row.task_type,
+      taskType: taskTypeObj?.name ?? row.task_type,
+      taskTypeColor: taskTypeObj?.color ?? null,
       branch: branch
         ? { id: branch.id, name: branch.name, color: branch.color }
         : null,

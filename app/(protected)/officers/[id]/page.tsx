@@ -15,6 +15,7 @@ import {
   BranchBadges,
   InlineEmpty,
   PointValue,
+  ProgressBar,
   SectionHeading,
   StatusBadge,
   SuccessNotice,
@@ -529,9 +530,9 @@ export default async function OfficerDetailPage({
       <div
         className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${showWarnings ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
       >
-        <div className="rounded-lg border border-border bg-surface p-4">
+        <div className="rounded-lg border border-border bg-surface px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
               {selectedPeriod
                 ? `Points (${selectedPeriod.name})`
                 : "Total points"}
@@ -567,9 +568,9 @@ export default async function OfficerDetailPage({
           )}
         </div>
 
-        <div className="rounded-lg border border-border bg-surface p-4">
+        <div className="rounded-lg border border-border bg-surface px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
               Recorded events
             </p>
             <CalendarCheck2
@@ -587,20 +588,20 @@ export default async function OfficerDetailPage({
                   : "signups"}
               </span>
             </p>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
-              <span className="rounded-full border border-info-border bg-info-bg px-2 py-0.5 font-medium text-info">
+            <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+              <Badge tone="blue">
                 {officerActivity.volunteerEventsCount} Volunteer
-              </span>
-              <span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 font-medium text-secondary">
+              </Badge>
+              <Badge tone="neutral">
                 {officerActivity.attendEventsCount} Attend
-              </span>
+              </Badge>
             </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-border bg-surface p-4">
+        <div className="rounded-lg border border-border bg-surface px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
               Task completion
             </p>
             <CheckCircle2 aria-hidden="true" size={14} className="text-muted" />
@@ -628,20 +629,18 @@ export default async function OfficerDetailPage({
               )}
             </div>
             {officerActivity.taskCompletionPercent !== null && (
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    officerActivity.taskCompletionPercent >= 100
-                      ? "bg-success"
-                      : officerActivity.taskCompletionPercent >= 50
-                        ? "bg-warning"
-                        : "bg-danger"
-                  }`}
-                  style={{
-                    width: `${Math.min(100, Math.max(0, officerActivity.taskCompletionPercent))}%`,
-                  }}
-                />
-              </div>
+              <ProgressBar
+                value={officerActivity.taskCompletionPercent}
+                max={100}
+                label="Task completion"
+                tone={
+                  officerActivity.taskCompletionPercent >= 100
+                    ? "green"
+                    : officerActivity.taskCompletionPercent >= 50
+                      ? "amber"
+                      : "red"
+                }
+              />
             )}
             {(officerActivity.pendingApprovalTasksCount > 0 ||
               officerActivity.upcomingTasksCount > 0) && (
@@ -670,7 +669,7 @@ export default async function OfficerDetailPage({
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                 Approved warnings
               </p>
               <AlertTriangle
@@ -806,7 +805,7 @@ export default async function OfficerDetailPage({
                           ) : assignment.completed_at ? (
                             <Badge tone="green">Complete</Badge>
                           ) : assignment.tasks.due_date < today ? (
-                            <Badge tone="red">Overdue</Badge>
+                            <StatusBadge status="Overdue" />
                           ) : (
                             <Badge tone="blue">Upcoming</Badge>
                           )}

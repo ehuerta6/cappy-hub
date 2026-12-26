@@ -377,6 +377,7 @@ function CatalogColorForm({
       <input type="hidden" name="operation" value="color" />
       <input type="hidden" name="id" value={record.id} />
       <CatalogColorPicker
+        key={`${catalog}-${record.id}-${record.color ?? DEFAULT_CATALOG_COLOR}`}
         id={fieldId}
         initialColor={submittedValue(
           state.values,
@@ -566,7 +567,7 @@ export default function CatalogManager({
             record.available_for_new_events === false ||
             record.available_for_new_tasks === false;
           return (
-            <li key={record.id} className="catalog-record-row">
+            <li key={`${catalog}-${record.id}`} className="catalog-record-row">
               {required ? (
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-sm font-medium text-foreground">

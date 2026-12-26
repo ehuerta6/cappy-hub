@@ -547,7 +547,7 @@ export default function OfficerCheckInForm({
                           aria-busy={pendingAction === `signup-${type}`}
                           onClick={() => runSignup(type)}
                           className="segmented-control__item"
-                          data-tone="brand"
+                          data-tone={type === "attendee" ? "teal" : "brand"}
                         >
                           {pendingAction === `signup-${type}`
                             ? "Updating…"
@@ -556,17 +556,19 @@ export default function OfficerCheckInForm({
                       );
                     })}
                   </div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-busy={pendingAction === "cancel"}
-                    onClick={() => runSignup(participationType, true)}
-                    className="compact-action-button compact-action-button--remove"
-                  >
-                    {pendingAction === "cancel"
-                      ? "Cancelling…"
-                      : "Cancel signup"}
-                  </button>
+                  <div className="segmented-control">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-busy={pendingAction === "cancel"}
+                      onClick={() => runSignup(participationType, true)}
+                      className="compact-action-button compact-action-button--remove"
+                    >
+                      {pendingAction === "cancel"
+                        ? "Cancelling…"
+                        : "Cancel signup"}
+                    </button>
+                  </div>
                 </div>
               )}
             </Disclosure>

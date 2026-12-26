@@ -619,12 +619,12 @@ it("groups Event details, files, and participation on flattened Event detail", a
   const html = renderToStaticMarkup(
     await EventDetail({ params: Promise.resolve({ id: "7" }) }),
   );
+  expect(html).toContain("Synthetic Room");
+  expect(html).toContain("Meeting");
   const details = html
     .split('aria-label="Event details"')[1]
     .split('aria-label="Participation"')[0];
   for (const text of [
-    "Synthetic Room",
-    "Meeting",
     "Resource links",
     "Slides",
     "Meeting notes",

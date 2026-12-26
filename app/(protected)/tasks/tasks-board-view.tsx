@@ -9,7 +9,9 @@ import {
   Badge,
   BranchBadges,
   CatalogValueBadge,
+  FilterPill,
   InlineEmpty,
+  ProgressBar,
   StatusBadge,
 } from "@/components/ui";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -466,7 +468,7 @@ export default function TasksBoardView({
           </CatalogValueBadge>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-          {overdue && <Badge tone="amber">Overdue</Badge>}
+          {overdue && <StatusBadge status="Overdue" />}
           {task.no_longer_needed_at && (
             <StatusBadge status="No longer needed" />
           )}
@@ -581,16 +583,11 @@ export default function TasksBoardView({
               : sharedColumns[column.id as SharedBoardColumn].length;
           const active = mobileColumn === column.id;
           return (
-            <button
+            <FilterPill
               key={column.id}
-              type="button"
-              aria-pressed={active}
+              active={active}
               onClick={() => setSelectedMobileColumn(column.id)}
-              className={`min-h-8 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                active
-                  ? "border-brand-border bg-brand-bg text-brand"
-                  : "border-border bg-surface text-secondary hover:text-foreground"
-              }`}
+              className="shrink-0 gap-1.5"
             >
               <span
                 aria-hidden="true"
@@ -598,7 +595,7 @@ export default function TasksBoardView({
               />
               {column.label}
               <span className="tabular-nums opacity-80">({count})</span>
-            </button>
+            </FilterPill>
           );
         })}
       </div>
@@ -666,7 +663,7 @@ export default function TasksBoardView({
                         aria-hidden="true"
                         className={`size-2 shrink-0 rounded-full ${COLUMN_DOT_STYLES[column.id]}`}
                       />
-                      <h2 className="truncate text-xs font-semibold uppercase tracking-wide text-secondary">
+                      <h2 className="truncate text-xs font-semibold uppercase tracking-wider text-secondary">
                         {column.label}
                       </h2>
                     </div>
@@ -794,27 +791,38 @@ export default function TasksBoardView({
                                   </p>
                                 )}
                                 {actions.length > 0 && (
-                                  <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2">
-                                    {actions.map((action, index) => (
-                                      <button
-                                        key={`${action.kind}-${action.target}`}
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={() =>
-                                          void executePersonalAction(
-                                            task,
-                                            action,
-                                          )
-                                        }
-                                        className={`compact-action-button h-7 min-h-7 px-2 text-xs ${
-                                          index === 0
-                                            ? "compact-action-button--primary"
-                                            : "border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
-                                        }`}
-                                      >
-                                        {isBusy ? "Saving…" : action.label}
-                                      </button>
-                                    ))}
+                                  <div className="border-t border-border/70 pt-2">
+                                    <div className="segmented-control segmented-control--wrap">
+                                      {actions.map((action, index) => (
+                                        <button
+                                          key={`${action.kind}-${action.target}`}
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={() =>
+                                            void executePersonalAction(
+                                              task,
+                                              action,
+                                            )
+                                          }
+                                          data-tone={
+                                            action.kind === "self_complete"
+                                              ? "success"
+                                              : index === 0
+                                                ? "brand"
+                                                : undefined
+                                          }
+                                          className={`compact-action-button h-7 min-h-7 px-2 text-xs ${
+                                            index === 0
+                                              ? "compact-action-button--primary"
+                                              : action.kind === "unassign"
+                                                ? "compact-action-button--remove"
+                                                : "compact-action-button--secondary"
+                                          }`}
+                                        >
+                                          {isBusy ? "Saving…" : action.label}
+                                        </button>
+                                      ))}
+                                    </div>
                                   </div>
                                 )}
                               </div>
@@ -844,7 +852,7 @@ export default function TasksBoardView({
                         aria-hidden="true"
                         className={`size-2 shrink-0 rounded-full ${COLUMN_DOT_STYLES[column.id]}`}
                       />
-                      <h2 className="truncate text-xs font-semibold uppercase tracking-wide text-secondary">
+                      <h2 className="truncate text-xs font-semibold uppercase tracking-wider text-secondary">
                         {column.label}
                       </h2>
                     </div>
@@ -919,15 +927,12 @@ export default function TasksBoardView({
                                     )}
                                   </div>
                                   {summary.total > 0 && (
-                                    <div
-                                      className="h-1.5 w-full overflow-hidden rounded-full bg-border/80"
-                                      aria-hidden="true"
-                                    >
-                                      <div
-                                        className="h-full rounded-full bg-success transition-all"
-                                        style={{ width: `${pct}%` }}
-                                      />
-                                    </div>
+                                    <ProgressBar
+                                      value={summary.approved}
+                                      max={summary.total}
+                                      tone="green"
+                                      label="Officer task completion"
+                                    />
                                   )}
                                   {summary.ownAssignment && (
                                     <p className="text-[11px] text-muted">
@@ -944,34 +949,55 @@ export default function TasksBoardView({
                                 </div>
 
                                 {/* Card actions */}
-                                <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2">
-                                  {summary.canSelfAssign && (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() =>
-                                        void executeSharedSelfAssign(task)
-                                      }
-                                      className="compact-action-button compact-action-button--primary"
-                                    >
-                                      {isBusy ? "Assigning…" : "Assign to me"}
-                                    </button>
-                                  )}
-                                  {(summary.total > 0 || canReview) && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setRosterError(null);
-                                        setRosterTaskId(task.id);
-                                      }}
-                                      className="compact-action-button border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
-                                    >
-                                      {summary.pendingReview > 0 && canReview
-                                        ? `Review (${summary.pendingReview})`
-                                        : `Roster (${summary.total})`}
-                                    </button>
-                                  )}
-                                </div>
+                                {(summary.canSelfAssign ||
+                                  summary.total > 0 ||
+                                  canReview) && (
+                                  <div className="border-t border-border/70 pt-2">
+                                    <div className="segmented-control segmented-control--wrap">
+                                      {summary.canSelfAssign && (
+                                        <button
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={() =>
+                                            void executeSharedSelfAssign(task)
+                                          }
+                                          data-tone="brand"
+                                          className="compact-action-button compact-action-button--primary"
+                                        >
+                                          {isBusy
+                                            ? "Assigning…"
+                                            : "Assign to me"}
+                                        </button>
+                                      )}
+                                      {(summary.total > 0 || canReview) && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setRosterError(null);
+                                            setRosterTaskId(task.id);
+                                          }}
+                                          data-tone={
+                                            summary.pendingReview > 0 &&
+                                            canReview
+                                              ? "warning"
+                                              : undefined
+                                          }
+                                          className={
+                                            summary.pendingReview > 0 &&
+                                            canReview
+                                              ? "compact-action-button compact-action-button--primary"
+                                              : "compact-action-button compact-action-button--secondary"
+                                          }
+                                        >
+                                          {summary.pendingReview > 0 &&
+                                          canReview
+                                            ? `Review (${summary.pendingReview})`
+                                            : `Roster (${summary.total})`}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             </li>
                           );
@@ -1107,34 +1133,37 @@ export default function TasksBoardView({
                         {pendingOfficerIds.length} completion reports waiting
                         for review
                       </span>
-                      <button
-                        type="button"
-                        disabled={rosterBusyKey !== null}
-                        onClick={() =>
-                          void executeRosterAction(
-                            `approve-all-${rosterTask.id}`,
-                            rosterTask.id,
-                            () => {
-                              const formData = new FormData();
-                              formData.set("writable_period", writablePeriod);
-                              formData.set("task_id", String(rosterTask.id));
-                              for (const id of pendingOfficerIds) {
-                                formData.append("officer_ids", String(id));
-                              }
-                              return approveAllPendingTaskCompletions(
-                                initialFormActionState,
-                                formData,
-                              );
-                            },
-                            true,
-                          )
-                        }
-                        className="compact-action-button compact-action-button--primary"
-                      >
-                        {rosterBusyKey === `approve-all-${rosterTask.id}`
-                          ? "Approving…"
-                          : `Approve all pending (${pendingOfficerIds.length})`}
-                      </button>
+                      <div className="segmented-control">
+                        <button
+                          type="button"
+                          disabled={rosterBusyKey !== null}
+                          onClick={() =>
+                            void executeRosterAction(
+                              `approve-all-${rosterTask.id}`,
+                              rosterTask.id,
+                              () => {
+                                const formData = new FormData();
+                                formData.set("writable_period", writablePeriod);
+                                formData.set("task_id", String(rosterTask.id));
+                                for (const id of pendingOfficerIds) {
+                                  formData.append("officer_ids", String(id));
+                                }
+                                return approveAllPendingTaskCompletions(
+                                  initialFormActionState,
+                                  formData,
+                                );
+                              },
+                              true,
+                            )
+                          }
+                          data-tone="success"
+                          className="compact-action-button compact-action-button--primary"
+                        >
+                          {rosterBusyKey === `approve-all-${rosterTask.id}`
+                            ? "Approving…"
+                            : `Approve all pending (${pendingOfficerIds.length})`}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -1172,7 +1201,7 @@ export default function TasksBoardView({
                               </div>
 
                               {canReview && (
-                                <div className="flex flex-wrap items-center gap-1.5">
+                                <div className="segmented-control segmented-control--wrap">
                                   {isPending ? (
                                     <>
                                       <button
@@ -1204,6 +1233,7 @@ export default function TasksBoardView({
                                             true,
                                           )
                                         }
+                                        data-tone="success"
                                         className="compact-action-button compact-action-button--primary"
                                       >
                                         {rosterBusyKey === `approve-${rowKey}`
@@ -1238,7 +1268,7 @@ export default function TasksBoardView({
                                             },
                                           )
                                         }
-                                        className="compact-action-button border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
+                                        className="compact-action-button compact-action-button--remove"
                                       >
                                         {rosterBusyKey === `reject-${rowKey}`
                                           ? "Rejecting…"
@@ -1275,7 +1305,7 @@ export default function TasksBoardView({
                                           },
                                         )
                                       }
-                                      className="compact-action-button border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
+                                      className="compact-action-button compact-action-button--secondary"
                                     >
                                       {rosterBusyKey === `uncomplete-${rowKey}`
                                         ? "Saving…"
@@ -1312,7 +1342,8 @@ export default function TasksBoardView({
                                           true,
                                         )
                                       }
-                                      className="compact-action-button border border-border bg-surface-muted/60 hover:border-border-strong hover:bg-hover hover:text-foreground"
+                                      data-tone="success"
+                                      className="compact-action-button compact-action-button--primary"
                                     >
                                       {rosterBusyKey === `complete-${rowKey}`
                                         ? "Saving…"

@@ -11,6 +11,7 @@ import {
   CatalogValueBadge,
   ListFilterBar,
   PageHeader,
+  SectionHeading,
   StatusBadge,
   SuccessNotice,
   TableFrame,
@@ -494,7 +495,7 @@ export default async function TasksPage({
                   </td>
                   <td className="whitespace-nowrap">
                     <span className="inline-flex flex-wrap items-center gap-1.5">
-                      {overdue && <Badge tone="amber">Overdue</Badge>}
+                      {overdue && <StatusBadge status="Overdue" />}
                       <span>
                         {formatTaskDeadline(task.due_date, task.due_time)}
                       </span>
@@ -832,16 +833,18 @@ export default async function TasksPage({
       </ListFilterBar>
 
       {view !== "deleted" && visibleTaskCount > 0 && (
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-sm font-medium text-muted">
-            {visibleTaskCount} task{visibleTaskCount === 1 ? "" : "s"}
-          </p>
-          {isPersonalBoard && !periodSelection.isHistorical && (
-            <p className="text-xs text-muted">
-              Drag cards across columns or use card actions to update progress.
-            </p>
-          )}
-        </div>
+        <SectionHeading
+          title={selectedPeriod?.name ?? "Tasks"}
+          description={`${visibleTaskCount} task${visibleTaskCount === 1 ? "" : "s"}`}
+          action={
+            isPersonalBoard && !periodSelection.isHistorical ? (
+              <p className="text-xs text-muted">
+                Drag cards across columns or use card actions to update
+                progress.
+              </p>
+            ) : undefined
+          }
+        />
       )}
       {!isPersonalBoard && totalCount > tasks.length && (
         <p role="status" className="text-xs text-muted">

@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, History, Link2, MapPin, Search, X } from "lucide-react";
-import { Badge, CatalogValueBadge } from "@/components/ui";
+import { Badge, CatalogValueBadge, FilterPill } from "@/components/ui";
 import { emitToast } from "@/components/ui/toast-region";
 import {
   formatEventPointsSummary,
@@ -275,7 +275,9 @@ export default function CalendarTimelineView({
               </CatalogValueBadge>
             )}
             {!isEvent && (
-              <Badge tone="neutral">{formatLabel(entry.task.taskType)}</Badge>
+              <CatalogValueBadge color={entry.task.taskTypeColor}>
+                {formatLabel(entry.task.taskType)}
+              </CatalogValueBadge>
             )}
           </div>
           {pointsLabel && (
@@ -496,28 +498,26 @@ export default function CalendarTimelineView({
             className={styles.branchRow}
           >
             <span className={styles.branchLabel}>Branch</span>
-            <button
-              type="button"
-              aria-pressed={branchId === null}
+            <FilterPill
+              active={branchId === null}
               onClick={() => setBranchId(null)}
-              className={`${styles.branchChip} ${branchId === null ? styles.branchChipActive : ""}`}
+              className="shrink-0"
             >
               All branches
-            </button>
+            </FilterPill>
             {availableBranches.map((branch) => (
-              <button
+              <FilterPill
                 key={branch.id}
-                type="button"
-                aria-pressed={branchId === branch.id}
+                active={branchId === branch.id}
                 onClick={() =>
                   setBranchId((current) =>
                     current === branch.id ? null : branch.id,
                   )
                 }
-                className={`${styles.branchChip} ${branchId === branch.id ? styles.branchChipActive : ""}`}
+                className="shrink-0"
               >
                 {formatLabel(branch.name)}
-              </button>
+              </FilterPill>
             ))}
           </div>
         )}

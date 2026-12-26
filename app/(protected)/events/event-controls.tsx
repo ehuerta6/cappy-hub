@@ -158,7 +158,7 @@ function SignupTypeButtons({
         disabled={pending || full || currentType === "attendee"}
         aria-pressed={currentType === "attendee"}
         aria-label={`${currentType === "attendee" ? "Attending as an Attendee at" : "Attend as an Attendee at"} ${eventName} (1 Point per hour)`}
-        data-tone="brand"
+        data-tone="teal"
         className={`segmented-control__item${compact ? "" : " h-9 min-h-9 px-3.5"}`}
       >
         {pending
@@ -228,7 +228,7 @@ export function RosterSignupTypeForm({
               value={value}
               disabled={pending || active}
               aria-pressed={active}
-              data-tone="brand"
+              data-tone={value === "attendee" ? "teal" : "brand"}
               className="segmented-control__item"
             >
               {pending && requestedType === value ? "Saving…" : label}
@@ -309,25 +309,37 @@ export function SignupForm({
         </label>
       )}
       {(!compact || state.error) && <ActionFeedback state={state} />}
-      <button
-        type="submit"
-        disabled={pending}
-        className={
-          compact
-            ? `compact-action-button ${remove ? "compact-action-button--remove" : ""}`
+      {compact ? (
+        <div className="segmented-control">
+          <button
+            type="submit"
+            disabled={pending}
+            className={`compact-action-button ${remove ? "compact-action-button--remove" : "compact-action-button--primary"}`}
+          >
+            {pending
+              ? remove
+                ? "Removing…"
+                : "Adding…"
+              : remove
+                ? "Remove signup"
+                : "Add officer"}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="submit"
+          disabled={pending}
+          className={remove ? "button-secondary" : ""}
+        >
+          {pending
+            ? remove
+              ? "Removing…"
+              : "Adding…"
             : remove
-              ? "button-secondary"
-              : ""
-        }
-      >
-        {pending
-          ? remove
-            ? "Removing…"
-            : "Adding…"
-          : remove
-            ? "Remove signup"
-            : "Add officer"}
-      </button>
+              ? "Remove signup"
+              : "Add officer"}
+        </button>
+      )}
     </form>
   );
 }

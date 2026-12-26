@@ -259,8 +259,8 @@ export default function EventQrCode({
               <span
                 className={
                   isFullscreen
-                    ? "text-sm font-semibold uppercase tracking-wide text-blue-600"
-                    : "text-xs font-semibold uppercase tracking-wide text-blue-600"
+                    ? "text-sm font-semibold uppercase tracking-wider text-blue-600"
+                    : "text-xs font-semibold uppercase tracking-wider text-blue-600"
                 }
               >
                 Coding Interview Club · Event Check-in

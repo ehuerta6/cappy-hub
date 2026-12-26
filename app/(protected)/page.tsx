@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { AlertTriangle, CalendarDays, CheckSquare } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Award,
+  CalendarDays,
+  CheckSquare,
+  Users,
+} from "lucide-react";
 import {
   formatCalendarDate,
   formatDate,
@@ -21,9 +28,11 @@ import {
 import { eventSignupCountLabel } from "@/lib/event-list";
 import {
   Badge,
+  CatalogValueBadge,
   PageHeader,
   PointValue,
   SectionHeading,
+  StatusBadge,
   buttonClassName,
 } from "@/components/ui";
 import { ExportCsvButton } from "@/components/ui/export-csv-button";
@@ -108,11 +117,9 @@ export default async function DashboardPage({
               : "Future period overview"
           }
           action={
-            <span
-              className={`${styles.periodState} ${periodSelection.isHistorical ? styles.periodHistorical : styles.periodFuture}`}
-            >
+            <Badge tone={periodSelection.isHistorical ? "blue" : "amber"}>
               {periodSelection.isHistorical ? "Historical" : "Upcoming period"}
-            </span>
+            </Badge>
           }
         />
 
@@ -133,16 +140,19 @@ export default async function DashboardPage({
           <dl className={styles.metricGrid}>
             <MetricCard
               label="Events"
+              icon={<CalendarDays size={14} aria-hidden="true" />}
               value={events.count ?? 0}
               href={`/events${periodHref}` as Route}
             />
             <MetricCard
               label="Tasks"
+              icon={<CheckSquare size={14} aria-hidden="true" />}
               value={tasks.count ?? 0}
               href={`/tasks${periodHref}` as Route}
             />
             <MetricCard
               label="Net points"
+              icon={<Award size={14} aria-hidden="true" />}
               value={<PointValue value={pointSummary.data.net_points} />}
               href={`/points${periodHref}` as Route}
             />
@@ -434,16 +444,19 @@ export default async function DashboardPage({
           <dl className={styles.metricGrid}>
             <MetricCard
               label="Active officers"
+              icon={<Users size={14} aria-hidden="true" />}
               value={summary.data.active_officer_count ?? 0}
               href="/officers"
             />
             <MetricCard
               label="Upcoming events"
+              icon={<CalendarDays size={14} aria-hidden="true" />}
               value={summary.data.upcoming_event_count ?? 0}
               href="/events"
             />
             <MetricCard
               label="Points this period"
+              icon={<Award size={14} aria-hidden="true" />}
               value={
                 currentPeriodPoints === null
                   ? "—"
@@ -678,14 +691,7 @@ export default async function DashboardPage({
                       !periodSelection.isHistorical && (
                         <TaskSelfCompletionForm taskId={item.taskId} />
                       )}
-                    <span
-                      className={styles.actionStatusLabel}
-                      data-status={item.status
-                        .toLowerCase()
-                        .replaceAll(" ", "-")}
-                    >
-                      {item.status}
-                    </span>
+                    <StatusBadge status={item.status} label={item.status} />
                   </div>
                 </li>
               );
@@ -740,7 +746,14 @@ export default async function DashboardPage({
                       href={`/events/${event.id}${periodHref}` as Route}
                       className={`${styles.eventMain} hover:underline underline-offset-3`}
                     >
-                      <span className={styles.eventTitle}>{event.name}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className={styles.eventTitle}>{event.name}</span>
+                        {event.event_types && (
+                          <CatalogValueBadge color={event.event_types.color}>
+                            {event.event_types.name}
+                          </CatalogValueBadge>
+                        )}
+                      </span>
                       <span className={styles.eventMeta}>
                         {formatEventSchedule(event.starts_at, event.ends_at)}
                         {hasTimeSlots ? (
@@ -913,16 +926,35 @@ function MetricCard({
   label,
   value,
   href,
+  icon,
 }: {
   label: string;
   value: ReactNode;
   href?: Route;
+  icon?: ReactNode;
 }) {
+  const header = (
+    <dt
+      className={`${styles.metricLabel} flex items-center justify-between gap-2`}
+    >
+      <span className="inline-flex items-center gap-1.5">
+        {icon && <span className="text-subtle">{icon}</span>}
+        <span>{label}</span>
+      </span>
+      {href && (
+        <ArrowUpRight
+          size={13}
+          aria-hidden="true"
+          className="text-subtle opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        />
+      )}
+    </dt>
+  );
   if (href) {
     return (
       <div className={styles.metricCard}>
-        <Link href={href} className={styles.metricCardLink}>
-          <dt className={styles.metricLabel}>{label}</dt>
+        <Link href={href} className={`${styles.metricCardLink} group`}>
+          {header}
           <dd className={styles.metricValue}>{value}</dd>
         </Link>
       </div>
@@ -930,7 +962,7 @@ function MetricCard({
   }
   return (
     <div className={styles.metricCard}>
-      <dt className={styles.metricLabel}>{label}</dt>
+      {header}
       <dd className={styles.metricValue}>{value}</dd>
     </div>
   );

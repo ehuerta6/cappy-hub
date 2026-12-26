@@ -1,8 +1,8 @@
 .dashboard {
   display: grid;
-  gap: 1.65rem;
+  gap: 1.25rem;
   /* Main navigation pages start directly under the shared site header. */
-  padding-block: 0 3.5rem;
+  padding-block: 0;
 }
 
 .personalCard {
@@ -32,7 +32,7 @@
 .personalLabel,
 .metricLabel {
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -41,15 +41,15 @@
   align-items: baseline;
   gap: 0.3rem;
   color: var(--brand);
-  font-size: 1.15rem;
-  font-weight: 650;
+  font-size: 1.25rem;
+  font-weight: 600;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 
 .personalValue > span:last-child {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -71,7 +71,7 @@
   display: grid;
   min-width: 0;
   gap: 0.3rem;
-  padding: 1rem 1.25rem;
+  padding: 0.875rem 1rem;
 }
 
 .metricCard:has(.metricCardLink) {
@@ -82,7 +82,7 @@
   display: grid;
   min-width: 0;
   gap: 0.3rem;
-  padding: 1rem 1.25rem;
+  padding: 0.875rem 1rem;
   transition: background-color 120ms ease;
 }
 
@@ -103,8 +103,8 @@
   display: block;
   margin: 0;
   color: var(--foreground);
-  font-size: 1.8rem;
-  font-weight: 620;
+  font-size: 1.75rem;
+  font-weight: 600;
   letter-spacing: -0.05em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -116,7 +116,7 @@
   background: var(--danger-bg);
   padding: 0.7rem 0.85rem;
   color: var(--danger);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .inlineError {
@@ -125,9 +125,9 @@
 }
 
 .periodNote {
-  margin: -1.35rem 0 0;
+  margin: -0.95rem 0 0;
   color: var(--subtle);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .panel,
@@ -146,8 +146,8 @@
   flex: 0 0 auto;
   align-items: center;
   color: var(--secondary);
-  font-size: 0.76rem;
-  font-weight: 550;
+  font-size: 0.75rem;
+  font-weight: 500;
   text-underline-offset: 3px;
 }
 
@@ -215,8 +215,8 @@
 .eventTitle {
   overflow-wrap: anywhere;
   color: var(--foreground);
-  font-size: 0.84rem;
-  font-weight: 550;
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.4;
 }
 
@@ -226,51 +226,14 @@
   align-items: center;
   gap: 0.35rem;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   line-height: 1.4;
-}
-
-.actionStatusLabel {
-  display: inline-flex;
-  max-width: 11rem;
-  min-height: 1.55rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-muted);
-  padding: 0.2rem 0.55rem;
-  color: var(--secondary);
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.actionStatusLabel[data-status="needs-review"],
-.actionStatusLabel[data-status="overdue"] {
-  border-color: var(--warning-border);
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-
-.actionStatusLabel[data-status="reminder-due"],
-.actionStatusLabel[data-status="awaiting-approval"] {
-  border-color: var(--info-border);
-  background: var(--info-bg);
-  color: var(--info);
-}
-
-.actionStatusLabel[data-status="signed-up"] {
-  border-color: var(--success-border);
-  background: var(--success-bg);
-  color: var(--success);
 }
 
 .listFootnote {
   margin: 0.65rem 0 0;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .contentGrid {
@@ -292,12 +255,6 @@
   gap: 0.25rem;
 }
 
-.statusNeutral {
-  font-size: 0.72rem;
-  font-weight: 550;
-  color: var(--muted);
-}
-
 .pointRow {
   display: grid;
   min-height: 3.8rem;
@@ -310,14 +267,14 @@
 .pointOfficer {
   overflow-wrap: anywhere;
   color: var(--foreground);
-  font-size: 0.82rem;
-  font-weight: 550;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .pointReason {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -337,7 +294,7 @@
 }
 
 .pointAmount {
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -352,7 +309,7 @@
 
 .pointRight time {
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .emptyState {
@@ -370,33 +327,7 @@
 
 .emptyState p {
   margin: 0;
-  font-size: 0.82rem;
-}
-
-.periodState {
-  display: inline-flex;
-  min-height: 1.75rem;
-  flex: 0 0 auto;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-muted);
-  padding: 0.25rem 0.55rem;
-  color: var(--secondary);
-  font-size: 0.72rem;
-  font-weight: 550;
-}
-
-.periodHistorical {
-  border-color: var(--info-border);
-  background: var(--info-bg);
-  color: var(--info);
-}
-
-.periodFuture {
-  border-color: var(--warning-border);
-  background: var(--warning-bg);
-  color: var(--warning);
+  font-size: 0.875rem;
 }
 
 .tableWrap {
@@ -420,19 +351,19 @@
 }
 
 .rankingTable th {
-  padding: 0.55rem 0.7rem;
+  padding: 0.625rem 0.75rem;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.045em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .rankingTable td {
   border-top: 1px solid var(--border);
-  padding: 0.7rem;
+  padding: 0.6rem 0.75rem;
   color: var(--secondary);
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 
 .alignRight {
@@ -441,7 +372,7 @@
 
 .rankNumber {
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -457,7 +388,7 @@
 
 .personLink {
   color: var(--foreground);
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .pointsValue {
@@ -492,7 +423,7 @@
     padding-inline: 0.7rem;
   }
   .metricValue {
-    font-size: 1.45rem;
+    font-size: 1.5rem;
   }
   .actionRow,
   .eventRow {
