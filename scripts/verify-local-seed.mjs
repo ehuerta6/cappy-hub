@@ -113,7 +113,17 @@ const output = run(
       "(select count(*) from public.tasks where removed_at is not null),",
       "(select count(*) from public.event_calendar_sync_failures),",
       "(select count(*) from public.events where checkin_token is not null and status in ('past','cancelled')),",
-      "(select count(*) from public.events where checkin_token is null and status in ('happening','upcoming'));",
+      "(select count(*) from public.events where checkin_token is null and status in ('happening','upcoming')),",
+      "(select count(*) from public.academic_periods where (now() at time zone 'America/Denver')::date between starts_on and ends_on),",
+      "(select count(*) from public.academic_periods where starts_on > (now() at time zone 'America/Denver')::date),",
+      "(select count(*) from public.event_officers where event_id=-2023 and checked_in_at is not null),",
+      "(select count(*) from public.event_officers where event_id=-2023 and attendance_absent_at is not null),",
+      "(select count(*) from public.event_members where event_id=-2023),",
+      "(select count(*) from public.officers where avatar_key is not null and avatar_bg is not null),",
+      "(select count(*) from public.event_locations where not is_active),",
+      "(select count(*) from public.event_types where not available_for_new_events),",
+      "(select count(*) from public.task_types where not available_for_new_tasks),",
+      "(select count(*) from public.task_officer_assignments where officer_id=-1001 and completed_at is null and removed_at is null);",
     ].join(" "),
   ],
   { capture: true },
@@ -172,11 +182,37 @@ const [
   calendarSyncFailures,
   historicalEventsWithTokens,
   currentEventsWithoutTokens,
+  currentAcademicPeriods,
+  futureAcademicPeriods,
+  happeningCheckedInOfficers,
+  happeningAbsentOfficers,
+  happeningEventMembers,
+  customOfficerAvatars,
+  retiredEventLocations,
+  retiredEventTypes,
+  retiredTaskTypes,
+  localAdminOpenTasks,
 ] = output.split("|").map((value) => Number(value));
 
 if (historicalEventsWithTokens !== 0 || currentEventsWithoutTokens !== 0) {
   throw new Error(
     `Attendance seed verification failed: historicalEventsWithTokens=${historicalEventsWithTokens}, currentEventsWithoutTokens=${currentEventsWithoutTokens}`,
+  );
+}
+if (
+  currentAcademicPeriods !== 1 ||
+  futureAcademicPeriods < 1 ||
+  happeningCheckedInOfficers < 2 ||
+  happeningAbsentOfficers < 1 ||
+  happeningEventMembers < 3 ||
+  customOfficerAvatars < 5 ||
+  retiredEventLocations < 1 ||
+  retiredEventTypes < 1 ||
+  retiredTaskTypes < 1 ||
+  localAdminOpenTasks < 2
+) {
+  throw new Error(
+    `Extended seed verification failed: currentAcademicPeriods=${currentAcademicPeriods}, futureAcademicPeriods=${futureAcademicPeriods}, happeningCheckedInOfficers=${happeningCheckedInOfficers}, happeningAbsentOfficers=${happeningAbsentOfficers}, happeningEventMembers=${happeningEventMembers}, customOfficerAvatars=${customOfficerAvatars}, retiredEventLocations=${retiredEventLocations}, retiredEventTypes=${retiredEventTypes}, retiredTaskTypes=${retiredTaskTypes}, localAdminOpenTasks=${localAdminOpenTasks}`,
   );
 }
 
@@ -256,5 +292,5 @@ if (
 }
 
 console.log(
-  `Synthetic seed verified: ${officers} officers, ${events} events, ${points} point transactions, ${warnings} warnings, ${timeSlots} Time Slots, ${slotSelections} slot selections, ${resourceLinks} resource links, ${taskEvents} task-event links, ${notifications} notifications (${notificationKinds} kinds), ${noLongerNeededTasks} no-longer-needed task, ${deletedTasks} deleted task, and ${calendarSyncFailures} Calendar sync failure.`,
+  `Synthetic seed verified: ${officers} officers (${customOfficerAvatars} custom avatars), ${events} events, ${happeningEventMembers} member check-ins, ${points} point transactions, ${warnings} warnings, ${timeSlots} Time Slots, ${slotSelections} slot selections, ${resourceLinks} resource links, ${taskEvents} task-event links, ${notifications} notifications (${notificationKinds} kinds), ${noLongerNeededTasks} no-longer-needed task, ${deletedTasks} deleted task, ${retiredEventLocations + retiredEventTypes + retiredTaskTypes} retired catalog values, and ${calendarSyncFailures} Calendar sync failure.`,
 );

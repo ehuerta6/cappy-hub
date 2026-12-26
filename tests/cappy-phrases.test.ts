@@ -259,6 +259,46 @@ describe("Server actions & permissions", () => {
     });
     expect(mocks.revalidated).toBe(1);
   });
+
+  it("rejects restore operations and permanently deletes phrases via RPC", async () => {
+    const restoreForm = new FormData();
+    restoreForm.set("group", "regular");
+    restoreForm.set("expectedRevision", "1");
+    restoreForm.set("operation", "restore");
+    restoreForm.set("id", "42");
+    restoreForm.set("text", "retired phrase");
+
+    const restoreResult = await changeCappyPhrase(
+      initialFormActionState,
+      restoreForm,
+    );
+    expect(restoreResult.error).toBeTruthy();
+    expect(mocks.rpcCalls).toHaveLength(0);
+
+    const deleteForm = new FormData();
+    deleteForm.set("group", "regular");
+    deleteForm.set("expectedRevision", "2");
+    deleteForm.set("operation", "delete");
+    deleteForm.set("id", "42");
+    deleteForm.set("text", "bye phrase");
+
+    const deleteResult = await changeCappyPhrase(
+      initialFormActionState,
+      deleteForm,
+    );
+    expect(deleteResult.success).toBe("Cappy phrase deleted");
+    expect(mocks.rpcCalls[0]).toEqual({
+      fn: "change_cappy_phrase",
+      args: {
+        p_group: "regular",
+        p_expected_revision: 2,
+        p_id: 42,
+        p_operation: "delete",
+        p_text: "bye phrase",
+      },
+    });
+    expect(mocks.revalidated).toBe(1);
+  });
 });
 
 describe("CSV export route", () => {

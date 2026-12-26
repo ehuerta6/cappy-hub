@@ -41,21 +41,23 @@ export default async function OfficerCatalogsPage({
     return `${href}${separator}period=${encodeURIComponent(period)}` as import("next").Route;
   };
   const category = selectedCatalogCategory(params.category);
-  const status = params.status === "deleted" ? "deleted" : "active";
   const categoryDefinition = CATALOG_CATEGORIES.find(
     (item) => item.value === category,
   )!;
+  const isCappyPhrases = categoryDefinition.catalog === "cappy_phrase";
+  const status =
+    !isCappyPhrases && params.status === "deleted" ? "deleted" : "active";
   const supabase = await createClient();
   if (
     params.category !== category ||
-    (params.status !== undefined && params.status !== "deleted") ||
+    (params.status !== undefined &&
+      (isCappyPhrases || params.status !== "deleted")) ||
     params.page !== undefined
   ) {
     redirect(contextHref(catalogUrl(category, status)));
   }
 
   const isActiveStatus = status === "active";
-  const isCappyPhrases = categoryDefinition.catalog === "cappy_phrase";
 
   const [
     positionsCount,
@@ -90,7 +92,7 @@ export default async function OfficerCatalogsPage({
     supabase
       .from("cappy_phrases")
       .select("id", { count: "exact", head: true })
-      .eq("is_active", isActiveStatus),
+      .eq("is_active", true),
     isCappyPhrases
       ? Promise.resolve({ data: [] as CatalogRecord[], error: null })
       : categoryDefinition.catalog === "position"
@@ -128,7 +130,7 @@ export default async function OfficerCatalogsPage({
                   .order("name")
                   .order("id"),
     isCappyPhrases
-      ? supabase.rpc("get_cappy_phrase_catalog", { p_active: isActiveStatus })
+      ? supabase.rpc("get_cappy_phrase_catalog", { p_active: true })
       : null,
   ]);
 
@@ -178,44 +180,47 @@ export default async function OfficerCatalogsPage({
         description="Manage Positions, Branches, Event Types, Task Types, reusable Event locations and Cappy Phrases."
       />
       <p className="max-w-3xl text-sm text-muted">
-        Required system Positions are protected. Deleted values stay readable on
-        existing records and can be restored. Existing retired or unavailable
-        values appear in Deleted without changing their history.
+        Required system Positions are protected. Deleted values for other
+        catalogs stay readable on existing records and can be restored, while
+        deleted Cappy Phrases are removed permanently.
       </p>
       <ViewTabs
         label="Catalog categories"
         className="border-b border-border"
         items={CATALOG_CATEGORIES.map((item) => {
           const count = countsByCatalog[item.catalog];
+          const tabStatus = item.catalog === "cappy_phrase" ? "active" : status;
           return {
             key: item.value,
             label:
               count !== null && count !== undefined
                 ? `${item.label} (${count})`
                 : item.label,
-            href: contextHref(catalogUrl(item.value, status)),
+            href: contextHref(catalogUrl(item.value, tabStatus)),
             active: item.value === category,
           };
         })}
       />
-      <nav aria-label="Catalog status" className="segmented-control">
-        <Link
-          href={contextHref(catalogUrl(category))}
-          aria-current={status === "active" ? "page" : undefined}
-          className="segmented-control__item"
-          data-tone="brand"
-        >
-          Active values
-        </Link>
-        <Link
-          href={contextHref(catalogUrl(category, "deleted"))}
-          aria-current={status === "deleted" ? "page" : undefined}
-          className="segmented-control__item"
-          data-tone="brand"
-        >
-          Deleted values
-        </Link>
-      </nav>
+      {!isCappyPhrases && (
+        <nav aria-label="Catalog status" className="segmented-control">
+          <Link
+            href={contextHref(catalogUrl(category))}
+            aria-current={status === "active" ? "page" : undefined}
+            className="segmented-control__item"
+            data-tone="brand"
+          >
+            Active values
+          </Link>
+          <Link
+            href={contextHref(catalogUrl(category, "deleted"))}
+            aria-current={status === "deleted" ? "page" : undefined}
+            className="segmented-control__item"
+            data-tone="brand"
+          >
+            Deleted values
+          </Link>
+        </nav>
+      )}
       <section
         aria-labelledby="catalog-category-heading"
         className={
@@ -226,10 +231,8 @@ export default async function OfficerCatalogsPage({
       >
         {isCappyPhrases ? (
           <CappyPhrasesManager
-            key={status}
             records={cappyPhraseRecords}
             groupVersions={groupVersions}
-            status={status}
             readOnly={periodSelection.isHistorical}
           />
         ) : (

@@ -33,18 +33,15 @@ import { changeCappyPhrase, saveCappyPhraseBatch } from "./actions";
 type CappyPhrasesManagerProps = {
   records: CappyPhraseRecord[];
   groupVersions: Record<CappyPhraseGroup, number>;
-  status: "active" | "deleted";
   readOnly?: boolean;
 };
 
 function PhraseRowActions({
   record,
-  deleted,
   revision,
 }: {
   revision: number;
   record: CappyPhraseRecord;
-  deleted: boolean;
 }) {
   const [state, action, pending] = useActionState(
     changeCappyPhrase,
@@ -59,34 +56,24 @@ function PhraseRowActions({
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="group" value={record.phrase_group} />
       <input type="hidden" name="expectedRevision" value={revision} />
-      <input
-        type="hidden"
-        name="operation"
-        value={deleted ? "restore" : "delete"}
-      />
+      <input type="hidden" name="operation" value="delete" />
       <input type="hidden" name="id" value={record.id} />
       <input type="hidden" name="text" value={record.text} />
-      {deleted ? (
-        <button type="submit" disabled={pending} className="button-secondary">
-          {pending ? "Restoring…" : "Restore"}
-        </button>
-      ) : (
-        <ConfirmationDialog
-          title="Delete Cappy phrase?"
-          description="This hides the phrase from Cappy everywhere, including the login page. You can restore it anytime from Deleted values."
-          triggerLabel="Delete"
-          confirmLabel="Delete phrase"
-          destructive
-          pending={pending}
-          triggerClassName="button-secondary button-danger"
-          context={{
-            label: "Phrase",
-            fieldName: "text",
-            values: { [record.text]: record.text },
-            defaultValue: record.text,
-          }}
-        />
-      )}
+      <ConfirmationDialog
+        title="Delete Cappy phrase?"
+        description="This permanently removes the phrase from the catalog and hides it from Cappy everywhere, including the login page. It cannot be restored."
+        triggerLabel="Delete"
+        confirmLabel="Delete phrase"
+        destructive
+        pending={pending}
+        triggerClassName="button-secondary button-danger"
+        context={{
+          label: "Phrase",
+          fieldName: "text",
+          values: { [record.text]: record.text },
+          defaultValue: record.text,
+        }}
+      />
       <ActionFeedback state={state} />
     </form>
   );
@@ -244,7 +231,6 @@ function PreviewList({
 export default function CappyPhrasesManager({
   records,
   groupVersions,
-  status,
   readOnly = false,
 }: CappyPhrasesManagerProps) {
   const router = useRouter();
@@ -358,8 +344,8 @@ export default function CappyPhrasesManager({
         className="rounded-md border border-warning-border bg-warning-bg px-3.5 py-2.5 text-sm text-warning"
       >
         Active phrases are shown everywhere Cappy appears, including the
-        signed-out login page. Deleted phrases disappear on reload and can be
-        restored from Deleted values.
+        signed-out login page. Deleting a phrase permanently removes it from the
+        catalog and it cannot be restored.
       </p>
 
       {/* Group selector + bulk editor triggers */}
@@ -391,7 +377,7 @@ export default function CappyPhrasesManager({
           })}
         </div>
 
-        {status === "active" && !readOnly && (
+        {!readOnly && (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -413,7 +399,7 @@ export default function CappyPhrasesManager({
       </div>
 
       {/* Bulk Add / Edit All 2-step editor */}
-      {editorMode && status === "active" && !readOnly && preview && (
+      {editorMode && !readOnly && preview && (
         <div
           role="region"
           aria-label={
@@ -433,7 +419,7 @@ export default function CappyPhrasesManager({
               <p className="text-xs text-muted">
                 {editorMode === "add"
                   ? "Paste one phrase per line. Commas and quotes stay part of the phrase. Existing entries stay untouched."
-                  : `Showing all ${groupTexts.length} active ${groupLabel.toLowerCase()} phrases. Omitted lines move to Deleted values. Rewriting a line retires the old phrase and adds the new one. Reordering has no effect.`}
+                  : `Showing all ${groupTexts.length} active ${groupLabel.toLowerCase()} phrases. Omitted lines are permanently deleted and cannot be restored. Rewriting a line permanently deletes the old phrase and adds the new one. Reordering has no effect.`}
               </p>
             </div>
             <Badge tone="blue">{groupLabel}</Badge>
@@ -545,7 +531,7 @@ export default function CappyPhrasesManager({
                 </div>
                 <div className="rounded-md border border-border bg-surface-muted/50 px-3 py-2">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
-                    Recoverable deletions
+                    Permanent deletions
                   </p>
                   <p className="text-lg font-semibold tabular-nums text-danger">
                     {preview.deletions.length > 0
@@ -564,7 +550,7 @@ export default function CappyPhrasesManager({
                 />
                 {editorMode === "edit_all" && (
                   <PreviewList
-                    title="Recoverable deletions (move to Deleted values)"
+                    title="Permanent deletions (cannot be restored)"
                     items={preview.deletions}
                     tone="red"
                     emptyLabel="No phrases will be removed."
@@ -629,34 +615,24 @@ export default function CappyPhrasesManager({
         <p className="rounded-lg border border-dashed border-border-strong bg-surface px-6 py-8 text-center text-sm text-muted">
           {normalizedQuery
             ? `No ${groupLabel.toLowerCase()} phrases match “${filterQuery.trim()}”.`
-            : `No ${status === "deleted" ? "deleted " : ""}${groupLabel.toLowerCase()} phrases yet.`}
+            : `No ${groupLabel.toLowerCase()} phrases yet.`}
         </p>
       ) : (
         <ul className="catalog-record-list">
-          {visibleRecords.map((record) => {
-            const deleted = !record.is_active;
-            return (
-              <li key={record.id} className="catalog-record-row">
-                {readOnly || deleted ? (
-                  <span className="min-w-0 flex-1 wrap-anywhere text-sm text-foreground">
-                    {record.text}
-                  </span>
-                ) : (
-                  <PhraseInlineEdit record={record} revision={revision} />
-                )}
-                {deleted && (
-                  <span className="catalog-record-status">Deleted</span>
-                )}
-                {!readOnly && (
-                  <PhraseRowActions
-                    record={record}
-                    deleted={deleted}
-                    revision={revision}
-                  />
-                )}
-              </li>
-            );
-          })}
+          {visibleRecords.map((record) => (
+            <li key={record.id} className="catalog-record-row">
+              {readOnly ? (
+                <span className="min-w-0 flex-1 wrap-anywhere text-sm text-foreground">
+                  {record.text}
+                </span>
+              ) : (
+                <PhraseInlineEdit record={record} revision={revision} />
+              )}
+              {!readOnly && (
+                <PhraseRowActions record={record} revision={revision} />
+              )}
+            </li>
+          ))}
         </ul>
       )}
     </section>

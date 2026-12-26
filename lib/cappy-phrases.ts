@@ -99,8 +99,8 @@ export function previewAddPhrases(
  * Computes an exact preview for "Edit all":
  * - Trims surrounding whitespace and skips empty lines
  * - Duplicate lines within the draft are skipped and reported
- * - Omitted active phrases become recoverable deletions
- * - Rewriting a line retires the old phrase and adds the new one
+ * - Omitted active phrases become permanent deletions
+ * - Rewriting a line deletes the old phrase and adds the new one
  * - Reordering lines produces zero additions and zero deletions
  */
 export function previewEditAllPhrases(

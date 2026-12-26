@@ -91,7 +91,7 @@ export const cappyPhraseSnapshotSchema = zod
 
 export const cappyPhraseMutationInputSchema = zod
   .object({
-    operation: zod.enum(["update", "delete", "restore"]),
+    operation: zod.enum(["update", "delete"]),
     id: positiveSafeIntegerStringSchema("Invalid phrase"),
     group: cappyPhraseGroupSchema,
     expectedRevision: positiveSafeIntegerStringSchema("Refresh the catalog"),

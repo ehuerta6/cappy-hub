@@ -185,7 +185,7 @@ it.each([
   },
 );
 
-it("renders Cappy Phrases active and deleted views with public-visibility warning and bulk editors", async () => {
+it("renders Cappy Phrases without Deleted values or Restore and redirects deleted status", async () => {
   mocks.counts.cappy_phrases = 2;
   mocks.data.cappy_phrases = [
     {
@@ -209,23 +209,17 @@ it("renders Cappy Phrases active and deleted views with public-visibility warnin
   expect(activeHtml).toContain("Edit all");
   expect(activeHtml).toContain("Export CSV");
   expect(activeHtml).toContain("two pointers solves half of life");
+  expect(activeHtml).not.toContain(">Deleted values</a>");
+  expect(activeHtml).not.toContain("status=deleted");
+  expect(activeHtml).not.toContain('aria-label="Catalog status"');
+  expect(activeHtml).not.toContain('name="operation" value="restore"');
 
-  mocks.data.cappy_phrases = [
-    {
-      id: 3,
-      phrase_group: "regular",
-      text: "retired phrase",
-      is_active: false,
-    },
-  ];
-  const deletedHtml = await renderPage({
-    category: "cappy-phrases",
-    status: "deleted",
-  });
-  expect(deletedHtml).toContain("retired phrase");
-  expect(deletedHtml).toContain('name="operation" value="restore"');
-  expect(deletedHtml).not.toContain("Add phrases");
-  expect(deletedHtml).not.toContain("Edit all");
+  await expect(
+    renderPage({
+      category: "cappy-phrases",
+      status: "deleted",
+    }),
+  ).rejects.toThrow("REDIRECT:/officers/catalogs?category=cappy-phrases");
 });
 
 it("loads all ordered records for a category without pagination", async () => {

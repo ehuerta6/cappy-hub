@@ -17,7 +17,10 @@ export default function TaskSelfAssignForm({ taskId }: { taskId: number }) {
   }, [state.success]);
 
   return (
-    <form action={action} className="flex flex-wrap items-center gap-1">
+    <form
+      action={action}
+      className="flex w-fit max-w-none flex-wrap items-center gap-1"
+    >
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
       <button
@@ -54,7 +57,10 @@ export function TaskSelfCompletionForm({
     return <span className="text-sm text-muted">Awaiting approval</span>;
   if (completed) return <span>Completed</span>;
   return (
-    <form action={action} className="flex flex-wrap items-center gap-1">
+    <form
+      action={action}
+      className="flex w-fit max-w-none flex-wrap items-center gap-1"
+    >
       <AcademicPeriodWriteContextField />
       <input type="hidden" name="task_id" value={taskId} />
       <button
