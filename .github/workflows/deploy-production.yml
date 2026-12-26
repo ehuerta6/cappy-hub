@@ -22,7 +22,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: production
+    environment: Production
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
