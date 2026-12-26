@@ -42,7 +42,6 @@ async function renderCatalog(phrases: string[], revision: number) {
           is_active: true,
         }))}
         groupVersions={{ regular: revision, dizzy: 1 }}
-        status="active"
       />,
     ),
   );
@@ -124,4 +123,20 @@ it("starts Add empty and saves the reviewed draft once in the selected group", a
     writablePeriod: "current",
   });
   expect(draft()).toBeNull();
+});
+
+it("communicates permanent deletion with no Restore or Deleted values UI", async () => {
+  await renderCatalog(["keep me", "remove me"], 1);
+  expect(host.textContent).not.toContain("Restore");
+  expect(host.textContent).not.toContain("Deleted values");
+  expect(host.textContent).toContain("permanently removes it");
+
+  await click("Edit all");
+  await fillDraft("keep me");
+  await click("Preview changes");
+  expect(host.textContent).toContain("Permanent deletions");
+  expect(host.textContent).toContain(
+    "Permanent deletions (cannot be restored)",
+  );
+  expect(host.textContent).not.toContain("Recoverable deletions");
 });

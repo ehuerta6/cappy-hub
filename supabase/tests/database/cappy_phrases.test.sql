@@ -46,31 +46,39 @@ select throws_ok($$select * from save_cappy_phrase_batch('regular',1,'edit_all',
 select throws_ok($$select * from save_cappy_phrase_batch('regular',2,'edit_all',array[E'bad\nline'])$$,
  '23514',null,'a failed insertion rolls back the entire replacement');
 select results_eq($$select * from save_cappy_phrase_batch('regular',2,'edit_all',array['Hello, "world"','new'])$$,
- $$values (1,158)$$,'omissions retire old phrases while the retained phrase keeps its identity');
+ $$values (1,158)$$,'omissions permanently delete old phrases while the retained phrase keeps its identity');
+select is((select count(*) from cappy_phrases where phrase_group='regular'),2::bigint,
+ 'Edit all physically removes omitted phrases from the catalog');
 select results_eq($$select * from save_cappy_phrase_batch('regular',3,'edit_all',array['new','Hello, "world"','new'])$$,
  $$values (0,0)$$,'reordering or repeating entries does not change the group');
 select change_cappy_phrase('regular',3,(select id from cappy_phrases where text='new'),'update','updated');
 select throws_ok($$select * from save_cappy_phrase_batch('regular',3,'add',array['stale'])$$,
  '40001','Cappy phrases changed','individual edits invalidate stale additions');
 select change_cappy_phrase('regular',4,(select id from cappy_phrases where text='updated'),'delete','');
+select is((select count(*) from cappy_phrases where phrase_group='regular'),1::bigint,
+ 'single delete physically removes the phrase from the catalog');
+select throws_ok($$select * from get_cappy_phrase_catalog(false)$$,
+ 'P0001','Deleted Cappy phrases are not available','deleted catalog snapshot is disabled for Cappy Phrases');
+select throws_ok($$select change_cappy_phrase('regular',5,1,'restore','')$$,
+ 'P0001','Invalid phrase operation','restore operation is rejected for Cappy Phrases');
 select is((select revision from get_cappy_phrase_catalog(true) where phrase_group='dizzy'),1::bigint,
  'the other group stays untouched');
 set local role anon;
 select is((select phrases from get_active_cappy_phrases() where phrase_group='regular'),
- array['Hello, "world"'],'login cannot see retired or deleted phrases');
+ array['Hello, "world"'],'login cannot see deleted phrases');
 set local role authenticated;
-select change_cappy_phrase('regular',5,(select id from cappy_phrases where text='updated'),'restore','');
-select is((select phrases from get_active_cappy_phrases() where phrase_group='regular'),
- array['Hello, "world"','updated'],'restore makes the edited phrase visible again');
-select results_eq($$select * from save_cappy_phrase_batch('regular',6,'add',
+select results_eq($$select * from save_cappy_phrase_batch('regular',5,'add',
  array(select 'line '||i from generate_series(1,1001) i))$$,$$values (1001,0)$$,'large batches save together');
 select is((select cardinality(phrases) from get_active_cappy_phrases() where phrase_group='regular'),
- 1003,'display and catalog aggregate beyond the API row cap');
+ 1002,'display and catalog aggregate beyond the API row cap');
 select is((select jsonb_array_length(phrases) from get_cappy_phrase_catalog(true) where phrase_group='regular'),
- 1003,'Edit all sees every active line');
+ 1002,'Edit all sees every active line');
 reset role;
 select ok(exists(select 1 from audit_logs where action='cappy_phrase.group_replaced'
   and actor_officer_id=-50301 and jsonb_array_length(details->'removed_ids')=158),
-  'batch audit identifies the actor and retired records');
+  'batch audit identifies the actor and permanently removed records');
+select ok(exists(select 1 from audit_logs where action='cappy_phrase.deleted'
+  and actor_officer_id=-50301 and details->'after' = 'null'::jsonb),
+  'single delete audit records permanent removal with null after state');
 select * from finish();
 rollback;

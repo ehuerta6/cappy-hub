@@ -13,6 +13,9 @@ import TaskSelfAssignForm, {
 it("renders the compact Assign to me row action", () => {
   const html = renderToStaticMarkup(<TaskSelfAssignForm taskId={17} />);
 
+  expect(html).toContain(
+    'class="flex w-fit max-w-none flex-wrap items-center gap-1"',
+  );
   expect(html).toContain('name="task_id" value="17"');
   expect(html).toContain('aria-label="Assign this task to me"');
   expect(html).toContain(
@@ -24,6 +27,9 @@ it("renders the compact Assign to me row action", () => {
 
 it("shows the direct completion action and the pending and completed states", () => {
   const action = renderToStaticMarkup(<TaskSelfCompletionForm taskId={17} />);
+  expect(action).toContain(
+    'class="flex w-fit max-w-none flex-wrap items-center gap-1"',
+  );
   expect(action).toContain('name="task_id" value="17"');
   expect(action).toContain('aria-label="Mark this task complete"');
   expect(action).toContain(">Mark complete</button>");

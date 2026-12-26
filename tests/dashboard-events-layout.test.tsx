@@ -529,8 +529,10 @@ it("keeps Dashboard as the page heading and identifies the current officer", asy
   expect(html).toContain("Secretary");
   const profileStart = html.indexOf('href="/officers/8"');
   const profile = html.slice(profileStart, html.indexOf("</a>", profileStart));
-  expect(profile).toContain("+12.5");
+  expect(profile).toContain("Your points · Fall 2026");
+  expect(profile).toContain(">0<");
   expect(profile).toContain("pts");
+  expect(profile).toContain("All-time: +12.5");
   expect(profile).toContain("View your profile");
 });
 

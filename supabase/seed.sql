@@ -29,12 +29,14 @@ where id = 1;
 --   -3101 .. -3104  Historical Academic Period Tasks
 --   -3201 .. -3210  Manual & Automatic Warnings (Issue #402 lifecycles)
 --   -4001 .. -4591  Participation & Negative Point transactions
---   -5001 .. -5014  Manual Point transactions (and Academic Periods -5004..-5001)
+--   -5001 .. -5014  Manual Point transactions (and Academic Periods -5006..-5001)
 --   -6001 .. -6004  Point corrections
 --   -7001 .. -7204  Audit logs & Academic Period Point transactions
 --   -8001 .. -8311  Tasks (open, assigned, overdue, no-longer-needed, deleted, recurring)
 --   -9201 .. -9312  Volunteer Time Slots
 --   -9501 .. -9510  Event & Task Resource Links
+--   -9601 .. -9603  Event Member Check-ins (non-officer attendees)
+--   -9701 .. -9703  Retired Catalog Values (Deleted values & Restore testing)
 -- =============================================================================
 
 -- =============================================================================
@@ -46,7 +48,20 @@ values
   (-5004, 'Winter 2025', '2025-12-01', '2026-01-10'),
   (-5003, 'Spring 2026', '2026-01-11', '2026-05-15'),
   (-5002, 'Summer 2026', '2026-05-16', '2026-08-15'),
-  (-5001, 'Fall 2026',   '2026-08-16', '2026-12-20');
+  (-5001, 'Fall 2026',   '2026-08-16', '2026-12-20'),
+  (-5005, 'Spring 2027', '2026-12-21', '2027-05-15'),
+  (-5006, 'Summer 2027', '2027-05-16', '2027-08-15');
+
+-- Retired catalog values for testing Admin -> Catalogs -> Deleted values & Restore
+-- (Cappy Phrases are permanently deleted and intentionally have no retired rows.)
+insert into public.event_locations (id, name, is_active)
+values (-9701, 'Old Engineering Annex', false);
+
+insert into public.event_types (id, name, available_for_new_events, color)
+values (-9702, 'Hackathon', false, '#8b5cf6');
+
+insert into public.task_types (id, name, available_for_new_tasks, color)
+values (-9703, 'Newsletter', false, '#0ea5e9');
 
 -- =============================================================================
 -- 2. Officers & Branch Memberships
@@ -95,6 +110,23 @@ select
   s.id, s.name, s.utep_email, s.personal_email, p.id, s.classification, s.status, s.application_role
 from officer_seed s
 join public.positions p on p.name = s.position_name;
+
+-- Custom avatar preferences across local login accounts & roster Officers
+with avatar_seed (id, avatar_key, avatar_bg) as (
+  values
+    (-1001, 'crown',     '#e0e7ff'),
+    (-1002, 'scholar',   '#fef3c7'),
+    (-1005, 'coder',     '#dcfce7'),
+    (-1006, 'robot',     '#e0f2fe'),
+    (-1010, 'coffee',    '#ffedd5'),
+    (-1013, 'astronaut', '#f3e8ff'),
+    (-1016, 'hacker',    '#fce7f3')
+)
+update public.officers o
+set avatar_key = s.avatar_key,
+    avatar_bg  = s.avatar_bg
+from avatar_seed s
+where o.id = s.id;
 
 with branch_seed (officer_id, branch_name) as (
   values
@@ -281,6 +313,26 @@ values
   (-2101, -1022, 'volunteer'), (-2102, -1013, 'volunteer'), (-2103, -1017, 'volunteer'),
   (-2104, -1013, 'volunteer'), (-2104, -1016, 'volunteer');
 
+-- Attendance states on happening Event (-2023): checked-in, absent, and pending (-1010)
+update public.event_officers
+set checked_in_at = now() - interval '20 minutes'
+where event_id = -2023 and officer_id = -1002;
+
+update public.event_officers
+set checked_in_at = now() - interval '18 minutes'
+where event_id = -2023 and officer_id = -1012;
+
+update public.event_officers
+set attendance_absent_at = now() - interval '15 minutes'
+where event_id = -2023 and officer_id = -1003;
+
+-- Synthetic non-officer member QR check-ins on happening Event (-2023)
+insert into public.event_members (id, event_id, full_name, email, checked_in_at)
+values
+  (-9601, -2023, 'Elena Morales',  'elena.morales@cappy.test',  now() - interval '25 minutes'),
+  (-9602, -2023, 'Diego Castillo', 'diego.castillo@cappy.test', now() - interval '19 minutes'),
+  (-9603, -2023, 'Sofia Ramirez',  'sofia.ramirez@cappy.test',  now() - interval '12 minutes');
+
 with base as (
   select (now() at time zone 'America/Denver')::date as today
 )
@@ -409,11 +461,13 @@ values
   (-8006, -1010, -1008, null,                      false),
   (-8007, -1019, -1008, now() - interval '3 days', false),
   (-8007, -1020, -1008, null,                      false),
+  (-8010, -1001, -1002, null,                      false),
   (-8011, -1019, -1008, null,                      false),
   (-8012, -1021, -1006, now() - interval '1 day',  false),
   (-8013, -1013, -1006, null,                      false),
   (-8013, -1016, -1006, null,                      false),
   (-8013, -1021, -1006, null,                      false),
+  (-8014, -1001, -1002, null,                      false),
   (-8014, -1010, -1002, null,                      false),
   (-8015, -1013, -1005, now() - interval '2 hours', true),
   (-8016, -1010, -1005, null,                      false),

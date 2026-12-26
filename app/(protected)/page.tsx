@@ -349,8 +349,11 @@ export default async function DashboardPage({
   const myRankingIndex = periodRanking.findIndex(
     (row) => row.officer_id === officer.id,
   );
-  const myPeriodPoints =
-    myRankingIndex >= 0 ? periodRanking[myRankingIndex].points : null;
+  const myPeriodPoints = selectedPeriod
+    ? myRankingIndex >= 0
+      ? periodRanking[myRankingIndex].points
+      : 0
+    : null;
   const myRank = myRankingIndex >= 0 ? myRankingIndex + 1 : null;
   const discoveryEvents = events.data ?? [];
   const countsResult = discoveryEvents.length
@@ -668,7 +671,7 @@ export default async function DashboardPage({
                       </span>
                     </span>
                   </Link>
-                  <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     {item.kind === "task" &&
                       item.taskId !== undefined &&
                       !item.pendingApproval &&
@@ -683,7 +686,7 @@ export default async function DashboardPage({
                     >
                       {item.status}
                     </span>
-                  </span>
+                  </div>
                 </li>
               );
             })}
