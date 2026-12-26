@@ -1,5 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import {
+  changeOfficerSignup,
+  changeOfficerSlots,
   confirmAttendance,
   submitMemberCheckIn,
 } from "@/app/check-in/[token]/actions";
@@ -88,4 +90,16 @@ it("confirms a member only after a successful write", async () => {
     .mockResolvedValueOnce({ error: null });
   await expect(submitMemberCheckIn(form)).resolves.toEqual({ ok: false });
   await expect(submitMemberCheckIn(form)).resolves.toEqual({ ok: true });
+});
+
+it("distinguishes a stale QR page from a capacity failure", async () => {
+  const form = new FormData();
+  form.set("token", token);
+  rpc.mockResolvedValue({ error: { message: "QR signup is closed" } });
+  for (const action of [changeOfficerSignup, changeOfficerSlots]) {
+    await expect(action(form)).resolves.toMatchObject({
+      ok: false,
+      closed: true,
+    });
+  }
 });

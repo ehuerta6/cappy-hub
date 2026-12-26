@@ -33,7 +33,7 @@ insert into tasks
   (id,title,description,task_type,branch_id,due_date,points,approval_required,created_by,removed_at,removed_by)
 values
  (-9710,'Self assignment','Task for self-assignment','Flyer',(select id from branches where name='intro'),current_setting('test.denver_today')::date,5,false,-972,null,null),
- (-9711,'Due today','Must wait for Denver date rollover','Post',(select id from branches where name='intro'),current_setting('test.denver_today')::date,5,false,-972,null,null),
+ (-9711,'Due today','Immediate approval','Post',(select id from branches where name='intro'),current_setting('test.denver_today')::date,5,false,-972,null,null),
  (-9712,'Past Task','Due-date award and reversal','Airtable',(select id from branches where name='intro'),current_setting('test.denver_today')::date-1,5,false,-972,null,null),
  (-9713,'Editable Task','Standalone edit and assignment removal','LinkedIn',(select id from branches where name='intro'),current_setting('test.denver_today')::date+5,3,false,-972,null,null),
  (-9714,'Removed past Task','Processor must skip removed Tasks','Flyer',(select id from branches where name='intro'),current_setting('test.denver_today')::date-2,5,false,-972,now(),-972),
@@ -71,11 +71,6 @@ select is((select count(*) from cron.job where jobname='cappy-process-due-tasks'
   'one stable due Task cron job is installed');
 select is((select schedule from cron.job where jobname='cappy-process-due-tasks'),'* * * * *'::text,
   'Task processor runs once per minute');
-select is(private.task_award_due(current_setting('test.denver_today')::date,current_setting('test.denver_today')::date),false,
-  'a Task due today has not passed in America/Denver');
-select is(private.task_award_due(current_setting('test.denver_today')::date-1,current_setting('test.denver_today')::date),true,
-  'a Task due yesterday has passed in America/Denver');
-
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000973',true);
 set local role authenticated;
 select throws_ok($$insert into tasks(title,description,task_type,branch_id,due_date,points,created_by)
@@ -163,8 +158,8 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000972'
 set local role authenticated;
 select lives_ok($$select set_task_assignment_completion(-9711,-973,true)$$,
  'manager can mark an assigned Officer completed before due date');
-select is((select count(*) from point_transactions where task_id=-9711 and award_type='task'),0::bigint,
- 'completion before the due date creates no award');
+select is((select count(*) from point_transactions where task_id=-9711 and award_type='task'),1::bigint,
+ 'approved completion awards immediately');
 select is((select completed_at from task_officer_assignments where task_id=-9711 and officer_id=-971),null::timestamptz,
  'one Officer completion does not change another Officer state');
 select lives_ok($$select remove_task_assignment(-9711,-973)$$,
@@ -172,11 +167,11 @@ select lives_ok($$select remove_task_assignment(-9711,-973)$$,
 select lives_ok($$select bulk_assign_task_officers(-9711,array[-973]::bigint[])$$,
  'manager can restore completed assignment before further corrections');
 select lives_ok($$select set_task_assignment_completion(-9711,-973,false)$$,
- 'manager can correct an unawarded completion to Not completed');
+ 'manager can correct an awarded completion to Not completed');
 select lives_ok($$select set_task_assignment_completion(-9711,-973,true)$$,
  'manager can mark the assignment completed again');
-select is((select count(*) from point_transactions where task_id=-9711 and award_type='task'),0::bigint,
- 'same-day repeated completion remains unawarded');
+select is((select count(*) from point_transactions where task_id=-9711 and award_type='task'),1::bigint,
+ 'same-day repeated completion reuses one award');
 reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000972',true);
@@ -220,12 +215,80 @@ select lives_ok($$select update_task_details(-9712,'Past Task','Changed title','
  'other Task details may change without recalculating existing points');
 select lives_ok($$select update_task_details(-9712,'Past Task','Changed title','Airtable',
  (select id from branches where name='intro'),current_setting('test.denver_today')::date+5,5)$$,
- 'awarded standalone Task due date can move to future and suspend credit');
+ 'awarded standalone Task due date can move to future without suspending credit');
 select is((select due_date from tasks where id=-9712),current_setting('test.denver_today')::date+5,
  'authorized historical due-date edit saves corrected date');
-select is((select count(*) from point_transactions where task_id=-9712 and removed_at is null),0::bigint,
- 'future due date excludes premature Task credit');
+select is((select count(*) from point_transactions where task_id=-9712 and removed_at is null),2::bigint,
+ 'future due date retains both awards');
 reset role;
+
+-- Moving an awarded Task due date between Academic Periods keeps credit and moves its Period attribution.
+insert into academic_periods(id,name,starts_on,ends_on)
+values
+ (-97101,'Task period A','2098-06-01'::date,'2098-06-10'::date),
+ (-97102,'Task period B','2098-06-11'::date,'2098-06-20'::date);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000972',true);
+set local role authenticated;
+select lives_ok($$select update_task_details(-9712,'Past Task','Changed title','Airtable',
+ (select id from branches where name='intro'),'2098-06-05'::date,5)$$,
+ 'moving an awarded Task due date into Period A succeeds');
+reset role;
+select is((select distinct activity_date from point_history where task_id=-9712 and removed_at is null),
+ '2098-06-05'::date,
+ 'Task award activity_date reflects the current due date in Period A');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000971',true);
+set local role authenticated;
+select is((select net_points from academic_period_point_summary(-97101)),10::numeric,
+ 'Period A includes the awarded Task Points before moving due_date');
+select is((select net_points from academic_period_point_summary(-97102)),0::numeric,
+ 'Period B has no Task Points before moving due_date');
+reset role;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000972',true);
+set local role authenticated;
+select lives_ok($$select update_task_details(-9712,'Past Task','Changed title','Airtable',
+ (select id from branches where name='intro'),'2098-06-15'::date,5)$$,
+ 'moving an awarded Task due date into another writable Academic Period succeeds');
+reset role;
+select is((select count(*) from point_transactions where task_id=-9712 and removed_at is null),2::bigint,
+ 'moving due date across Academic Periods keeps both Task awards active');
+select is((select distinct activity_date from point_history where task_id=-9712 and removed_at is null),
+ '2098-06-15'::date,
+ 'moving due date updates point_history activity_date to the new due date');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000971',true);
+set local role authenticated;
+select is((select net_points from academic_period_point_summary(-97101)),0::numeric,
+ 'Period A no longer counts the moved Task award');
+select is((select net_points from academic_period_point_summary(-97102)),10::numeric,
+ 'Period B counts the moved Task award under its new due date');
+reset role;
+delete from academic_periods where id in (-97101,-97102);
+
+-- Pending self-reported completion on a future Task waits for Lead/Admin approval even across processor runs.
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000973',true);
+set local role authenticated;
+select lives_ok($$select self_assign_task(-9713)$$,'Officer self-assigns future Task for pending review');
+select lives_ok($$select self_complete_task_assignment(-9713,'current')$$,
+ 'Officer submits self-reported completion on a future Task');
+reset role;
+select private.process_due_tasks();
+select is((select count(*) from point_transactions where task_id=-9713 and officer_id=-973 and award_type='task'),0::bigint,
+ 'pending self-reported completion on a future Task receives no Points even after processor runs');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000972',true);
+set local role authenticated;
+select lives_ok($$select approve_task_assignment_completion(-9713,-973,'current')$$,
+ 'Lead approves self-reported completion on a future Task');
+reset role;
+select is((select count(*) from point_transactions where task_id=-9713 and officer_id=-973 and award_type='task' and removed_at is null),1::bigint,
+ 'approving a pending future Task immediately grants one award');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000972',true);
+set local role authenticated;
+select lives_ok($$select remove_task_assignment(-9713,-973)$$,
+ 'removing the approved assignment cleans up fixture and suspends credit');
+reset role;
+select isnt((select removed_at from point_transactions where task_id=-9713 and officer_id=-973 and award_type='task'),null::timestamptz,
+ 'removing an approved future Task assignment suspends its award');
+delete from point_transactions where task_id=-9713 and officer_id=-973;
+delete from task_officer_assignments where task_id=-9713 and officer_id=-973;
 
 -- Simulate completion already present before the scheduled processor runs.
 select private.process_due_tasks();

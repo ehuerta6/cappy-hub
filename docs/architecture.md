@@ -16,4 +16,4 @@ Protected pages resolve the authenticated user to an active Officer. Server Acti
 
 ## Cross-domain behavior
 
-Event signups and Volunteer Time Slots determine eligible source-derived Event participation Points. Task assignment completion and due-date eligibility determine source-derived Task Points. Officers retain relationships to historical Events, Tasks, Points, and Warnings across lifecycle changes. Recurring series create independently addressable occurrence records. The [user journeys](user-journeys/README.md) and [database relationships](database/relationships.md) link these behaviors to their contracts.
+Event signups and Volunteer Time Slots determine eligible source-derived Event participation Points. Approved Task assignment completions determine source-derived Task Points. Officers retain relationships to historical Events, Tasks, Points, and Warnings across lifecycle changes. Recurring series create independently addressable occurrence records. The [user journeys](user-journeys/README.md) and [database relationships](database/relationships.md) link these behaviors to their contracts.

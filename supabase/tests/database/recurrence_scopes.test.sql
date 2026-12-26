@@ -171,7 +171,7 @@ reset role;
 select is((select to_jsonb(a) from task_officer_assignments a where task_id=pg_temp.id('task-history',3)),(select assignment from preserved_task_state),'Task assignee completion and approval preserved');
 select is((select id from point_transactions where task_id=pg_temp.id('task-history',3)),(select (points->>'id')::bigint from preserved_task_state),'Task transaction identity preserved through schedule and amount corrections');
 select is((select points from point_transactions where task_id=pg_temp.id('task-history',3)),8::numeric,'Task award reflects corrected fixed value');
-select isnt((select removed_at from point_transactions where task_id=pg_temp.id('task-history',3)),null::timestamptz,'future corrected recurring due date excludes active credit');
+select is((select removed_at from point_transactions where task_id=pg_temp.id('task-history',3)),null::timestamptz,'future corrected recurring due date retains active credit');
 select pg_temp.fixture('task-remove','task');
 set local role authenticated;
 select lives_ok($$select pg_temp.mutate('task-remove',2,'occurrence','remove')$$,'remove this Task occurrence');

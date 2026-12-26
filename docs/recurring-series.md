@@ -4,7 +4,7 @@ Every occurrence remains a real Event or Task row. Authorized managers can edit 
 
 Only changed form fields apply to the selected scope. Existing per-occurrence overrides in other fields remain intact. Assignments, signups, completion, historical approval fields, cancellation, awards and audit history are never copied or reset. Completed or awarded Tasks cannot have their points changed. Their other recurring details can be edited without recalculating awards.
 
-Task assignments belong to one materialized occurrence. A Task can have multiple Officers, each with independent Completed / Not completed state. Only authorized managers change completion. Each Completed assignment earns the configured Task points after its due date has passed in America/Denver; a scheduled database processor handles due Tasks even when the application is closed. Changing completion after the due date reconciles that Officer's award immediately. Reversing completion logically removes the award, and completing again reactivates the same Task/Officer transaction.
+Task assignments belong to one materialized occurrence. A Task can have multiple Officers, each with independent Completed / Not completed state. Approved assignments earn Task Points immediately, regardless of the due date. Reversing completion logically removes the award, and completing again reactivates the same Task/Officer transaction.
 
 ## Schedule segments and identity
 

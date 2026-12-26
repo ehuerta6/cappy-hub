@@ -12,8 +12,12 @@ import {
   confirmAttendance,
 } from "./actions";
 
-type Slot = {
-  id: number;
+import {
+  overlappingSlotPairs,
+  type TimedSlot,
+} from "@/lib/time-slot-conflicts";
+
+type Slot = TimedSlot & {
   label: string;
   checkedInAt: string | null;
   absentAt: string | null;
@@ -75,7 +79,7 @@ export default function OfficerCheckInForm({
   participationType,
   checkedInAt,
   absentAt,
-  ended,
+  ended: endedAtLoad,
 }: {
   eventId: number;
   token: string;
@@ -89,6 +93,8 @@ export default function OfficerCheckInForm({
   ended: boolean;
 }) {
   const router = useRouter();
+  const [closedOnSubmit, setClosedOnSubmit] = useState(false);
+  const ended = endedAtLoad || closedOnSubmit;
   const [confirmation, setConfirmation] = useState<{ cleared: boolean } | null>(
     null,
   );
@@ -103,6 +109,9 @@ export default function OfficerCheckInForm({
     registeredSlots.length === 1 ? registeredSlots[0] : null;
   const [selectedSlotIds, setSelectedSlotIds] = useState<number[]>(() =>
     registeredSlots.map((slot) => slot.id),
+  );
+  const conflicts = overlappingSlotPairs(
+    slots.filter((slot) => selectedSlotIds.includes(slot.id)),
   );
   const [attendedSlotIds, setAttendedSlotIds] = useState<number[]>(() => {
     const checkedIn = registeredSlots
@@ -125,13 +134,16 @@ export default function OfficerCheckInForm({
       const result = await changeOfficerSignup(formData);
       setPendingAction(null);
       if (result.ok) router.refresh();
-      else setError(`Could not save your signup. ${CAPACITY_GUIDANCE}`);
+      else if ("closed" in result && result.closed) {
+        setClosedOnSubmit(true);
+        router.refresh();
+      } else setError(`Could not save your signup. ${CAPACITY_GUIDANCE}`);
     });
   }
 
   function handleSlotSignupSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || ended || conflicts.length) return;
     const formData = new FormData(event.currentTarget);
     setError("");
     setPendingAction("slots");
@@ -139,7 +151,10 @@ export default function OfficerCheckInForm({
       const result = await changeOfficerSlots(formData);
       setPendingAction(null);
       if (result.ok) router.refresh();
-      else
+      else if ("closed" in result && result.closed) {
+        setClosedOnSubmit(true);
+        router.refresh();
+      } else
         setError(
           `Could not update your Time Slot signup. ${CAPACITY_GUIDANCE}`,
         );
@@ -216,6 +231,16 @@ export default function OfficerCheckInForm({
           );
         })}
       </fieldset>
+      {conflicts.length > 0 && (
+        <div role="alert" className="text-sm text-danger">
+          Choose shifts that don’t overlap.
+          {conflicts.map(([a, b]) => (
+            <p key={a.id + "-" + b.id}>
+              {a.label} overlaps {b.label}.
+            </p>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <button
           className="button-secondary min-h-11 flex-1 rounded-md border px-3 py-2 text-sm font-medium sm:flex-initial lg:min-h-0"
@@ -236,7 +261,7 @@ export default function OfficerCheckInForm({
         <button
           className="button-primary min-h-11 flex-1 rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60 sm:flex-initial lg:min-h-0"
           type="submit"
-          disabled={busy}
+          disabled={busy || conflicts.length > 0}
           aria-busy={pendingAction === "slots"}
         >
           {pendingAction === "slots" ? "Saving signup…" : "Save signup"}
@@ -256,7 +281,12 @@ export default function OfficerCheckInForm({
         <h2 className="text-base font-semibold text-foreground">
           Officer attendance
         </h2>
-        {!registered && (
+        {ended && (
+          <p className="text-sm text-muted">
+            Signup is closed. Contact a Lead for roster changes.
+          </p>
+        )}
+        {!ended && !registered && (
           <p className="text-sm text-muted">
             {hasTimeSlots
               ? "Sign up for one or more Volunteer Time Slots first to confirm your attendance."
@@ -265,7 +295,7 @@ export default function OfficerCheckInForm({
         )}
       </div>
 
-      {!registered && !hasTimeSlots && (
+      {!ended && !registered && !hasTimeSlots && (
         <div className="flex flex-col gap-2 sm:flex-row">
           <button
             className="button-primary min-h-11 flex-1 rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60"
@@ -290,14 +320,13 @@ export default function OfficerCheckInForm({
         </div>
       )}
 
-      {!registered && hasTimeSlots && slotSignupEditor}
+      {!ended && !registered && hasTimeSlots && slotSignupEditor}
 
-      {registered && hasTimeSlots && registeredSlots.length === 0 && (
+      {!ended && registered && hasTimeSlots && registeredSlots.length === 0 && (
         <div className="space-y-3">
           <p className="text-sm text-muted">
-            {ended ? "Absent · " : ""}You have no assigned shifts. Select a
-            shift to confirm attendance, or save an empty selection to cancel
-            your signup.
+            You have no assigned shifts. Select a shift to confirm attendance,
+            or save an empty selection to cancel your signup.
           </p>
           {slotSignupEditor}
         </div>
@@ -491,49 +520,57 @@ export default function OfficerCheckInForm({
             )}
           </form>
 
-          <Disclosure summary="Manage signup" contentClassName="mt-3 space-y-3">
-            {hasTimeSlots ? (
-              slotSignupEditor
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <div
-                  role="group"
-                  aria-label="Signup type"
-                  className="segmented-control"
-                >
-                  {(["volunteer", "attendee"] as const).map((type) => {
-                    const isCurrent = participationType === type;
-                    const label = type === "volunteer" ? "Volunteer" : "Attend";
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        disabled={busy || isCurrent}
-                        aria-pressed={isCurrent}
-                        aria-busy={pendingAction === `signup-${type}`}
-                        onClick={() => runSignup(type)}
-                        className="segmented-control__item"
-                        data-tone="brand"
-                      >
-                        {pendingAction === `signup-${type}`
-                          ? "Updating…"
-                          : label}
-                      </button>
-                    );
-                  })}
+          {!ended && (
+            <Disclosure
+              summary="Manage signup"
+              contentClassName="mt-3 space-y-3"
+            >
+              {hasTimeSlots ? (
+                slotSignupEditor
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    role="group"
+                    aria-label="Signup type"
+                    className="segmented-control"
+                  >
+                    {(["volunteer", "attendee"] as const).map((type) => {
+                      const isCurrent = participationType === type;
+                      const label =
+                        type === "volunteer" ? "Volunteer" : "Attend";
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          disabled={busy || isCurrent}
+                          aria-pressed={isCurrent}
+                          aria-busy={pendingAction === `signup-${type}`}
+                          onClick={() => runSignup(type)}
+                          className="segmented-control__item"
+                          data-tone="brand"
+                        >
+                          {pendingAction === `signup-${type}`
+                            ? "Updating…"
+                            : label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-busy={pendingAction === "cancel"}
+                    onClick={() => runSignup(participationType, true)}
+                    className="compact-action-button compact-action-button--remove"
+                  >
+                    {pendingAction === "cancel"
+                      ? "Cancelling…"
+                      : "Cancel signup"}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  disabled={busy}
-                  aria-busy={pendingAction === "cancel"}
-                  onClick={() => runSignup(participationType, true)}
-                  className="compact-action-button compact-action-button--remove"
-                >
-                  {pendingAction === "cancel" ? "Cancelling…" : "Cancel signup"}
-                </button>
-              </div>
-            )}
-          </Disclosure>
+              )}
+            </Disclosure>
+          )}
         </div>
       )}
 

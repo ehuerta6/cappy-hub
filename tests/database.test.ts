@@ -586,7 +586,7 @@ it("restricts self-reported Task completion, reviews it, and awards only approve
       runSql(
         `select count(*) from public.point_transactions where task_id=${futureTaskId} and award_type='task';`,
       ).trim(),
-    ).toBe("0");
+    ).toBe("1");
     runSql(
       `update public.tasks set due_date=(statement_timestamp() at time zone 'America/Denver')::date-1 where id=${futureTaskId};`,
     );
@@ -1138,7 +1138,7 @@ it("serializes historical Task corrections with processor retries without duplic
     expect(
       runSql(`select count(*) from public.point_transactions where task_id=${id}
       and removed_at is null;`).trim(),
-    ).toBe("0");
+    ).toBe("1");
     expect(
       runSql(
         `select count(*) from public.point_transactions where task_id=${id};`,

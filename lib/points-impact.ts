@@ -72,8 +72,6 @@ export function taskPointsImpactMessage(
   original: { points: number; due_date: string },
   next: { points: string; due_date: string },
   impact: TaskPointsImpact,
-  recurrenceScheduleChanged = false,
-  recurrenceScope = false,
 ) {
   const messages: string[] = [];
   const nextPoints = next.points.trim() === "" ? NaN : Number(next.points);
@@ -85,35 +83,6 @@ export function taskPointsImpactMessage(
   ) {
     messages.push(
       `Saving changes the automatic award for ${officers(impact.correctableAwardCount)} from ${points(original.points)} to ${points(nextPoints)}.`,
-    );
-  }
-  if (recurrenceScheduleChanged && impact.correctableAwardCount > 0) {
-    messages.push(
-      `Saving changes this recurring Task schedule and recalculates automatic Points for ${officers(impact.correctableAwardCount)} across the selected scope.`,
-    );
-  }
-  // Task awards are due once the due date is before today in El Paso, so a
-  // later due date of today or after suspends currently active awards.
-  const dueDateCanSuspend =
-    /^\d{4}-\d{2}-\d{2}$/.test(next.due_date) &&
-    next.due_date > original.due_date &&
-    next.due_date >= impact.today;
-  if (
-    recurrenceScope &&
-    !recurrenceScheduleChanged &&
-    dueDateCanSuspend &&
-    impact.activeAwardCount > 0
-  ) {
-    messages.push(
-      `Saving updates due dates across the selected scope and may suspend Task Points for ${officers(impact.activeAwardCount)}.`,
-    );
-  } else if (
-    !recurrenceScope &&
-    impact.activeAwardCount > 0 &&
-    dueDateCanSuspend
-  ) {
-    messages.push(
-      `Saving suspends Task Points for ${officers(impact.activeAwardCount)} until the new due date passes.`,
     );
   }
   return messages.length ? messages.join(" ") : null;

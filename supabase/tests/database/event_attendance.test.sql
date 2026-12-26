@@ -98,14 +98,32 @@ update point_transactions set points=7 where event_id=-5021 and officer_id=-5023
 -- Switching Volunteer -> Attend after Event end while checked in reprices credit immediately.
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
 set local role authenticated;
-select lives_ok($$select public.qr_change_event_signup(current_setting('event.attendance_test_token')::uuid,false,'attendee')$$,
- 'checked-in Officer can switch Volunteer to Attend via QR');
+select throws_ok($$select public.qr_change_event_signup(current_setting('event.attendance_test_token')::uuid,false,'attendee')$$,
+ 'P0001','QR signup is closed','QR type changes stop at Event end');
+select throws_ok($$select public.qr_change_event_signup(current_setting('event.attendance_test_token')::uuid,true,'volunteer')$$,
+ 'P0001','QR signup is closed','QR cancellation stops at Event end');
+reset role;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005021',true);
+set local role authenticated;
+select public.set_event_attendance(-5021,-5023,false,null);
+select public.set_event_attendance(-5021,-5023,true,null);
+select is((select points from point_transactions where event_id=-5021 and officer_id=-5023 and removed_at is null),7::numeric,
+ 'attendance alone restores the edited amount');
+reset role;
+update event_officers set participation_type='attendee' where event_id=-5021 and officer_id=-5022;
 select is((select points from point_transactions where event_id=-5021 and officer_id=-5022 and removed_at is null),2::numeric,
  'switching Volunteer to Attend reprices automatic participation credit to 1/hour');
 reset role;
 
 select is((select points from point_transactions where event_id=-5021 and officer_id=-5023 and removed_at is null),7::numeric,
  'switching participation type preserves another Officer’s manual Points correction');
+
+-- A type correction during absence must override a prior direct edit.
+select public.set_event_attendance(-5021,-5023,false,null);
+update event_officers set participation_type='attendee' where event_id=-5021 and officer_id=-5023;
+select public.set_event_attendance(-5021,-5023,true,null);
+select is((select points from point_transactions where event_id=-5021 and officer_id=-5023 and removed_at is null),2::numeric,
+ 'type change while absent reprices restored credit');
 
 -- Simulate a check-in awaiting reconciliation when the manager adds another Officer.
 update event_officers set checked_in_at=now() where event_id=-5021 and officer_id=-5024;
@@ -139,7 +157,7 @@ insert into officers(id,name,utep_email,position_id,status,application_role,auth
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005026',true);
 set local role authenticated;
 select throws_ok($$select public.qr_change_event_signup(current_setting('event.attendance_test_token')::uuid,false,'volunteer')$$,
- 'P0001','Event capacity has been reached','QR signup enforces Event capacity');
+ 'P0001','QR signup is closed','late signup rejected');
 reset role;
 
 insert into events(id,name,description,location,event_type_id,event_date,starts_at,ends_at)
@@ -152,8 +170,13 @@ insert into event_time_slots(id,event_id,starts_at,ends_at,capacity) values
 select set_config('event.attendance_slotted_token',(select checkin_token::text from events where id=-5023),true);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
 set local role authenticated;
-select lives_ok($$select public.qr_set_event_time_slots(current_setting('event.attendance_slotted_token')::uuid,array[-50231,-50232,-50233]::bigint[])$$,
- 'Officer can register for three shifts via QR');
+select throws_ok($$select public.qr_set_event_time_slots(current_setting('event.attendance_slotted_token')::uuid,array[-50231]::bigint[])$$,
+ 'P0001','QR signup is closed','late shift signup rejected');
+reset role;
+insert into event_officers(event_id,officer_id) values(-5023,-5022);
+insert into event_time_slot_officers(event_id,slot_id,officer_id,created_by)
+ select -5023,id,-5022,auth.uid() from event_time_slots where event_id=-5023;
+set local role authenticated;
 select lives_ok($$select public.confirm_event_attendance(-5023,array[-50231,-50233]::bigint[])$$,
  'Officer confirms first and third shifts');
 select is((select sum(points) from point_transactions where event_id=-5023 and officer_id=-5022 and removed_at is null),4::numeric,
@@ -162,9 +185,25 @@ select is((select attendance_absent_at from event_time_slot_officers where event
  'unselected shift does not persist an explicit absence timestamp');
 reset role;
 
+-- Exercise capacity on open occurrences.
+insert into events(id,name,description,location,event_type_id,event_date,starts_at,ends_at,max_volunteers)
+ select n,'Open signup','Synthetic','Campus',(select id from event_types where name='Workshop'),
+ d,(d+time '09:00') at time zone 'America/Denver',(d+time '11:00') at time zone 'America/Denver',
+ case when n=-5028 then 1 end
+ from (select (now() at time zone 'America/Denver')::date+1 d) dt cross join (values(-5028),(-5029)) ids(n);
+insert into event_time_slots(id,event_id,starts_at,ends_at,capacity)
+ select -50291,id,starts_at,ends_at,1 from events where id=-5029;
+select set_config('event.open_token',(select checkin_token::text from events where id=-5028),true);
+select set_config('event.open_slots',(select checkin_token::text from events where id=-5029),true);
+set local role authenticated;
+select public.qr_change_event_signup(current_setting('event.open_token')::uuid,false,'volunteer');
+select public.qr_set_event_time_slots(current_setting('event.open_slots')::uuid,array[-50291]::bigint[]);
+reset role;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005023',true);
 set local role authenticated;
-select throws_ok($$select public.qr_set_event_time_slots(current_setting('event.attendance_slotted_token')::uuid,array[-50231]::bigint[])$$,
+select throws_ok($$select public.qr_change_event_signup(current_setting('event.open_token')::uuid,false,'volunteer')$$,
+ 'P0001','Event capacity has been reached','QR signup enforces Event capacity');
+select throws_ok($$select public.qr_set_event_time_slots(current_setting('event.open_slots')::uuid,array[-50291]::bigint[])$$,
  'P0001','A selected Time Slot is full','QR Time Slot signup enforces slot capacity');
 reset role;
 
@@ -229,11 +268,24 @@ select is((select count(*) from point_history where event_id=-5023 and removed_a
 insert into event_officers(event_id,officer_id) values(-5023,-5025);
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005025',true);
 set local role authenticated;
-select lives_ok($$select public.qr_set_event_time_slots(current_setting('event.attendance_slotted_token')::uuid,'{}'::bigint[])$$,
- 'an Officer can withdraw a signup with no remaining shifts');
+select throws_ok($$select public.qr_set_event_time_slots(current_setting('event.attendance_slotted_token')::uuid,'{}'::bigint[])$$,
+ 'P0001','QR signup is closed','cannot withdraw after Event end');
 reset role;
-select ok((select removed_at is not null from event_officers where event_id=-5023 and officer_id=-5025),
- 'an empty QR selection removes the active signup even if no shifts remained');
+select ok((select removed_at is null from event_officers where event_id=-5023 and officer_id=-5025),
+ 'late empty QR selection preserves signup');
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
+
+-- A schedule suspension converted to an absence must still reprice on return.
+update point_transactions set points=7 where event_id=-5021 and officer_id=-5022;
+update private.event_participation_basis set schedule_suspended=true
+ where transaction_id in (select id from point_transactions where event_id=-5021 and officer_id=-5022);
+update point_transactions set removed_at=now(),participation_schedule_suspended=true
+ where event_id=-5021 and officer_id=-5022;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005021',true);
+select public.set_event_attendance(-5021,-5022,false,null);
+select public.set_event_attendance(-5021,-5022,true,null);
+select is((select points from point_transactions where event_id=-5021 and officer_id=-5022 and removed_at is null),2::numeric,
+ 'withdrawal preserves pending schedule repricing');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000005022',true);
 
 -- Simulate stale forms whose Event became unavailable after loading.
